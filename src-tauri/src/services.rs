@@ -74,6 +74,53 @@ pub struct ServiceSummary {
     /// Open on another computer (EpiscoPlanner).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     in_use: Option<crate::inuse::Mark>,
+    /// The service could not be read (most often a text that has not
+    /// reached this computer yet): listed from its plan alone, with why.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    problem: Option<String>,
+    /// The problem is texts still on their way (see `problem`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    arriving: bool,
+}
+
+/// A service whose plan names a file that cannot be read, listed from the
+/// plan's own title and date so it does not vanish from the Services screen.
+fn unreadable(path: PathBuf, error: String) -> ServiceSummary {
+    #[derive(Deserialize, Default)]
+    struct Header {
+        #[serde(default)]
+        title: String,
+        date: Option<String>,
+        time: Option<String>,
+        #[serde(default, rename = "cue")]
+        cues: Vec<toml::Value>,
+    }
+    let h: Header = std::fs::read_to_string(&path).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default();
+    let folder = path.parent().and_then(|d| d.file_name()).map(|n| n.to_string_lossy().into_owned());
+    let missing = crate::handoff::missing_files(&path);
+    let problem = if missing.is_empty() {
+        error
+    } else {
+        format!(
+            "Not all of it has reached this computer yet ({} still on its way: {}). If it does not arrive, check that \
+             the computer it was last changed on is online and in step with Google Drive.",
+            missing.len(),
+            missing.join(", ")
+        )
+    };
+    ServiceSummary {
+        title: if h.title.is_empty() { folder.unwrap_or_default() } else { h.title },
+        day: h.date.as_deref().and_then(|d| d.parse::<Date>().ok()).map(liturgical_day),
+        date: h.date,
+        time: h.time,
+        cues: h.cues.len(),
+        needs_propers: false,
+        ready: crate::handoff::ready_mark(&path),
+        in_use: None,
+        problem: Some(problem),
+        arriving: !missing.is_empty(),
+        path,
+    }
 }
 
 fn summary(path: PathBuf, service: &Service) -> ServiceSummary {
@@ -90,6 +137,8 @@ fn summary(path: PathBuf, service: &Service) -> ServiceSummary {
             .any(|c| matches!(c.category, ElementCategory::Reading | ElementCategory::Gospel)),
         ready: crate::handoff::ready_mark(&path),
         in_use: None,
+        problem: None,
+        arriving: false,
         path,
     }
 }
@@ -118,8 +167,8 @@ pub fn list_services(app: &AppHandle) -> CmdResult<Vec<ServiceSummary>> {
         let read = || match Service::load_plan(&plan) {
             Ok(Loaded { service, .. }) => Some(summary(plan.clone(), &service)),
             Err(e) => {
-                tracing::warn!("skipping service {}: {e}", plan.display());
-                None
+                tracing::warn!("service {} cannot be read: {e}", plan.display());
+                Some(unreadable(plan.clone(), e.to_string()))
             }
         };
         if let Some(mut s) = cache.get(&folder, &stamp, read) {

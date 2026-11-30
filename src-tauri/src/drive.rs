@@ -871,7 +871,9 @@ impl Mirror {
                 let Some(name) = safe_name(&f.name) else { continue };
                 let rel = join(&base, &name);
                 if f.folder {
-                    if !folders.values().any(|r| *r == rel) {
+                    // Two folders of the same name (made on two computers at
+                    // once) are one folder here: the files of both are seen.
+                    if !folders.contains_key(&f.id) {
                         let _ = std::fs::create_dir_all(local_path(dir, &rel));
                         folders.insert(f.id.clone(), rel);
                         queue.push(f.id.clone());
@@ -986,6 +988,27 @@ impl Mirror {
         let (mut changes, next) = remote.changes(&token)?;
         // Folders first (their files need them), then the smallest files.
         changes.sort_by_key(|c| c.file.as_ref().map_or((false, 0), |f| (!f.folder, f.size)));
+        // New folders inside new folders: place each once its parent is
+        // known, whatever order Drive lists them in, so no file in them is
+        // taken for one outside the parish folder.
+        loop {
+            let mut placed = false;
+            for c in &changes {
+                let Some(f) = c.file.as_ref().filter(|f| f.folder && !f.trashed && !c.removed) else { continue };
+                if self.folders.contains_key(&c.id) {
+                    continue;
+                }
+                let Some(base) = f.parents.iter().find_map(|p| self.folders.get(p)).cloned() else { continue };
+                let Some(name) = safe_name(&f.name) else { continue };
+                let rel = join(&base, &name);
+                let _ = std::fs::create_dir_all(local_path(dir, &rel));
+                self.folders.insert(c.id.clone(), rel);
+                placed = true;
+            }
+            if !placed {
+                break;
+            }
+        }
         let mut rescan = false;
         let mut streak = 0;
         let mut missed = false;
@@ -1754,6 +1777,44 @@ mod tests {
         assert_eq!(drive.text(&media, "procession.mp4").map(|t| t.len()), Some(5000));
         let _ = std::fs::remove_dir_all(mac);
         let _ = std::fs::remove_dir_all(pc);
+    }
+
+    #[test]
+    fn a_new_service_arrives_whatever_order_drive_lists_it_in() {
+        let drive = Fake::with_root();
+        let services = drive.create_folder("root", "services").unwrap().id;
+        let mac = tmp("order-mac");
+        let mut m = Mirror::new("root");
+        m.sync(&drive, &mac).unwrap();
+
+        // Another computer makes a service: its folder, its liturgies
+        // folder and the files; Drive lists the text and the inner folder
+        // before the service's own folder.
+        let mark = drive.log.lock().unwrap().len();
+        let day = drive.create_folder(&services, "2026-11-22-1030").unwrap().id;
+        let lit = drive.create_folder(&day, "liturgies").unwrap().id;
+        drive.put(&lit, "opening-acclamation-2.ewm", "Blessed be God");
+        drive.put(&day, "service.toml", "[[cue]]\nfile = \"liturgies/opening-acclamation-2.ewm\"");
+        let mut log = drive.log.lock().unwrap();
+        let tail: Vec<String> = log.drain(mark..).rev().collect();
+        log.extend(tail);
+        drop(log);
+        m.sync(&drive, &mac).unwrap();
+        assert_eq!(
+            read_here(&mac, "services/2026-11-22-1030/liturgies/opening-acclamation-2.ewm").as_deref(),
+            Some("Blessed be God")
+        );
+        assert!(read_here(&mac, "services/2026-11-22-1030/service.toml").is_some());
+
+        // A second "liturgies" folder (made on two computers at once): its
+        // files are seen too.
+        let twin = drive.create_folder(&day, "liturgies").unwrap().id;
+        drive.put(&twin, "gospel.ewm", "The Gospel");
+        m.ready = false;
+        m.sync(&drive, &mac).unwrap();
+        assert_eq!(read_here(&mac, "services/2026-11-22-1030/liturgies/gospel.ewm").as_deref(), Some("The Gospel"));
+        assert!(read_here(&mac, "services/2026-11-22-1030/liturgies/opening-acclamation-2.ewm").is_some());
+        let _ = std::fs::remove_dir_all(mac);
     }
 
     #[test]

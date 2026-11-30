@@ -137,7 +137,7 @@ fn fingerprint(dir: &Path) -> String {
 
 /// The texts a plan names (`file = "liturgies/…"`) that are not in its
 /// folder yet: still on their way from the planner's computer.
-fn missing_files(plan: &Path) -> Vec<String> {
+pub fn missing_files(plan: &Path) -> Vec<String> {
     let Some(dir) = plan.parent() else { return Vec::new() };
     let Ok(v) = std::fs::read_to_string(plan).map(|t| toml::from_str::<toml::Value>(&t)) else { return Vec::new() };
     let Ok(v) = v else { return Vec::new() };

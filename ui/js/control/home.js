@@ -843,6 +843,7 @@ function row(s) {
         : null,
       app.mode === "planner" ? readyToggle(s) : null,
       s.needs_propers ? el("span.badge.needs", { title: "No readings yet: open it and use Library → Propers…" }, "Readings needed") : null,
+      s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
     el(
       "button.icon.danger",
