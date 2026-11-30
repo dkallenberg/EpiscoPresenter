@@ -83,7 +83,7 @@ pub fn parse_client(text: &str) -> Result<Client, String> {
     }
 }
 
-fn config_dir(app: &AppHandle) -> CmdResult<PathBuf> {
+pub(crate) fn config_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     app.path().app_config_dir().map_err(|e| e.to_string())
 }
 
@@ -108,7 +108,7 @@ fn load_account(app: &AppHandle) -> Option<Account> {
     serde_json::from_str::<Account>(&text).ok().filter(|a| !a.refresh_token.is_empty())
 }
 
-fn save_private(path: &Path, text: &str) -> CmdResult<()> {
+pub(crate) fn save_private(path: &Path, text: &str) -> CmdResult<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
@@ -669,7 +669,7 @@ impl Remote for Http<'_> {
 // ---------------------------------------------------------------------------
 
 /// A file's modification time (ns) and size.
-type Stamp = (u128, u64);
+pub(crate) type Stamp = (u128, u64);
 
 /// A file the mirror knows: its Drive id and checksum when last in step, and
 /// the local file's stamp then.
@@ -730,7 +730,7 @@ fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
-fn stamp(path: &Path) -> Option<Stamp> {
+pub(crate) fn stamp(path: &Path) -> Option<Stamp> {
     let m = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
     let t = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_nanos();
     Some((t, m.len()))
@@ -741,7 +741,7 @@ fn md5_hex(bytes: &[u8]) -> String {
     d.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn skipped(name: &str) -> bool {
+pub(crate) fn skipped(name: &str) -> bool {
     name.starts_with('.')
         || name.starts_with("~$")
         || name.ends_with(".tmp")
@@ -764,12 +764,12 @@ fn safe_name(name: &str) -> Option<String> {
     (!n.is_empty() && n != "." && n != ".." && !n.contains(['/', '\\', '\0']) && !skipped(n)).then(|| n.to_string())
 }
 
-fn local_path(dir: &Path, rel: &str) -> PathBuf {
+pub(crate) fn local_path(dir: &Path, rel: &str) -> PathBuf {
     rel.split('/').fold(dir.to_path_buf(), |p, part| p.join(part))
 }
 
 /// Every file in the mirror: path → stamp.
-fn walk(dir: &Path) -> BTreeMap<String, Stamp> {
+pub(crate) fn walk(dir: &Path) -> BTreeMap<String, Stamp> {
     let mut out = BTreeMap::new();
     let mut stack = vec![(dir.to_path_buf(), String::new())];
     while let Some((d, rel)) = stack.pop() {
@@ -1433,6 +1433,7 @@ pub fn drive_use_folder(
             folder: Some(dir),
             name: user.trim().to_string(),
             drive: Some(DriveLink { id, name }),
+            github: None,
         },
     )?;
     soon();
@@ -1583,7 +1584,7 @@ mod tests {
             let t = self.tick();
             let mut files = self.files.lock().unwrap();
             let (f, b) = files.get_mut(id).ok_or("Google Drive: File not found (404)")?;
-            if self.refuse.lock().unwrap().iter().any(|n| *n == f.name) {
+            if self.refuse.lock().unwrap().contains(&f.name) {
                 return Err("Google Drive: refused (403)".into());
             }
             f.md5 = Some(md5_hex(bytes));

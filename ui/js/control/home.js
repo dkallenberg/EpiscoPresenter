@@ -7,7 +7,7 @@ import { app, call, el, reportWarnings, toast } from "/js/control/util.js";
 import { openParish } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
-import { openLibrarySettings, storageInfo } from "/js/control/storage.js";
+import { githubStatus, openLibrarySettings, storageInfo } from "/js/control/storage.js";
 
 const SWATCH = {
   Green: "#2e7d32",
@@ -77,6 +77,15 @@ export function initHome() {
   listen("episco://storage", () => {
     const home = document.getElementById("home");
     if (!app.service || (home && !home.hidden)) showHome();
+  });
+  // GitHub: what is not sent yet changes as it goes up; redraw the badges.
+  let unsentWas = "";
+  listen("episco://github", () => {
+    const now = JSON.stringify(githubStatus()?.unsent ?? []);
+    if (now === unsentWas) return;
+    unsentWas = now;
+    const home = document.getElementById("home");
+    if (home && !home.hidden) render();
   });
   app.on((what) => {
     if (what === "link") return;
@@ -843,6 +852,7 @@ function row(s) {
         : null,
       app.mode === "planner" ? readyToggle(s) : null,
       s.needs_propers ? el("span.badge.needs", { title: "No readings yet: open it and use Library → Propers…" }, "Readings needed") : null,
+      unsentBadge(s),
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
     el(
@@ -891,6 +901,19 @@ const READY_STATE = {
   changed_here: ["Changed here", "Edited on this computer since it was copied"],
   conflict: ["Changed in both", "Changed in the planner and on this computer. Refresh takes the planner's version."],
 };
+
+/** With the library on GitHub: "⇡ Not sent yet" on a service with changes
+ *  still on this computer only. */
+function unsentBadge(s) {
+  const g = githubStatus();
+  const folder = String(s.path ?? "").split(/[\\/]/).slice(-2, -1)[0];
+  if (!g || !folder || !g.unsent?.includes(`services/${folder}`)) return null;
+  return el(
+    "span.badge.needs",
+    { title: "Changes to this service are on this computer only so far. They go to GitHub within a few seconds while it is online; keep the app open until this goes." },
+    "⇡ Not sent yet",
+  );
+}
 
 /** EpiscoPresenter: services marked Ready in the parish library. */
 function readyCard() {

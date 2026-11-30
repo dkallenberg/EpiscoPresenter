@@ -489,8 +489,12 @@ pub fn soon() {
 /// After this computer's changes reached the shared folder: with a Google
 /// Drive folder, send them on to Drive soon too.
 fn sent_on() {
-    if crate::storage::settings().drive.is_some() {
+    let s = crate::storage::settings();
+    if s.drive.is_some() {
         crate::drive::soon();
+    }
+    if s.github.is_some() {
+        crate::github::soon();
     }
 }
 

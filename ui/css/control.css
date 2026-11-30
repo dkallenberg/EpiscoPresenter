@@ -682,7 +682,8 @@ body:not(.planner) .cue { grid-template-columns: 24px 48px minmax(0, 1fr) auto; 
 .nn-text.nn-operator { color: #f3e6c4; font-style: italic; }
 /* The parish library dialog: Google Drive, step by step. */
 .lib-modes { align-self: flex-start; margin-left: 0; }
-.drive-panel { display: flex; flex-direction: column; gap: 10px; }
+.drive-panel, .github-panel { display: flex; flex-direction: column; gap: 10px; }
+.github-panel input { font-family: inherit; }
 .drive-step { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
 .drive-step p { margin: 2px 0 6px; }
 .drive-step.todo { border-color: var(--accent); }

@@ -7,6 +7,7 @@ import { app, call, el, toast } from "/js/control/util.js";
 
 let info = null;
 let drive = null; // the Google Drive connection (drive_status)
+let gh = null; // the GitHub connection (github_status)
 
 const folderName = (p) => (p ? String(p).split(/[\\/]/).filter(Boolean).pop() : "");
 
@@ -26,8 +27,32 @@ async function loadDrive() {
   return drive;
 }
 
-/** "Google Drive · Parish Library" (or the folder's own name). */
-const libraryName = () => (info?.drive ? `Google Drive · ${info.drive.name}` : folderName(info?.folder));
+async function loadGh() {
+  if (!window.__TAURI__) return gh;
+  gh = (await window.__TAURI__.core.invoke("github_status").catch(() => null)) ?? gh;
+  render();
+  return gh;
+}
+
+/** The GitHub connection as last read (the Services screen shows what is not sent yet). */
+export const githubStatus = () => (info?.github ? gh : null);
+
+const repoName = (g) => (g ? `${g.owner}/${g.repo}` : "");
+
+/** "Google Drive · Parish Library", "GitHub · stjames/library" (or the folder's own name). */
+const libraryName = () =>
+  info?.drive ? `Google Drive · ${info.drive.name}` : info?.github ? `GitHub · ${repoName(info.github)}` : folderName(info?.folder);
+
+/** "✓ In step with GitHub · checked 10:42", or what is wrong. */
+function ghLine() {
+  if (!gh) return "";
+  if (!gh.key) return "⚠ No key on this computer: enter the repository's key.";
+  if (gh.error) return `⚠ ${gh.error}`;
+  if (!gh.ready) return gh.busy ? "Copying the library from GitHub to this computer…" : "Waiting to copy the library from GitHub…";
+  const at = gh.at ? ` · checked ${new Date(gh.at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "";
+  if (gh.unsent_files) return `⇡ ${gh.unsent_files} change${gh.unsent_files === 1 ? "" : "s"} not sent yet${at}`;
+  return `✓ In step with GitHub${at}`;
+}
 
 function render() {
   const b = document.getElementById("btn-library-folder");
@@ -35,7 +60,7 @@ function render() {
   const shared = Boolean(info.folder) && !info.missing;
   if (info.presenter) {
     // The presentation app only takes Ready services from the library.
-    b.textContent = shared ? `Parish library folder: ${folderName(info.folder)}…` : info.missing ? "⚠ Parish library folder missing…" : "Parish library folder: not chosen…";
+    b.textContent = shared ? `Parish library: ${libraryName()}…` : info.missing ? "⚠ Parish library folder missing…" : "Parish library folder: not chosen…";
     document.getElementById("btn-menu")?.classList.toggle("warn", Boolean(info.missing));
     b.classList.toggle("warn", Boolean(info.missing));
     b.title = info.missing
@@ -43,6 +68,15 @@ function render() {
       : shared
         ? `Services marked Ready in EpiscoPlanner are copied from ${info.folder} to this computer, which works from its own copy.`
         : "Choose the parish library folder to receive services marked Ready in EpiscoPlanner.";
+    return;
+  }
+  if (info.github) {
+    // A GitHub repository: say how this computer's copy stands.
+    const trouble = gh && (gh.error || !gh.key);
+    b.textContent = `${trouble ? "⚠ " : ""}Parish library: ${libraryName()}…`;
+    document.getElementById("btn-menu")?.classList.toggle("warn", Boolean(trouble));
+    b.classList.toggle("warn", Boolean(trouble));
+    b.title = `${ghLine() || "Parish library on GitHub"}${gh?.notes?.length ? `\n${gh.notes.join("\n")}` : ""}${info.name ? `\nYou are: ${info.name}` : ""}`;
     return;
   }
   if (info.drive) {
@@ -77,10 +111,10 @@ function render() {
 export function openLibrarySettings(welcome = false) {
   return new Promise((resolve) => {
     // A folder on this computer (e.g. synced by Google Drive for desktop).
-    let folder = info?.drive ? null : (info?.folder ?? null);
+    let folder = info?.drive || info?.github ? null : (info?.folder ?? null);
     // A Google Drive folder reached directly.
     let picked = info?.drive ?? null;
-    let mode = info?.drive || (!info?.folder && welcome) ? "drive" : "folder";
+    let mode = info?.github ? "github" : info?.drive || (!info?.folder && welcome) ? "drive" : "folder";
     const path = el("div.lib-path");
     const showPath = () => {
       path.textContent = folder ?? "Not chosen: services and the library stay on this computer.";
@@ -97,6 +131,7 @@ export function openLibrarySettings(welcome = false) {
     };
     const done = (v) => {
       if (typeof offDrive === "function") offDrive();
+      if (typeof offGh === "function") offGh();
       overlay.remove();
       resolve(v);
     };
@@ -207,6 +242,48 @@ export function openLibrarySettings(welcome = false) {
       renderDrive();
     }).then((off) => (offDrive = off));
 
+    // ---- A GitHub repository: its name and the key.
+    const ghRepo = el("input", { value: repoName(info?.github), placeholder: "owner/name, or the repository's github.com address", spellcheck: false });
+    const ghKey = el("input", { type: "password", autocomplete: "off", spellcheck: false });
+    const ghStatus = el("p.small.drive-status");
+    const ghForget = el("button.small", {
+      onclick: async () => {
+        await call("github_forget_key");
+        await loadGh();
+        renderGh();
+        toast("The key was removed from this computer");
+      },
+    }, "Remove the key from this computer");
+    const renderGh = () => {
+      ghKey.placeholder = gh?.key ? "Saved on this computer (paste a new one to replace it)" : "github_pat_…";
+      ghForget.hidden = !gh?.key;
+      ghStatus.textContent = info?.github ? ghLine() : "";
+      ghStatus.title = gh?.notes?.join("\n") ?? "";
+    };
+    const ghPanel = el(
+      "div.github-panel",
+      {},
+      el(
+        "p.muted.small",
+        {},
+        "A private repository on GitHub holds the parish library. Each save goes up as one piece (a service with all its texts) and arrives on the other computers whole, and every earlier version is kept. Files over 50 MB stay on the computer they were added on.",
+      ),
+      el("label.field", {}, el("span", {}, "Repository"), ghRepo),
+      el("label.field", {}, el("span", {}, "Key"), ghKey),
+      el(
+        "p.muted.small",
+        {},
+        "The key is a fine-grained personal access token made on github.com (Settings → Developer settings → Fine-grained tokens) for this repository only, with Contents: Read and write. It is kept on this computer, readable only by you.",
+      ),
+      el("div.modal-actions.left", {}, ghForget),
+      ghStatus,
+    );
+    let offGh = null;
+    listen("episco://github", async () => {
+      await loadGh();
+      renderGh();
+    }).then((off) => (offGh = off));
+
     // ---- A folder on this computer.
     const folderPanel = el(
       "div.folder-panel",
@@ -229,13 +306,14 @@ export function openLibrarySettings(welcome = false) {
     const tabs = el(
       "div.seg.lib-modes",
       {},
-      [["drive", "Google Drive"], ["folder", "A folder on this computer"]].map(([m, l]) =>
+      [["drive", "Google Drive"], ["github", "GitHub"], ["folder", "A folder on this computer"]].map(([m, l]) =>
         el(`button${mode === m ? ".active" : ""}`, { dataset: { mode: m }, onclick: () => { mode = m; showMode(); } }, l),
       ),
     );
     const showMode = () => {
       tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
       drivePanel.hidden = mode !== "drive";
+      ghPanel.hidden = mode !== "github";
       folderPanel.hidden = mode !== "folder";
     };
 
@@ -245,17 +323,24 @@ export function openLibrarySettings(welcome = false) {
       if (mode === "drive") {
         if (!picked) return toast("Choose the parish folder in Google Drive first.", "warn");
         r = await call("drive_use_folder", { id: picked.id, name: picked.name, user: name.value.trim() });
+      } else if (mode === "github") {
+        if (!ghRepo.value.trim()) return toast("Enter the parish's repository on GitHub.", "warn");
+        if (!gh?.key && !ghKey.value.trim()) return toast("Paste the repository's key.", "warn");
+        r = await call("github_connect", { repo: ghRepo.value.trim(), key: ghKey.value.trim() || null, user: name.value.trim() });
       } else {
         r = await call("storage_set", { folder, name: name.value.trim() });
       }
       if (r) {
         info = r;
         await loadDrive();
+        await loadGh();
         render();
         toast(
           mode === "drive"
             ? `Using “${picked.name}” in Google Drive. The first copy to this computer can take a few minutes.`
-            : presenter
+            : mode === "github"
+              ? `Using ${repoName(r.github)} on GitHub. The first copy to this computer can take a few minutes.`
+              : presenter
               ? folder
                 ? `Services marked Ready in “${folderName(folder)}” will be copied to this computer`
                 : "No parish library: this computer's services only"
@@ -289,6 +374,7 @@ export function openLibrarySettings(welcome = false) {
           : null,
         tabs,
         drivePanel,
+        ghPanel,
         folderPanel,
         presenter ? null : el("label.field", {}, el("span", {}, "Your name"), name),
         el("div.modal-actions", {}, welcome ? null : el("button", { onclick: () => done(null) }, "Cancel"), el("button.primary", { onclick: save }, welcome ? "Start" : "Save")),
@@ -296,6 +382,8 @@ export function openLibrarySettings(welcome = false) {
     );
     document.body.append(overlay);
     showMode();
+    loadGh().then(renderGh);
+    renderGh();
     loadDrive().then(() => {
       renderDrive();
       // Signed in with no folder yet: show the folders straight away.
@@ -311,8 +399,10 @@ export async function initStorage() {
   if (b) b.addEventListener("click", () => openLibrarySettings(false));
   listen("episco://storage", () => load());
   listen("episco://drive", () => loadDrive());
+  listen("episco://github", () => loadGh());
   await load();
   loadDrive();
+  loadGh();
   // First run of the planner: choose the library and enter a name.
   if (app.mode === "planner" && info && !info.name) await openLibrarySettings(true);
 }

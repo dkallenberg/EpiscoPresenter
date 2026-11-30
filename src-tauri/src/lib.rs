@@ -15,6 +15,7 @@ mod commands;
 mod deck;
 mod drive;
 mod engine;
+mod github;
 mod handoff;
 mod inuse;
 mod library;
@@ -90,6 +91,7 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             app.manage(NodeConfig::default());
             sync::spawn(app.handle().clone());
             drive::spawn(app.handle().clone());
+            github::spawn(app.handle().clone());
             undo::init(app.handle());
             inuse::spawn(app.handle().clone());
             updater::spawn(app.handle().clone(), true);
@@ -97,10 +99,12 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         })
         .build(context)
         .expect("error while building EpiscoPlanner")
-        .run(|_, event| {
+        .run(|handle, event| {
             // The open service is no longer open here.
             if let tauri::RunEvent::Exit = event {
                 inuse::close();
+                // Send what is waiting (e.g. the last save) before going.
+                github::flush(handle);
             }
         });
 }
@@ -156,6 +160,7 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
             // Copy services marked Ready in the parish library to this computer.
             sync::spawn(app.handle().clone());
             drive::spawn(app.handle().clone());
+            github::spawn(app.handle().clone());
             undo::init(app.handle());
             handoff::spawn(app.handle().clone());
             updater::spawn(app.handle().clone(), false);
@@ -268,6 +273,9 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             drive::drive_sign_out,
             drive::drive_folders,
             drive::drive_use_folder,
+            github::github_status,
+            github::github_connect,
+            github::github_forget_key,
             inuse::in_use_status,
             inuse::in_use_take_over,
             undo::undo,
