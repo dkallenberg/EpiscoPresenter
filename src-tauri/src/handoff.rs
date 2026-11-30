@@ -60,12 +60,14 @@ pub fn service_set_ready(path: PathBuf, ready: bool) -> CmdResult<Option<ReadyMa
     if !ready {
         if file.exists() {
             std::fs::remove_file(&file).map_err(|e| e.to_string())?;
+            crate::drive::mark_changed();
         }
         return Ok(None);
     }
     let mark = ReadyMark { by: crate::storage::settings().name, at: now() };
     std::fs::write(&file, serde_json::to_string_pretty(&mark).map_err(|e| e.to_string())?)
         .map_err(|e| format!("could not save {}: {e}", file.display()))?;
+    crate::drive::mark_changed();
     Ok(Some(mark))
 }
 

@@ -739,6 +739,7 @@ pub async fn save_service(app: AppHandle, engine: State<'_, Engine>, save_as: bo
     };
     let saved = path.clone();
     engine.edit_service(|s| s.save_to(&saved).map_err(|e| e.to_string()))?;
+    crate::drive::changed(&app);
     Ok(Some(path))
 }
 

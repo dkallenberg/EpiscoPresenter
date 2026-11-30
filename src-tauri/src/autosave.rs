@@ -57,7 +57,11 @@ pub fn spawn(app: AppHandle, hub: Arc<SyncHub>) {
                 _ => Err(None),
             });
             let status = match result {
-                Ok(()) => Some(Status { ok: true, error: None }),
+                Ok(()) => {
+                    // Saved in the parish library folder: on its way to Google Drive.
+                    crate::drive::changed(&app);
+                    Some(Status { ok: true, error: None })
+                }
                 Err(Some(e)) => {
                     tracing::error!("autosave failed: {e}");
                     Some(Status { ok: false, error: Some(e) })
