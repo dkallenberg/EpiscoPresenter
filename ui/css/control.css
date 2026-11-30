@@ -541,7 +541,7 @@ body.planner .hint.planner-hint { display: block; }
 .ready-row:hover { background: var(--panel-2); }
 .ready-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge.ready-copied { background: #1f3a28; color: #8fe0a8; }
-.badge.ready-updated, .badge.ready-new { background: #3d2f0c; color: #ffe39a; }
+.badge.ready-updated, .badge.ready-new, .badge.ready-arriving { background: #3d2f0c; color: #ffe39a; }
 .badge.ready-conflict { background: #5a2226; color: #fff; }
 .warn-btn { border-color: var(--accent); color: var(--accent); }
 .sermon-row { display: grid; grid-template-columns: 1.2fr 0.9fr 1.4fr 1fr; gap: 8px; }

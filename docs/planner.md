@@ -284,6 +284,12 @@ presentation computer:
    there. Then it shows **Updated in the planner** (or **Changed in both**),
    and **⟳ Updated in the planner** appears in the top bar while it is open:
    click it (or **Refresh**) when it is safe to take the planner's version.
+   Any file added, removed or changed counts, even one that reaches the
+   shared folder late with the earlier date it was saved on.
+4. A service whose plan names texts that have not reached the shared folder
+   yet shows **⇣ Still arriving** and is not copied until they have: a
+   service missing a text would not open, so the presentation computer
+   keeps the copy it has.
 
 A Drive outage, a sync conflict or a late edit in the planner cannot change
 what is on the screens during a service. Taking a service back (click

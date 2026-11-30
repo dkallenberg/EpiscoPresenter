@@ -51,6 +51,17 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
   With a folder synced by Google Drive for desktop, check Drive is running
   and the folder is **Available offline**.
 * Give it a minute: services are checked for about once a minute.
+* **⇣ Still arriving** beside it in **From the planner** means the plan is
+  there but some of its texts aren't yet. The presentation computer waits
+  for them (and keeps any copy it already has) rather than take half a
+  service. On the planner's computer: keep it on and online until its
+  **Parish library** status says it is in step (with Google Drive for
+  desktop, until Drive's icon says it's up to date). Changes made on a
+  computer that was then shut down, or went to sleep, go up only once it
+  is back on.
+* **⟳ Updated in the planner** on the open service: click it to take the
+  newer version (a service open on the screens is never replaced by
+  itself).
 
 ### ⚠ or a gold ⚙ gear, or "the folder can't be found"
 
@@ -60,6 +71,11 @@ itself, it's usually no internet, or the sign-in has lapsed: open
 **Parish library folder…** and **Sign in with Google…** again. With Google
 Drive for desktop, it isn't running or isn't signed in. Either way the app
 keeps working from this computer's copy and catches up by itself.
+
+*"N files could not be copied yet"* means most of the folder is in step but
+a few files (often a large video) could not be sent or fetched. The rest
+carry on without them, small files (services and texts) first, and those
+few are tried again every couple of minutes.
 
 ### The app takes a long time to start with a Google Drive folder
 

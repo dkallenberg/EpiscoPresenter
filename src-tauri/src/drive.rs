@@ -123,12 +123,28 @@ fn save_private(path: &Path, text: &str) -> CmdResult<()> {
     f.write_all(text.as_bytes()).map_err(|e| e.to_string())
 }
 
+/// The time limit for a request that moves no file contents.
+const QUICK: Duration = Duration::from_secs(60);
+
+/// The time limit for sending or fetching `bytes` of a file: a minute, plus
+/// enough for about 25 KB a second.
+fn transfer_limit(bytes: u64) -> Duration {
+    Duration::from_secs(60 + bytes / 25_000).min(Duration::from_secs(4 * 3600))
+}
+
+/// Files larger than this are sent with a resumable upload (Drive takes at
+/// most 5 MB in one simple or multipart request).
+const SIMPLE_UPLOAD_MAX: usize = 5 * 1024 * 1024;
+
 /// The access token in use and when it expires.
 static ACCESS: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 
+/// The Drive client. Each request sets its own time limit: a short one for
+/// listings and the like, a longer one, by size, for a file's contents (a
+/// video on a slow church connection takes minutes).
 fn http() -> reqwest::blocking::Client {
     reqwest::blocking::Client::builder()
-        .timeout(Duration::from_secs(120))
+        .connect_timeout(Duration::from_secs(30))
         .build()
         .unwrap_or_else(|_| reqwest::blocking::Client::new())
 }
@@ -144,6 +160,7 @@ fn access_token(app: &AppHandle) -> CmdResult<String> {
     let account = load_account(app).ok_or("Not signed in to Google.")?;
     let resp = http()
         .post(TOKEN)
+        .timeout(QUICK)
         .form(&[
             ("client_id", client.client_id.as_str()),
             ("client_secret", client.client_secret.as_str()),
@@ -265,6 +282,7 @@ fn sign_in(app: &AppHandle) -> CmdResult<String> {
 
     let resp = http()
         .post(TOKEN)
+        .timeout(QUICK)
         .form(&[
             ("client_id", client.client_id.as_str()),
             ("client_secret", client.client_secret.as_str()),
@@ -291,6 +309,7 @@ fn sign_in(app: &AppHandle) -> CmdResult<String> {
     let about: Value = http()
         .get(format!("{API}/about"))
         .bearer_auth(&access)
+        .timeout(QUICK)
         .query(&[("fields", "user(emailAddress)")])
         .send()
         .and_then(|r| r.json_value())
@@ -328,6 +347,9 @@ pub struct RFile {
     pub md5: Option<String>,
     /// Seconds since 1970.
     pub modified: u64,
+    /// Bytes (0 for folders and Google files).
+    #[serde(default)]
+    pub size: u64,
     pub parents: Vec<String>,
     pub trashed: bool,
 }
@@ -346,7 +368,8 @@ pub trait Remote {
     fn start_token(&self) -> Result<String, String>;
     /// The changes since `token`, and the token for next time.
     fn changes(&self, token: &str) -> Result<(Vec<RChange>, String), String>;
-    fn download(&self, id: &str) -> Result<Vec<u8>, String>;
+    /// A file's contents (`size`, as Drive gave it, sets the time allowed).
+    fn download(&self, id: &str, size: u64) -> Result<Vec<u8>, String>;
     fn create_folder(&self, parent: &str, name: &str) -> Result<RFile, String>;
     fn create_file(&self, parent: &str, name: &str, bytes: &[u8]) -> Result<RFile, String>;
     fn update_file(&self, id: &str, bytes: &[u8]) -> Result<RFile, String>;
@@ -380,6 +403,7 @@ fn rfile(v: &Value) -> RFile {
         native: mime.starts_with("application/vnd.google-apps.") && mime != FOLDER_MIME,
         md5: v.get("md5Checksum").and_then(Value::as_str).map(String::from),
         modified: parse_time(&s("modifiedTime")),
+        size: s("size").parse().unwrap_or(0),
         parents: v
             .get("parents")
             .and_then(Value::as_array)
@@ -434,6 +458,34 @@ impl<'a> Http<'a> {
         self.send(make)?.json_value().map_err(|e| e.to_string())
     }
 
+    /// A large file's upload: Drive gives an upload address for the file's
+    /// details, then takes the contents there in one request.
+    fn resumable(&self, method: reqwest::Method, url: String, meta: &Value, bytes: &[u8]) -> CmdResult<RFile> {
+        let start = self.send(|c, t| {
+            c.request(method.clone(), url.as_str())
+                .bearer_auth(t)
+                .timeout(QUICK)
+                .query(&[("uploadType", "resumable"), ("fields", FIELDS), ("supportsAllDrives", "true")])
+                .header("Content-Type", "application/json; charset=UTF-8")
+                .header("X-Upload-Content-Length", bytes.len().to_string())
+                .body(meta.to_string())
+        })?;
+        let session = start
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .map(String::from)
+            .ok_or("Google Drive gave no upload address")?;
+        let v = self.json(|c, t| {
+            c.put(session.as_str())
+                .bearer_auth(t)
+                .timeout(transfer_limit(bytes.len() as u64))
+                .header("Content-Type", "application/octet-stream")
+                .body(bytes.to_vec())
+        })?;
+        Ok(rfile(&v))
+    }
+
     /// Folders the account can reach (its own and shared with it), for
     /// choosing the parish folder.
     pub fn folders(&self, search: &str) -> CmdResult<Vec<Value>> {
@@ -443,7 +495,7 @@ impl<'a> Http<'a> {
             q.push_str(&format!(" and name contains '{search}'"));
         }
         let v = self.json(|c, t| {
-            c.get(format!("{API}/files")).bearer_auth(t).query(&[
+            c.get(format!("{API}/files")).bearer_auth(t).timeout(QUICK).query(&[
                 ("q", q.as_str()),
                 ("fields", "files(id,name,shared,ownedByMe,owners(displayName),modifiedTime)"),
                 ("pageSize", "60"),
@@ -476,7 +528,7 @@ impl Remote for Http<'_> {
         let mut page: Option<String> = None;
         loop {
             let v = self.json(|c, t| {
-                let mut r = c.get(format!("{API}/files")).bearer_auth(t).query(&[
+                let mut r = c.get(format!("{API}/files")).bearer_auth(t).timeout(QUICK).query(&[
                     ("q", q.as_str()),
                     ("fields", fields.as_str()),
                     ("pageSize", "1000"),
@@ -498,7 +550,10 @@ impl Remote for Http<'_> {
 
     fn start_token(&self) -> Result<String, String> {
         let v = self.json(|c, t| {
-            c.get(format!("{API}/changes/startPageToken")).bearer_auth(t).query(&[("supportsAllDrives", "true")])
+            c.get(format!("{API}/changes/startPageToken"))
+                .bearer_auth(t)
+                .timeout(QUICK)
+                .query(&[("supportsAllDrives", "true")])
         })?;
         v.get("startPageToken")
             .and_then(Value::as_str)
@@ -512,7 +567,7 @@ impl Remote for Http<'_> {
         let mut page = token.to_string();
         loop {
             let v = self.json(|c, t| {
-                c.get(format!("{API}/changes")).bearer_auth(t).query(&[
+                c.get(format!("{API}/changes")).bearer_auth(t).timeout(QUICK).query(&[
                     ("pageToken", page.as_str()),
                     ("fields", fields.as_str()),
                     ("pageSize", "1000"),
@@ -538,9 +593,12 @@ impl Remote for Http<'_> {
         }
     }
 
-    fn download(&self, id: &str) -> Result<Vec<u8>, String> {
+    fn download(&self, id: &str, size: u64) -> Result<Vec<u8>, String> {
         let resp = self.send(|c, t| {
-            c.get(format!("{API}/files/{id}")).bearer_auth(t).query(&[("alt", "media"), ("supportsAllDrives", "true")])
+            c.get(format!("{API}/files/{id}"))
+                .bearer_auth(t)
+                .timeout(transfer_limit(size))
+                .query(&[("alt", "media"), ("supportsAllDrives", "true")])
         })?;
         resp.bytes().map(|b| b.to_vec()).map_err(|e| format!("could not download from Google Drive: {e}"))
     }
@@ -550,6 +608,7 @@ impl Remote for Http<'_> {
         let v = self.json(|c, t| {
             c.post(format!("{API}/files"))
                 .bearer_auth(t)
+                .timeout(QUICK)
                 .query(&[("fields", FIELDS), ("supportsAllDrives", "true")])
                 .header("Content-Type", "application/json")
                 .body(meta.to_string())
@@ -558,6 +617,10 @@ impl Remote for Http<'_> {
     }
 
     fn create_file(&self, parent: &str, name: &str, bytes: &[u8]) -> Result<RFile, String> {
+        if bytes.len() > SIMPLE_UPLOAD_MAX {
+            let meta = serde_json::json!({ "name": name, "parents": [parent] });
+            return self.resumable(reqwest::Method::POST, format!("{UPLOAD}/files"), &meta, bytes);
+        }
         let boundary = format!("episco{}", random_b64(12).replace(['-', '_'], "x"));
         let meta = serde_json::json!({ "name": name, "parents": [parent] });
         let body = multipart(&meta, bytes, &boundary);
@@ -565,6 +628,7 @@ impl Remote for Http<'_> {
             c.post(format!("{UPLOAD}/files"))
                 .bearer_auth(t)
                 .query(&[("uploadType", "multipart"), ("fields", FIELDS), ("supportsAllDrives", "true")])
+                .timeout(transfer_limit(body.len() as u64))
                 .header("Content-Type", format!("multipart/related; boundary={boundary}"))
                 .body(body.clone())
         })?;
@@ -572,9 +636,14 @@ impl Remote for Http<'_> {
     }
 
     fn update_file(&self, id: &str, bytes: &[u8]) -> Result<RFile, String> {
+        if bytes.len() > SIMPLE_UPLOAD_MAX {
+            let url = format!("{UPLOAD}/files/{id}");
+            return self.resumable(reqwest::Method::PATCH, url, &serde_json::json!({}), bytes);
+        }
         let v = self.json(|c, t| {
             c.patch(format!("{UPLOAD}/files/{id}"))
                 .bearer_auth(t)
+                .timeout(transfer_limit(bytes.len() as u64))
                 .query(&[("uploadType", "media"), ("fields", FIELDS), ("supportsAllDrives", "true")])
                 .header("Content-Type", "application/octet-stream")
                 .body(bytes.to_vec())
@@ -586,6 +655,7 @@ impl Remote for Http<'_> {
         self.send(|c, t| {
             c.patch(format!("{API}/files/{id}"))
                 .bearer_auth(t)
+                .timeout(QUICK)
                 .query(&[("supportsAllDrives", "true")])
                 .header("Content-Type", "application/json")
                 .body(r#"{"trashed":true}"#)
@@ -625,6 +695,13 @@ pub struct Mirror {
     pub ready: bool,
     /// When the last full comparison ran (seconds since 1970).
     pub last_full: u64,
+    /// Files that could not be sent or fetched: path → when to try again
+    /// (seconds since 1970). The rest of the folder does not wait for them.
+    #[serde(default)]
+    pub retry: BTreeMap<String, u64>,
+    /// What went wrong in the last sync, for the status.
+    #[serde(skip)]
+    pub problems: Vec<String>,
 }
 
 /// How a sync went.
@@ -634,10 +711,18 @@ pub struct Outcome {
     pub received: usize,
     /// Files sent to Drive (or removed there).
     pub sent: usize,
+    /// Files that could not be sent or fetched this time (tried again later).
+    pub failed: usize,
 }
 
 /// A full comparison every few hours catches anything the change list missed.
 const FULL_EVERY: u64 = 6 * 3600;
+/// A file that could not be sent or fetched is tried again after this long.
+const RETRY_AFTER: u64 = 120;
+/// This many files failing one after another means Drive cannot be reached:
+/// the sync stops and starts again next time.
+const GIVE_UP_AFTER: usize = 3;
+
 /// A file changed here less than this long ago may still be being written.
 const SETTLE: Duration = Duration::from_secs(2);
 
@@ -737,9 +822,32 @@ impl Mirror {
         self.files.iter().find(|(_, k)| k.id == id).map(|(r, _)| r.clone())
     }
 
-    /// Brings the mirror at `dir` and Drive into step.
+    /// Whether a file that failed recently should wait before it is tried again.
+    fn waiting(&self, rel: &str) -> bool {
+        self.retry.get(rel).is_some_and(|t| *t > now())
+    }
+
+    /// Notes a file that could not be sent or fetched, to try again later.
+    /// Stops the sync (an error) when several in a row have failed.
+    fn failed(&mut self, out: &mut Outcome, streak: &mut usize, rel: &str, e: String) -> Result<(), String> {
+        tracing::warn!("Google Drive: {rel}: {e}");
+        out.failed += 1;
+        self.problems.push(format!("{rel}: {e}"));
+        self.retry.insert(rel.to_string(), now() + RETRY_AFTER);
+        *streak += 1;
+        if *streak >= GIVE_UP_AFTER {
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    /// Brings the mirror at `dir` and Drive into step. A file that cannot be
+    /// sent or fetched does not hold up the others: it is counted in
+    /// `failed`, described in `problems` and tried again in a couple of
+    /// minutes.
     pub fn sync(&mut self, remote: &dyn Remote, dir: &Path) -> Result<Outcome, String> {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        self.problems.clear();
         let mut out = Outcome::default();
         if !self.ready || now().saturating_sub(self.last_full) > FULL_EVERY {
             self.full(remote, dir, &mut out)?;
@@ -774,18 +882,42 @@ impl Mirror {
             }
         }
         self.folders = folders;
-        for (rel, f) in &theirs {
+        // Small files first (service plans and texts), so a large video
+        // never holds them up.
+        let mut order: Vec<(&String, &RFile)> = theirs.iter().collect();
+        order.sort_by_key(|(rel, f)| (f.size, (*rel).clone()));
+        let mut streak = 0;
+        let mut missed = false;
+        for (rel, f) in order {
             let path = local_path(dir, rel);
             let known = self.files.get(rel).cloned();
+            let fetch = |m: &Mirror| {
+                if m.waiting(rel) {
+                    return Err("could not be copied; trying again shortly".to_string());
+                }
+                remote.download(&f.id, f.size).and_then(|b| write_whole(&path, &b))
+            };
             match stamp(&path) {
                 None => {
                     // Deleted here since the last sync: Drive's copy goes too (push).
                     if known.as_ref().is_some_and(|k| k.local.is_some() && k.md5 == f.md5 && k.id == f.id) {
                         continue;
                     }
-                    let s = write_whole(&path, &remote.download(&f.id)?)?;
-                    self.files.insert(rel.clone(), Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) });
-                    out.received += 1;
+                    match fetch(self) {
+                        Ok(s) => {
+                            streak = 0;
+                            self.retry.remove(rel);
+                            self.files
+                                .insert(rel.clone(), Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) });
+                            out.received += 1;
+                        }
+                        Err(e) => {
+                            missed = true;
+                            if !self.waiting(rel) {
+                                self.failed(out, &mut streak, rel, e)?;
+                            }
+                        }
+                    }
                 }
                 Some(s) => {
                     let same = f.md5.is_some() && std::fs::read(&path).ok().map(|b| md5_hex(&b)) == f.md5.clone();
@@ -801,9 +933,23 @@ impl Mirror {
                         (true, true) => f.modified > local_secs(s),
                     };
                     if take_theirs {
-                        let s = write_whole(&path, &remote.download(&f.id)?)?;
-                        self.files.insert(rel.clone(), Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) });
-                        out.received += 1;
+                        match fetch(self) {
+                            Ok(s) => {
+                                streak = 0;
+                                self.retry.remove(rel);
+                                self.files.insert(
+                                    rel.clone(),
+                                    Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) },
+                                );
+                                out.received += 1;
+                            }
+                            Err(e) => {
+                                missed = true;
+                                if !self.waiting(rel) {
+                                    self.failed(out, &mut streak, rel, e)?;
+                                }
+                            }
+                        }
                     } else {
                         // Ours goes to Drive (push sees the stamp differ).
                         self.files.insert(rel.clone(), Known { id: f.id.clone(), md5: f.md5.clone(), local: None });
@@ -825,7 +971,9 @@ impl Mirror {
         }
         self.token = Some(token);
         self.ready = true;
-        self.last_full = now();
+        // A file still to fetch: compare again once it is due to be tried
+        // (the change list will not mention it again).
+        self.last_full = if missed { now().saturating_sub(FULL_EVERY) + RETRY_AFTER } else { now() };
         Ok(())
     }
 
@@ -835,8 +983,12 @@ impl Mirror {
             self.ready = false;
             return self.full(remote, dir, out);
         };
-        let (changes, next) = remote.changes(&token)?;
+        let (mut changes, next) = remote.changes(&token)?;
+        // Folders first (their files need them), then the smallest files.
+        changes.sort_by_key(|c| c.file.as_ref().map_or((false, 0), |f| (!f.folder, f.size)));
         let mut rescan = false;
+        let mut streak = 0;
+        let mut missed = false;
         for c in changes {
             let gone = c.removed || c.file.as_ref().is_none_or(|f| f.trashed);
             let inside =
@@ -896,11 +1048,28 @@ impl Mirror {
                 self.files.insert(rel, Known { id: f.id.clone(), md5: f.md5.clone(), local: None });
                 continue;
             }
-            let s = write_whole(&path, &remote.download(&f.id)?)?;
-            self.files.insert(rel, Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) });
-            out.received += 1;
+            if self.waiting(&rel) {
+                missed = true;
+                continue;
+            }
+            match remote.download(&f.id, f.size).and_then(|b| write_whole(&path, &b)) {
+                Ok(s) => {
+                    streak = 0;
+                    self.retry.remove(&rel);
+                    self.files.insert(rel, Known { id: f.id.clone(), md5: f.md5.clone(), local: Some(s) });
+                    out.received += 1;
+                }
+                Err(e) => {
+                    missed = true;
+                    self.failed(out, &mut streak, &rel, e)?;
+                }
+            }
         }
-        self.token = Some(next);
+        // With a file still to fetch, the same changes are read again next
+        // time (those already here are skipped).
+        if !missed {
+            self.token = Some(next);
+        }
         if rescan {
             self.ready = false;
         }
@@ -924,9 +1093,14 @@ impl Mirror {
         let ours = walk(dir);
         let settle =
             SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0) - SETTLE.as_nanos();
-        for (rel, s) in &ours {
+        // Small files first (service plans and texts), so a large video
+        // never holds them up.
+        let mut order: Vec<(&String, &Stamp)> = ours.iter().collect();
+        order.sort_by_key(|(rel, s)| (s.1, (*rel).clone()));
+        let mut streak = 0;
+        for (rel, s) in order {
             let known = self.files.get(rel).cloned();
-            if known.as_ref().is_some_and(|k| k.local == Some(*s)) || s.0 > settle {
+            if known.as_ref().is_some_and(|k| k.local == Some(*s)) || s.0 > settle || self.waiting(rel) {
                 continue;
             }
             let path = local_path(dir, rel);
@@ -937,20 +1111,31 @@ impl Mirror {
                 self.files.insert(rel.clone(), Known { local: Some(*s), ..k.clone() });
                 continue;
             }
+            // The file Drive has, changed; or, if Drive no longer has it (or
+            // never did), a new one. Any other failure is tried again later:
+            // making a new file then would leave two of the same name.
             let updated = match known.as_ref().filter(|k| !k.id.is_empty()) {
-                Some(k) => remote.update_file(&k.id, &bytes).ok(),
+                Some(k) => match remote.update_file(&k.id, &bytes) {
+                    Ok(f) => Some(Ok(f)),
+                    Err(e) if e.ends_with("(404)") => None,
+                    Err(e) => Some(Err(e)),
+                },
                 None => None,
             };
-            let f = match updated {
-                Some(f) => f,
-                None => {
-                    let (parent, name) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
-                    let parent_id = self.ensure_folder(remote, parent)?;
-                    remote.create_file(&parent_id, name, &bytes)?
+            let sent = updated.unwrap_or_else(|| {
+                let (parent, name) = rel.rsplit_once('/').unwrap_or(("", rel.as_str()));
+                let parent_id = self.ensure_folder(remote, parent)?;
+                remote.create_file(&parent_id, name, &bytes)
+            });
+            match sent {
+                Ok(f) => {
+                    streak = 0;
+                    self.retry.remove(rel);
+                    self.files.insert(rel.clone(), Known { id: f.id, md5: f.md5.or(Some(md5)), local: Some(*s) });
+                    out.sent += 1;
                 }
-            };
-            self.files.insert(rel.clone(), Known { id: f.id, md5: f.md5.or(Some(md5)), local: Some(*s) });
-            out.sent += 1;
+                Err(e) => self.failed(out, &mut streak, rel, e)?,
+            }
         }
         // Deleted here: deleted in Drive.
         let gone: Vec<String> = self
@@ -1049,14 +1234,22 @@ pub fn run(app: &AppHandle) -> CmdResult<Option<Outcome>> {
     let result = m.sync(&remote, &dir);
     let _ = std::fs::write(&state, serde_json::to_string(&m).unwrap_or_default());
     let ready = m.ready;
+    let problem = m.problems.first().cloned();
     set_status(app, |s| {
         s.busy = false;
         s.ready = s.ready || ready;
         match &result {
             Ok(o) => {
                 s.at = Some(now());
-                s.error = None;
                 s.last = *o;
+                // Shown with ⚠ in the Parish library dialog until they go.
+                s.error = problem.map(|p| {
+                    let n = o.failed;
+                    format!(
+                        "{n} file{} could not be copied yet (trying again in a couple of minutes). {p}",
+                        if n == 1 { "" } else { "s" }
+                    )
+                });
             }
             Err(e) => s.error = Some(e.clone()),
         }
@@ -1239,9 +1432,15 @@ mod tests {
         log: Mutex<Vec<String>>,
         next: AtomicU64,
         clock: AtomicU64,
+        /// Names of files Drive refuses to send or take (as for a video too
+        /// large for the connection).
+        refuse: Mutex<Vec<String>>,
     }
 
     impl Fake {
+        fn refuses(&self, name: &str) -> bool {
+            self.refuse.lock().unwrap().iter().any(|n| n == name)
+        }
         fn with_root() -> Fake {
             let f = Fake::default();
             f.clock.store(1_000_000, Ordering::Relaxed);
@@ -1320,7 +1519,11 @@ mod tests {
                 .collect();
             Ok((out, log.len().to_string()))
         }
-        fn download(&self, id: &str) -> Result<Vec<u8>, String> {
+        fn download(&self, id: &str, _size: u64) -> Result<Vec<u8>, String> {
+            let name = self.files.lock().unwrap().get(id).map(|(f, _)| f.name.clone()).unwrap_or_default();
+            if self.refuses(&name) {
+                return Err("Google Drive: refused (403)".into());
+            }
             self.files.lock().unwrap().get(id).map(|(_, b)| b.clone()).ok_or("not found".into())
         }
         fn create_folder(&self, parent: &str, name: &str) -> Result<RFile, String> {
@@ -1337,9 +1540,13 @@ mod tests {
             Ok(f)
         }
         fn create_file(&self, parent: &str, name: &str, bytes: &[u8]) -> Result<RFile, String> {
+            if self.refuses(name) {
+                return Err("Google Drive: refused (403)".into());
+            }
             let f = RFile {
                 id: self.id(),
                 name: name.into(),
+                size: bytes.len() as u64,
                 md5: Some(md5_hex(bytes)),
                 parents: vec![parent.into()],
                 modified: self.tick(),
@@ -1352,8 +1559,12 @@ mod tests {
         fn update_file(&self, id: &str, bytes: &[u8]) -> Result<RFile, String> {
             let t = self.tick();
             let mut files = self.files.lock().unwrap();
-            let (f, b) = files.get_mut(id).ok_or("not found")?;
+            let (f, b) = files.get_mut(id).ok_or("Google Drive: File not found (404)")?;
+            if self.refuse.lock().unwrap().iter().any(|n| *n == f.name) {
+                return Err("Google Drive: refused (403)".into());
+            }
             f.md5 = Some(md5_hex(bytes));
+            f.size = bytes.len() as u64;
             f.modified = t;
             *b = bytes.to_vec();
             let f = f.clone();
@@ -1487,6 +1698,62 @@ mod tests {
         m.sync(&drive, &b).unwrap();
         assert_eq!(read_here(&b, "library/b.ewm").as_deref(), Some("B2"));
         let _ = std::fs::remove_dir_all(b);
+    }
+
+    #[test]
+    fn a_file_that_fails_does_not_hold_up_the_others() {
+        let drive = Fake::with_root();
+        let media = drive.create_folder("root", "media").unwrap().id;
+        let services = drive.create_folder("root", "services").unwrap().id;
+        // "media/" sorts before "services/", and the video is the larger.
+        drive.put(&media, "procession.mp4", &"v".repeat(4000));
+        drive.put(&services, "service.toml", "title = \"Advent 1\"");
+        drive.refuse.lock().unwrap().push("procession.mp4".into());
+        let mac = tmp("fails-mac");
+        let mut m = Mirror::new("root");
+
+        // The first copy: the service comes down though the video cannot.
+        let o = m.sync(&drive, &mac).unwrap();
+        assert_eq!((o.received, o.failed), (1, 1));
+        assert_eq!(read_here(&mac, "services/service.toml").as_deref(), Some("title = \"Advent 1\""));
+        assert!(m.problems[0].starts_with("media/procession.mp4"), "{:?}", m.problems);
+
+        // A change after that comes down too, while the video waits.
+        drive.put(&services, "service.toml", "title = \"Advent 1 (changed)\"");
+        let o = m.sync(&drive, &mac).unwrap();
+        assert_eq!(o.received, 1);
+        assert_eq!(read_here(&mac, "services/service.toml").as_deref(), Some("title = \"Advent 1 (changed)\""));
+
+        // Once it is due again and Drive sends it, it arrives.
+        drive.refuse.lock().unwrap().clear();
+        m.retry.values_mut().for_each(|t| *t = 0);
+        m.last_full = 0;
+        let o = m.sync(&drive, &mac).unwrap();
+        assert_eq!((o.received, o.failed), (1, 0));
+        assert!(read_here(&mac, "media/procession.mp4").is_some());
+        assert!(m.retry.is_empty());
+
+        // Sending: a file Drive will not take does not stop the service's
+        // files after it, and a failed change is not sent as a second copy.
+        let pc = tmp("fails-pc");
+        let mut p = Mirror::new("root");
+        p.sync(&drive, &pc).unwrap();
+        put_here(&pc, "media/procession.mp4", &"w".repeat(5000));
+        put_here(&pc, "media/zz-anthem.mp4", &"a".repeat(6000));
+        put_here(&pc, "services/service.toml", "title = \"Advent 1 (from the PC)\"");
+        drive.refuse.lock().unwrap().extend(["procession.mp4".to_string(), "zz-anthem.mp4".to_string()]);
+        let o = p.sync(&drive, &pc).unwrap();
+        assert_eq!((o.sent, o.failed), (1, 2));
+        assert_eq!(drive.text(&services, "service.toml").as_deref(), Some("title = \"Advent 1 (from the PC)\""));
+        assert_eq!(drive.count("procession.mp4"), 1, "no second copy of a file whose change failed");
+        drive.refuse.lock().unwrap().clear();
+        p.retry.values_mut().for_each(|t| *t = 0);
+        let o = p.sync(&drive, &pc).unwrap();
+        assert_eq!((o.sent, o.failed), (2, 0));
+        assert_eq!(drive.count("procession.mp4"), 1);
+        assert_eq!(drive.text(&media, "procession.mp4").map(|t| t.len()), Some(5000));
+        let _ = std::fs::remove_dir_all(mac);
+        let _ = std::fs::remove_dir_all(pc);
     }
 
     #[test]

@@ -902,14 +902,19 @@ function readyCard() {
           "div.ready-list",
           {},
           ready.map((r) => {
-            const [label, tip] = READY_STATE[r.state] ?? [r.state, ""];
+            const [label, tip] = r.missing?.length
+              ? [
+                  "⇣ Still arriving",
+                  `Not all of it has reached the shared folder yet (${r.missing.join(", ")}). It is copied once it has. On the planner's computer, check that it is online and that Google Drive has finished.`,
+                ]
+              : (READY_STATE[r.state] ?? [r.state, ""]);
             return el(
               "div.ready-row",
               {},
               el("span.ready-date", {}, r.date ? formatDate(r.date, { weekday: "short", month: "short", day: "numeric" }) : "—"),
               el("span.ready-title", {}, r.title),
               el("span.muted.small", {}, `Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}`),
-              el(`span.badge.ready-${r.state}`, { title: tip }, label),
+              el(`span.badge.ready-${r.missing?.length ? "arriving" : r.state}`, { title: tip }, label),
               ["updated", "conflict", "changed_here"].includes(r.state)
                 ? el("button.small", { title: "Copy the planner's version again (replaces this computer's copy)", onclick: () => refreshReady(r) }, "Refresh")
                 : null,
