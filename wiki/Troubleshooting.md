@@ -62,6 +62,63 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 * **⟳ Updated in the planner** on the open service: click it to take the
   newer version (a service open on the screens is never replaced by
   itself).
+* Still stuck after 10 minutes, or the service is missing from the
+  Services screen altogether: see the next section.
+
+### A service is missing a text, or missing altogether
+
+This happens when the service's plan reached a computer but one of its
+texts did not: **⇣ Still arriving** or **⚠ Can't be read** beside the
+service (in versions before 0.2.6 the service was left off the list).
+Hover over the badge to see which file is missing.
+
+**1. Is the file in Google Drive?** At **drive.google.com**, open the parish
+library folder → `services` → the service's folder (its date and name) →
+`liturgies`, and look for the file the badge names.
+
+* **It isn't there:** the computer the service was last changed on never
+  sent it. Turn that computer on, open EpiscoPlanner, and wait until
+  **⚙ Settings → Parish library folder…** says **✓ In step with Google
+  Drive** (with Google Drive for desktop, until Drive's icon says it's up
+  to date). If it shows ⚠, the message says why (often a sign-in to renew).
+* **It is there:** this computer missed it. Do step 2 on this computer.
+
+**2. Compare this computer's copy with Drive again** (for the app connected
+to Google Drive itself; with Google Drive for desktop, quit and reopen
+Google Drive instead).
+
+1. Quit EpiscoPlanner or EpiscoPresenter on this computer.
+2. Open the app's Google Drive folder:
+   * **Mac:** in Finder, **Go → Go to Folder…** and paste
+     `~/Library/Application Support/org.episcopresenter.planner/google-drive`
+     (for EpiscoPresenter, `org.episcopresenter.app` in place of
+     `org.episcopresenter.planner`).
+   * **Windows:** in File Explorer's address bar, paste
+     `%LOCALAPPDATA%\org.episcopresenter.planner\google-drive`
+     (for EpiscoPresenter, `org.episcopresenter.app`).
+3. Beside a folder with a long name of letters and numbers is a file with
+   the same name ending in **.state.json**. Move that file to the Desktop
+   (don't touch the folder).
+4. Open the app again. It compares the whole folder with Drive and brings
+   down anything missing, usually within a minute or two (**Copying…**
+   under **⚙ Settings → Parish library folder…** until it's done).
+
+Nothing is deleted by this. The one side effect: a file someone deleted in
+Drive that is still on this computer is put back in Drive; delete it again
+if it matters. Once all is well, the .state.json file on the Desktop can go
+in the Trash.
+
+On a Mac, steps 2 and 3 can be done in Terminal instead (with the app quit):
+
+```bash
+mv ~/Library/"Application Support"/org.episcopresenter.planner/google-drive/*.state.json ~/Desktop/
+```
+
+**3. On the presentation computer**, once the service shows **✓ On this
+computer** under **From the planner**, open it (or click **⟳ Updated in
+the planner** if it was already open).
+
+For Sunday morning, print the [Sunday desk checklist](Sunday-Desk-Checklist).
 
 ### ⚠ or a gold ⚙ gear, or "the folder can't be found"
 
