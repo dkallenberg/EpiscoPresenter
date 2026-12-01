@@ -149,6 +149,35 @@ const BUILTIN: &[(&str, &str)] = builtin![
     "occasions/vigil-first-eucharist",
     "occasions/vigil-liturgy-of-the-word",
     "occasions/vigil-service-of-light",
+    // Marriage (BCP 423-432) and the Burial of the Dead, Rite One and
+    // Rite Two (BCP 469-505).
+    "occasions/burial-1-additional-prayers",
+    "occasions/burial-1-anthems",
+    "occasions/burial-1-collects",
+    "occasions/burial-1-commendation",
+    "occasions/burial-1-committal",
+    "occasions/burial-1-creed",
+    "occasions/burial-1-grave",
+    "occasions/burial-1-postcommunion",
+    "occasions/burial-1-prayers",
+    "occasions/burial-1-procession",
+    "occasions/burial-2-additional-prayers",
+    "occasions/burial-2-anthems",
+    "occasions/burial-2-collects",
+    "occasions/burial-2-commendation",
+    "occasions/burial-2-committal",
+    "occasions/burial-2-creed",
+    "occasions/burial-2-grave",
+    "occasions/burial-2-postcommunion",
+    "occasions/burial-2-prayers",
+    "occasions/burial-2-procession",
+    "occasions/marriage-blessing",
+    "occasions/marriage-collect",
+    "occasions/marriage-consent",
+    "occasions/marriage-opening",
+    "occasions/marriage-postcommunion",
+    "occasions/marriage-prayers",
+    "occasions/marriage-vows",
 ];
 
 #[derive(Clone, Serialize, serde::Deserialize)]
@@ -187,7 +216,7 @@ pub struct LibraryEntry {
     dupes: Vec<String>,
 }
 
-fn user_dir(app: &AppHandle) -> CmdResult<PathBuf> {
+pub(crate) fn user_dir(app: &AppHandle) -> CmdResult<PathBuf> {
     let dir = crate::storage::data_dir(app, "library")?;
     Ok(dir)
 }
@@ -298,7 +327,7 @@ fn default_doc(dir: &Path, name: &str) -> Option<LiturgyDocument> {
     }
 }
 
-fn today() -> String {
+pub(crate) fn today() -> String {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
     episco_core::calendar::Date::from_days((secs / 86_400) as i64).to_string()
 }
@@ -325,7 +354,7 @@ fn save_version(dir: &Path, name: &str, mut doc: LiturgyDocument) -> CmdResult<S
     Ok(format!("user:{file}"))
 }
 
-fn user_file(id: &str) -> CmdResult<&str> {
+pub(crate) fn user_file(id: &str) -> CmdResult<&str> {
     let file = id.strip_prefix("user:").ok_or("bad library id")?;
     if file.contains(['/', '\\']) || file.starts_with('.') {
         return Err("bad library id".into());
@@ -603,7 +632,7 @@ pub fn library_save_cue(
 /// its own number and title ("hymn-436-lift-up-your-heads"), never under its
 /// place in the service: this week's entrance hymn may close the service
 /// next time.
-fn library_copy_of(doc: &LiturgyDocument) -> CmdResult<(LiturgyDocument, String)> {
+pub(crate) fn library_copy_of(doc: &LiturgyDocument) -> CmdResult<(LiturgyDocument, String)> {
     if doc.meta.effective_category() != episco_core::ElementCategory::Hymn {
         return Ok((doc.clone(), slug_file_name(&doc.meta.title, ewm::EXTENSION)));
     }

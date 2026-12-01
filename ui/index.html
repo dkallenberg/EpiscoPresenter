@@ -32,6 +32,10 @@
       <span id="service-when" class="service-when"></span>
       <button id="save-status" class="save-status" hidden></button>
       <button id="drive-status" class="save-status" hidden></button>
+      <span id="lib-edit-bar" class="lib-edit-bar" hidden>
+        <button id="lib-edit-save" class="primary small" title="Save the item in the Library">Save to Library</button>
+        <button id="lib-edit-done" class="small" title="Back to the Library">Done</button>
+      </span>
       <button id="inuse-note" class="small warn-btn" hidden></button>
       <button id="handoff-note" class="small warn-btn" hidden title="This service was changed in EpiscoPlanner after it was copied here. Click to refresh it.">⟳ Updated in the planner</button>
       <span class="spacer"></span>
@@ -61,9 +65,10 @@
             <button id="btn-library-folder" title="The shared parish library folder">Parish library folder…</button>
             <button id="btn-parish" class="planner-only" title="Name, logo, clergy, service times and bulletin options">Parish details…</button>
           </div>
-          <div class="menu-group planner-only">
+          <div class="menu-group">
             <div class="menu-head">This computer</div>
-            <button id="btn-theme" title="Day or night colours">Day colours</button>
+            <button id="btn-updates" title="The version installed, and whether this computer takes betas">Updates…</button>
+            <button id="btn-theme" class="planner-only" title="Day or night colours">Day colours</button>
           </div>
         </div>
       </div>

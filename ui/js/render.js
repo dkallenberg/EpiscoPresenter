@@ -10,7 +10,7 @@
 import { assetUrl, backgroundUrl } from "/js/bridge.js";
 import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
-import { load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
+import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
 import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
 
 const STAGE_W = 1920;
@@ -460,6 +460,15 @@ function pieces(key, cue, slide) {
     return p;
   }
 
+  if (key === "sanctuary.hymn") {
+    p.text = slide.blocks.filter((b) => !(b.kind === "paragraph" && b.role === "Rubric"));
+    p.caption = cue.caption;
+    p.title = meta.title || cue.title;
+    const ref = reference(cue);
+    if (ref) p.reference = ref;
+    return p;
+  }
+
   if (key === "sanctuary.sermon") {
     const who = preacher(slide);
     p.subtitle = heading ?? cue.title;
@@ -611,11 +620,16 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     centre(textBox(stage, T, shown, el("div", key === "stream.lower_third" ? "lt-main" : "title-big", p.big), "title-card", {}, key));
   } else if (p.text) {
     const hymn = key === "stream.hymn";
+    // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
+    const sanctuaryHymn = key === "sanctuary.hymn";
     const stream = key.startsWith("stream.");
     const blocks = p.text;
     const o = typeOptions(templates, key);
     const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate };
-    const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { labels: true, numbers: true, rubrics: stream, bold: hymn, peopleLabel: !T.people?.hidden, ...lines }), "", limits, key);
+    const words = sanctuaryHymn
+      ? { labels: false, numbers: false, rubrics: false, bold: T.text.bold !== false }
+      : { labels: true, numbers: true, rubrics: stream, bold: hymn, peopleLabel: !T.people?.hidden };
+    const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
     if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
     // A psalm's antiphon on the sanctuary: its words in the middle.
     if (p.antiphonOnly) centre(box);
@@ -667,11 +681,14 @@ function paintDeck(stage, service, opts, { slide = null, of = null, loop = false
       return;
     }
     const card = el("div", "deck-card");
+    const why = deckError(url);
     card.append(
       el("div", "deck-icon", "▤"),
       el("div", "deck-title", "Google Slides"),
       el("div", "deck-sub", slide != null ? `Slide ${slide}${of ? ` of ${of}` : ""}` : loop ? "Loop · every 9 s" : "Plays once · every 9 s"),
     );
+    // Why the slides themselves aren't shown (previews only).
+    if (why) card.append(el("div", "deck-why", `Not shown: ${why}`));
     img.replaceWith(card);
   };
   const show = (n) =>

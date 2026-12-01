@@ -13,6 +13,11 @@ Compared with a folder synced by Google Drive for desktop:
   internet during a service.
 * A file arrives whole (it is written under a temporary name and then put
   in place), so nothing reads a half-downloaded file.
+* Small files go first (service plans and texts, then pictures, then
+  videos), and a file that can't be sent or fetched (a large video on a
+  slow connection, say) doesn't hold up the rest: it is tried again every
+  couple of minutes, and the Parish library dialog says which. Files over
+  5 MB are sent with Drive's resumable upload.
 * No "(1)" conflict copies: when the same file changed on two computers,
   the later change wins.
 
