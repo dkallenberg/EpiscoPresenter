@@ -164,6 +164,40 @@ hymn with a picture prints the picture in place of the words.
 
 ![The Script tab with the Entrance Hymn selected and the In the script bar above it](images/script-hymn.jpg)
 
+## The website bulletin (Squarespace)
+
+The **Website** tab is the bulletin for the parish website. It starts as
+the printed bulletin, and each item can be set differently for the
+website without changing the printed one. Click an item and choose in the
+**On the website:** bar above it: **Reference line**, **Full text**,
+**Responses only**, **Title only** or **Left out**. The dotted choice is
+the printed bulletin's; choosing it again puts the item back to following
+the printed bulletin. For example, leave out the announcements or print
+the readings in full online only.
+
+To put it on the website:
+
+1. Click **⧉ Copy for Squarespace**. The whole bulletin is copied, its
+   look and pictures (the logo, music) included.
+2. In Squarespace, open the bulletin page and click **Edit**.
+3. Click the page's **Code Block** (the first time, add one: **+ → Code**)
+   and select everything in it. Paste in place of last week's. Leave it set
+   to HTML, with *Display source code* off.
+4. Click outside the block, then **Save**.
+
+**Pictures** (the logo, music) go inside what is copied, so nothing is
+uploaded separately. They are made smaller for a web page first: a
+full-page scan of music becomes a fraction of its size, and the logo is
+shown once, on the cover. The copy box says how much smaller they got, and
+names any picture it had to leave out and why (for example an iPhone HEIC
+photo: save it as JPEG or PNG). A picture whose file is missing is left out
+of the printed bulletin too.
+
+The website bulletin is one column that reads well on a phone, in the
+site's own fonts. A reading whose text has not been added yet is left out
+rather than shown as a gap. Check that the parish's music licence covers
+posting words online; its notice from Parish details prints at the end.
+
 ## Parish details
 
 **⚙ Settings → Parish details…** sets what prints on the cover and back

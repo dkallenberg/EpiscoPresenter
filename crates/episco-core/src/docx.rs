@@ -36,6 +36,8 @@ struct Page {
 
 impl Page {
     fn for_kind(kind: DocKind, paper: BulletinPaper) -> Page {
+        // The website bulletin, if ever printed, is printed as the bulletin.
+        let kind = if kind == DocKind::Web { DocKind::Bulletin } else { kind };
         match kind {
             // Book fold: 11 × 17 landscape, each half a page 8.5 × 11 in.
             DocKind::Bulletin if paper == BulletinPaper::Tabloid => Page {
@@ -62,7 +64,7 @@ impl Page {
                 hang: 1440,
             },
             // Book fold: letter landscape, each half a page 5.5 × 8.5 in.
-            DocKind::Bulletin => Page {
+            DocKind::Bulletin | DocKind::Web => Page {
                 width: 7920,
                 height: 12240,
                 landscape: true,

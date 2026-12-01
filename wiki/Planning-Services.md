@@ -165,6 +165,13 @@ top bar shows **Saved ✓** or **Saving…**. The example (or a copy) shows
 **Not saved yet · Keep this service**: click it to keep it with your
 services.
 
+**Saved ✓** means saved on this computer. With the parish library in Google
+Drive (signed in from the app), the note beside it says whether it has
+reached Drive: **Uploading to Drive…**, then **Uploaded to Drive ✓**. Wait for
+*Uploaded* before shutting the computer down; if you close the planner
+sooner, it asks whether to wait for the upload first. (With Google Drive for
+desktop, its own icon shows when the upload is done.)
+
 ## Sending a service to the presentation computer
 
 On the planner's Services screen, click **Mark Ready** when a service is

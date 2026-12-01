@@ -3,7 +3,8 @@
 import { doneLibraryItem, isLibraryEdit, saveLibraryItem } from "/js/control/libedit.js";
 import { connectStore, inTauri, invoke, listen, send, setPlannerMode } from "/js/bridge.js";
 import { initBulletin, openParish } from "/js/control/bulletin.js";
-import { initStorage } from "/js/control/storage.js";
+import { initStorage, openLibrarySettings } from "/js/control/storage.js";
+import { driveNote, initDriveUpload } from "/js/control/driveupload.js";
 import { initEditor } from "/js/control/editor.js";
 import { initHandoff, initHome, showHome } from "/js/control/home.js";
 import { initInUse, viewOnly } from "/js/control/inuse.js";
@@ -75,6 +76,7 @@ $("save-status").addEventListener("click", async () => {
     toast(friendly(saveError), "error");
   }
 });
+$("drive-status").addEventListener("click", () => openLibrarySettings(false));
 listen("episco://autosave", (s) => {
   saveError = s.ok ? null : s.error;
   renderTopbar();
@@ -215,6 +217,16 @@ function renderTopbar() {
     status.className = `save-status ${cls}`;
     status.title = title;
   }
+  // EpiscoPlanner with the library in Google Drive: whether it is uploaded.
+  const drive = $("drive-status");
+  const note = s && s.plan_path && !app.readonly && app.mode === "planner" ? driveNote(hasUnsaved()) : null;
+  drive.hidden = !note;
+  if (note) {
+    const [text, cls, title] = note;
+    drive.textContent = text;
+    drive.className = `save-status ${cls}`;
+    drive.title = title;
+  }
   // View only because it is open elsewhere still leaves the other services.
   $("btn-services").disabled = app.snap.link?.role === "slave";
   $("btn-settings").disabled = app.readonly || !s || libEdit;
@@ -292,6 +304,7 @@ if (!inTauri) {
     document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
   }
   initStorage();
+  initDriveUpload(() => renderTopbar());
   initHandoff();
   initInUse();
   initUndo();

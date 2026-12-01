@@ -266,6 +266,20 @@ The preview and the Word files are built from one description of the
 document (`episco-core`'s `bulletin` module, written out by its `docx`
 module), so they always match.
 
+### The website bulletin
+
+The **Website** tab is the bulletin for the parish website (a Squarespace
+Code Block). Each item has its own **On the website:** choice (`web = "…"`
+on the cue in `service.toml`); with none it follows the printed bulletin.
+**Copy for Squarespace** copies one piece of HTML: its styles scoped under
+`.episco-bulletin`, plain `div`s (so the site's theme does not restyle
+it), pictures inside it as `data:` URLs (scaled to at most 1400 pixels
+wide, the logo 440 and only on the cover, then saved as PNG or JPEG,
+whichever is smaller; `webimage.rs`), and nothing of the preview (no
+editing marks, no gaps for readings still to be added). It is one column,
+with speaker labels above the words on a phone. See the wiki's *Bulletin
+and script* page for the steps in Squarespace.
+
 ## Ready for Sunday: sending services to the presentation computer
 
 EpiscoPresenter never works from the shared folder. In the planner's
