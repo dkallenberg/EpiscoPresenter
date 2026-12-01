@@ -27,13 +27,26 @@ then opens full screen like an app.
 
 | Part | What it does |
 | --- | --- |
-| **On screen** | The words of the slide on the sanctuary screen now. |
+| **On screen** | The words of the slide on the sanctuary screen now. Before the service and at the announcements, the Google Slides slide itself. |
 | **Next** | The slide that comes next. |
 | **Next ▶** and **◀ Back** | Step both screens, as the computer's own buttons do. |
 | **Service** (the list) | Every item; tap one to see its slides, tap a slide to show it. **Before the service** goes back to the announcements. |
 | **Blackout** | The sanctuary screen black (the live stream carries on). Locked on the computer, it can't be changed from the tablet. |
 | **Hide words** / **Clear all** | As on the computer. |
 | **Message** | A message to the people on stage (*Slow down*, *Mic is off* …). It shows at the top of every remote and on the computer until someone clears it. |
+
+The announcements show as pictures, as on the screen: while they repeat
+(before the service, or an announcements item set to loop), the picture
+changes with the screen every 9 seconds, and the list shows every slide with
+the one showing now outlined. An announcements item set to step through
+shows each slide's picture in the list, to tap. The pictures come from the
+sanctuary computer's downloaded copy of the deck, so it must have shown or
+checked the deck once (it does when the service opens). They need a recent
+tablet (iPadOS 17.4 or later, or a recent Chrome); an older one shows
+"Announcements" in words instead.
+
+The remote is always dark, so it doesn't light up the person holding it in
+a dim church.
 
 On an iPad held upright, **Now** and **Service** at the top switch
 between the two halves.

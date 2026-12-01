@@ -11,6 +11,7 @@ const PROTOCOL_VERSION = 1;
 const PING_EVERY = 2000;
 const SILENT_FOR = 6000; // nothing heard this long: reconnect
 const STAGE_PRESETS = ["Slow down", "Speed up", "Mic is off", "Stream is live"];
+const LOOP_SECONDS = 9; // as ui/js/deckpdf.js: the deck's loop, the same on every screen
 
 const $ = (id) => document.getElementById(id);
 
@@ -259,10 +260,13 @@ function summary(cue, si) {
 
 const category = (cue) => String(cue.category ?? "").replace(/_/g, " ");
 
-/** What a slide shows, as text: who speaks, the words, people's parts bold. */
-function slideBody(pos) {
+/** What a slide shows, as text: who speaks, the words, people's parts bold.
+ *  The announcements deck as its pictures. */
+function slideBody(pos, width = 1280) {
   if (!service) return [h("p.empty", {}, "No service is open on the sanctuary computer.")];
   if (!pos) {
+    const fig = service.announcements_deck && deckFigure(1, width, true);
+    if (fig) return [fig];
     return [
       h("p.title-slide", {}, "Before the service"),
       h("p.empty", {}, service.announcements_deck ? "The announcements, repeating every 9 seconds." : "Nothing on the screen yet. Press Next to begin."),
@@ -272,6 +276,8 @@ function slideBody(pos) {
   if (!cue) return [];
   const c = cue.content;
   if (c.kind === "announcements") {
+    const fig = deckFigure(pos.slide + 1, width, c.mode === "loop");
+    if (fig) return [fig];
     return [
       h("p.title-slide", {}, cue.title || "Announcements"),
       h("p.empty", {}, c.mode === "loop" ? "Google Slides, repeating every 9 seconds." : `Slide ${pos.slide + 1} of ${slideCount(cue)}.`),
@@ -335,12 +341,182 @@ function headFor(pos) {
 }
 
 // ---------------------------------------------------------------------------
+// The announcements deck as pictures. The sanctuary computer sends its
+// downloaded copy of the Google Slides deck as a PDF (/deck.pdf) and pdf.js
+// (served beside this page) draws its pages, as the computer does.
+
+const deck = {
+  key: null, // the deck (and its slide count) loaded
+  doc: null,
+  tag: null, // the PDF's version (ETag), to notice a new download
+  pages: 0,
+  loading: false,
+  failedAt: 0,
+  images: new Map(), // "page@width" -> Promise<url|null>
+};
+
+/** The slide a looping deck shows now (1-based), as on the screens. */
+const loopSlide = (pages, now = Date.now()) => (pages > 0 ? (Math.floor(now / (LOOP_SECONDS * 1000)) % pages) + 1 : 1);
+
+let pdfjs = null;
+async function pdfLib() {
+  if (!pdfjs) {
+    // pdf.js 4 needs this; older tablets lack it.
+    Promise.withResolvers ??= function () {
+      let resolve, reject;
+      const promise = new this((a, b) => ((resolve = a), (reject = b)));
+      return { promise, resolve, reject };
+    };
+    pdfjs = await import("./pdf.min.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdf.worker.min.mjs", location.href).href;
+  }
+  return pdfjs;
+}
+
+/** Loads the service's deck when it is new or changed, and draws again once
+ *  it has. A deck the computer has no copy of yet is asked for again later. */
+function loadDeck() {
+  const url = service?.announcements_deck || null;
+  const key = url ? `${url}#${service.deck_slides ?? ""}` : null;
+  if (key === deck.key && (deck.doc || deck.loading || Date.now() - deck.failedAt < 20000)) return;
+  if (key !== deck.key) {
+    deck.images.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
+    Object.assign(deck, { key, doc: null, pages: 0, failedAt: 0, images: new Map() });
+  }
+  if (!url) return;
+  deck.loading = true;
+  (async () => {
+    const lib = await pdfLib();
+    const q = settings.token ? `?token=${encodeURIComponent(settings.token)}` : "";
+    const r = await fetch(`deck.pdf${q}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`deck: ${r.status}`);
+    deck.tag = r.headers.get("ETag");
+    const data = new Uint8Array(await r.arrayBuffer());
+    return lib.getDocument({ data, isEvalSupported: false }).promise;
+  })()
+    .then((doc) => {
+      if (deck.key !== key) return;
+      deck.images.forEach((p) => p.then((u) => u && URL.revokeObjectURL(u)));
+      deck.images = new Map();
+      deck.doc = doc;
+      deck.pages = doc.numPages;
+      buildList();
+      showState();
+    })
+    .catch((e) => {
+      console.warn("announcements deck:", e);
+      if (deck.key === key) deck.failedAt = Date.now();
+    })
+    .finally(() => {
+      if (deck.key === key) deck.loading = false;
+    });
+}
+
+// The sanctuary computer downloads the deck again when it opens the service
+// (Google Slides may have changed): every minute, ask whether it is new.
+setInterval(async () => {
+  if (!deck.doc || deck.loading || !deck.tag || !link.online) return;
+  const q = settings.token ? `?token=${encodeURIComponent(settings.token)}` : "";
+  try {
+    const r = await fetch(`deck.pdf${q}`, { method: "HEAD", cache: "no-store", headers: { "If-None-Match": deck.tag } });
+    if (r.ok && r.headers.get("ETag") !== deck.tag) {
+      deck.loading = false;
+      deck.doc = null;
+      deck.failedAt = 0;
+      loadDeck();
+    }
+  } catch {
+    /* asked again next minute */
+  }
+}, 60000);
+
+/** A picture of page `n` about `width` pixels wide: a promise of its URL. */
+function deckImage(n, width) {
+  const k = `${n}@${width}`;
+  if (!deck.images.has(k)) {
+    const doc = deck.doc;
+    deck.images.set(
+      k,
+      (async () => {
+        if (!doc || n < 1 || n > doc.numPages) return null;
+        const page = await doc.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: width / base.width });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+        return blob ? URL.createObjectURL(blob) : null;
+      })().catch(() => null),
+    );
+  }
+  return deck.images.get(k);
+}
+
+/** Shows page `n` in `img` (once it is drawn, if `img` still wants it). */
+function showPage(img, n) {
+  img.dataset.page = n;
+  deckImage(n, Number(img.dataset.width)).then((u) => {
+    if (u && Number(img.dataset.page) === n) img.src = u;
+  });
+}
+
+/** A deck picture: page `n`, or the one showing now when it loops. */
+function deckPicture(n, width, { loop = false, cls = "deck-img" } = {}) {
+  const img = h(`img.${cls}`, { alt: "", decoding: "async", dataset: { width } });
+  if (loop) img.dataset.loop = "1";
+  showPage(img, loop ? loopSlide(deck.pages) : n);
+  return img;
+}
+
+const loopWords = (k) => `Slide ${k} of ${deck.pages} · repeating every ${LOOP_SECONDS} seconds`;
+
+/** The deck at a position: its picture and which slide, or null without one. */
+function deckFigure(n, width, loop) {
+  if (!deck.pages) return null;
+  const caption = h("figcaption", {}, loop ? loopWords(loopSlide(deck.pages)) : `Slide ${n} of ${deck.pages}`);
+  if (loop) caption.dataset.loopCaption = "1";
+  return h("figure.deck", {}, deckPicture(n, width, { loop }), caption);
+}
+
+/** Every slide of a looping deck, small; the one showing now marked. */
+function deckStrip() {
+  if (!deck.pages) return null;
+  const now = loopSlide(deck.pages);
+  return h(
+    "div.deck-strip",
+    {},
+    Array.from({ length: deck.pages }, (_, i) => {
+      const img = deckPicture(i + 1, 240, { cls: "deck-thumb" });
+      img.dataset.stripPage = i + 1;
+      if (i + 1 === now) img.classList.add("showing");
+      return img;
+    }),
+  );
+}
+
+// Loops move on every 9 seconds, in step with the screens.
+setInterval(() => {
+  if (!deck.pages) return;
+  const now = loopSlide(deck.pages);
+  document.querySelectorAll("img[data-loop]").forEach((img) => {
+    if (Number(img.dataset.page) !== now) showPage(img, now);
+  });
+  document.querySelectorAll("[data-loop-caption]").forEach((c) => (c.textContent = loopWords(now)));
+  document
+    .querySelectorAll(".deck-strip .deck-thumb")
+    .forEach((img) => img.classList.toggle("showing", Number(img.dataset.stripPage) === now));
+}, 500);
+
+// ---------------------------------------------------------------------------
 // Drawing.
 
 const same = (a, b) => (a == null && b == null) || (a && b && a.cue === b.cue && a.slide === b.slide);
 
 function setService(s) {
   service = s ?? null;
+  loadDeck();
   buildList();
   showState();
 }
@@ -358,7 +534,7 @@ function showState() {
   const after = next ? headFor(next) : { title: service ? "The end of the service" : "", count: "" };
   $("next-title").textContent = after.title;
   $("next-count").textContent = after.count;
-  $("next-body").replaceChildren(...(next ? slideBody(next) : []));
+  $("next-body").replaceChildren(...(next ? slideBody(next, 800) : []));
   $("next-body").scrollTop = 0;
 
   // What the screen is doing besides the slide.
@@ -423,12 +599,23 @@ function buildList() {
       h("span.item-num", {}, "–"),
       h("span.item-name", {}, h("strong", {}, "Before the service"), h("small", {}, service.announcements_deck ? "The announcements, repeating" : "Nothing on the screen")),
     ),
+    service.announcements_deck ? deckStrip() : null,
   );
 
   const items = all.map((cue, ci) => {
     const n = slideCount(cue);
+    const announcements = cue.content.kind === "announcements";
     const slides = Array.from({ length: n }, (_, si) => {
       const operator = cue.content.kind === "liturgy" && cue.content.slides[si]?.operator;
+      // A single pass through the deck: each slide's picture.
+      if (announcements && cue.content.mode !== "loop" && deck.pages) {
+        return h(
+          "button.slide.deck-slide",
+          { type: "button", dataset: { cue: ci, slide: si }, onclick: () => send({ type: "go_to", cue: ci, slide: si }) },
+          h("span.n", {}, String(si + 1)),
+          deckPicture(si + 1, 240, { cls: "deck-thumb" }),
+        );
+      }
       return h(
         `button.slide${operator ? ".operator-step" : ""}`,
         {
@@ -459,6 +646,8 @@ function buildList() {
       ),
       h("div.slides", {}, slides),
     );
+    // A loop: all its slides, the one showing now marked.
+    if (announcements && cue.content.mode === "loop" && deck.pages) item.querySelector(".slides").append(deckStrip());
     return item;
   });
 

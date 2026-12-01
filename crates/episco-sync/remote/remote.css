@@ -1,4 +1,5 @@
-/* The tablet remote. Dark by default: it is used in a dim church. */
+/* The tablet remote. Always dark: it is used in a dim church, and a bright
+   tablet would light up the person holding it. */
 
 :root {
   --bg: #16181d;
@@ -15,19 +16,6 @@
   --warn: #e0a23f;
   --people: #ffffff;
   color-scheme: dark;
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #f2f3f5;
-    --panel: #ffffff;
-    --panel-2: #eceef2;
-    --line: #d3d7de;
-    --text: #1d2026;
-    --muted: #616875;
-    --people: #000000;
-    color-scheme: light;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -256,6 +244,48 @@ main {
 .slide-text .music { color: var(--muted); font-style: italic; }
 .slide-text .empty { color: var(--muted); font-style: italic; }
 .slide-text .title-slide { font-size: 1.4em; font-weight: 600; margin-top: 12px; }
+
+/* The announcements deck: the slide's picture, as on the screen. */
+.slide-text:has(> .deck) { display: flex; padding: 10px; }
+.deck {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.deck .deck-img {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  object-position: center top;
+}
+.deck figcaption { color: var(--muted); font-size: 14px; text-align: center; }
+.upcoming .deck .deck-img { opacity: 0.85; }
+
+.deck-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 12px 12px;
+}
+.slides .deck-strip { padding: 0; }
+.deck-thumb {
+  flex: none;
+  width: 128px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+}
+.deck-thumb.showing { outline-color: var(--accent); }
+.slide.deck-slide { align-items: center; }
+.deck-slide .deck-thumb { width: 176px; }
 
 .operator {
   margin: 0 0 12px;

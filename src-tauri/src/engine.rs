@@ -117,6 +117,15 @@ impl Engine {
             }
         };
 
+        // The tablet remote shows the announcements deck from this
+        // computer's downloaded copy (deck.rs).
+        if let Ok(dir) = tauri::Manager::path(&app).app_data_dir() {
+            hub.set_deck_source(Arc::new(move |url: &str| {
+                let id = crate::deck::deck_id(url)?;
+                std::fs::read(dir.join("decks").join(format!("{id}.pdf"))).ok()
+            }));
+        }
+
         crate::autosave::spawn(app.clone(), Arc::clone(&hub));
         let peer_app = app.clone();
 

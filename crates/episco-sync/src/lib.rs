@@ -18,6 +18,6 @@ pub mod remote;
 
 pub use client::{ClientConfig, ClientEvent, SyncClient};
 pub use config::{DisplayConfig, NodeConfig, NodeRole, OutputKind};
-pub use hub::{HubConfig, HubUpdate, ServerHandle, SyncHub};
+pub use hub::{DeckSource, HubConfig, HubUpdate, ServerHandle, SyncHub};
 pub use protocol::{ClientMessage, ClientRole, ServerMessage, DEFAULT_SYNC_PORT, PROTOCOL_VERSION};
 pub use remote::remote_url;

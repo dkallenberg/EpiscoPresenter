@@ -301,7 +301,8 @@ served by the sanctuary computer (or a computer set up as one computer for
 both).
 
 The remote shows the slide on screen and the next one as text (who speaks,
-the people's parts in bold), with **Next** and **Back**, **Blackout**
+the people's parts in bold), and the announcements deck as its slides'
+pictures (looping in step with the screen before the service), with **Next** and **Back**, **Blackout**
 (not while locked), **Hide words**, **Clear all**, a stage **Message**, and
 the whole service to tap any slide or go back to **Before the service**. A
 Bluetooth clicker paired with the tablet sends Next and Back. **View only**

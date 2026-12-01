@@ -268,3 +268,36 @@ async fn a_tablet_steps_through_the_service() {
     assert_eq!(hub.state().active, Some(CuePosition { cue: 0, slide: 0 }));
     server.shutdown().await;
 }
+
+#[tokio::test]
+async fn the_remote_gets_the_announcements_deck() {
+    let (hub, server, _url) = start(Some("pew")).await;
+    // No deck in the service, or no copy on this computer: nothing.
+    assert!(http_get(server.local_addr(), "/deck.pdf?token=pew").await.starts_with("HTTP/1.1 404"));
+    hub.edit_service(|s| {
+        s.announcements_deck = Some("https://docs.google.com/presentation/d/abc/edit".into());
+        Ok::<_, ()>(())
+    })
+    .unwrap();
+    hub.set_deck_source(Arc::new(|url: &str| url.contains("/d/abc/").then(|| b"%PDF-1.7 slides".to_vec())));
+    let deck = http_get(server.local_addr(), "/deck.pdf?token=pew").await;
+    assert!(deck.starts_with("HTTP/1.1 200"), "{deck}");
+    assert!(deck.to_ascii_lowercase().contains("content-type: application/pdf"));
+    assert!(deck.ends_with("%PDF-1.7 slides"));
+    // Not without the access code.
+    assert!(http_get(server.local_addr(), "/deck.pdf").await.starts_with("HTTP/1.1 403"));
+    // pdf.js comes from the same server, and is not sent again unchanged.
+    let lib = http_get(server.local_addr(), "/pdf.min.mjs").await;
+    let tag = lib.lines().find_map(|l| l.strip_prefix("etag: ")).expect("an etag").trim().to_string();
+    let again = {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut tcp = tokio::net::TcpStream::connect(server.local_addr()).await.unwrap();
+        let req = format!("GET /pdf.min.mjs HTTP/1.1\r\nHost: t\r\nIf-None-Match: {tag}\r\nConnection: close\r\n\r\n");
+        tcp.write_all(req.as_bytes()).await.unwrap();
+        let mut out = String::new();
+        tcp.read_to_string(&mut out).await.unwrap();
+        out
+    };
+    assert!(again.starts_with("HTTP/1.1 304"), "{again}");
+    server.shutdown().await;
+}

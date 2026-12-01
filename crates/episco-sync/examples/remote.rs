@@ -6,7 +6,8 @@
 //! ```
 //!
 //! then open <http://127.0.0.1:7878/> (or this computer's address from a
-//! tablet). `EPISCO_TOKEN=…` makes it ask for an access code.
+//! tablet). `EPISCO_TOKEN=…` makes it ask for an access code;
+//! `EPISCO_DECK=slides.pdf` shows that PDF as the announcements deck.
 
 use std::net::SocketAddr;
 
@@ -20,6 +21,9 @@ async fn main() {
     let token = std::env::var("EPISCO_TOKEN").ok().filter(|t| !t.is_empty());
     let hub = SyncHub::new(HubConfig { server_name: "Example sanctuary computer".into(), access_token: token.clone() });
     hub.load_service(Some(loaded.service));
+    if let Some(pdf) = std::env::var_os("EPISCO_DECK") {
+        hub.set_deck_source(std::sync::Arc::new(move |_url: &str| std::fs::read(&pdf).ok()));
+    }
     let port = std::env::var("EPISCO_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(DEFAULT_SYNC_PORT);
     let server = hub.serve(SocketAddr::from(([0, 0, 0, 0], port))).await.expect("the port is free");
     println!("Tablet remote: {}", remote_url("127.0.0.1", server.local_addr().port(), token.as_deref()));
