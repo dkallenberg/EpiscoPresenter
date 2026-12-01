@@ -1643,14 +1643,16 @@ fn attr(tag: &str, name: &str) -> Option<(String, std::ops::Range<usize>)> {
 
 /// The bulletin as one piece of HTML for a website (e.g. a Squarespace Code
 /// Block): its styles with it, under [`WEB_CLASS`]; each picture as
-/// `image(path)` gives it (a `data:` URL; `None` leaves it out); and nothing
-/// that belongs to the preview (what can be edited or clicked, the places
-/// for readings still to be added).
-pub fn to_web_html(doc: &Doc, image: impl Fn(&Path) -> Option<String>) -> String {
+/// `image(path, logo)` gives it (a `data:` URL; `None` leaves it out), the
+/// parish logo only once (on the cover); and nothing that belongs to the
+/// preview (what can be edited or clicked, the places for readings still to
+/// be added).
+pub fn to_web_html(doc: &Doc, mut image: impl FnMut(&Path, bool) -> Option<String>) -> String {
     let html = to_html(doc);
     let mut out = String::with_capacity(html.len() + WEB_CSS.len() + 64);
     out.push_str(&format!("<div class=\"{WEB_CLASS}\"><style>{WEB_CSS}</style>"));
     let mut rest = html.as_str();
+    let mut logo_shown = false;
     while let Some(lt) = rest.find('<') {
         out.push_str(&rest[..lt]);
         let Some(gt) = rest[lt..].find('>') else {
@@ -1680,8 +1682,14 @@ pub fn to_web_html(doc: &Doc, image: impl Fn(&Path) -> Option<String>) -> String
             }
         }
         if tag.starts_with("<img") {
+            let logo = tag.starts_with("<img class=\"logo\"");
+            if logo && logo_shown {
+                continue;
+            }
             let Some((path, at)) = attr(&tag, "data-path") else { continue };
-            match image(Path::new(&unescape(&path))) {
+            let src = image(Path::new(&unescape(&path)), logo);
+            logo_shown |= logo && src.is_some();
+            match src {
                 Some(src) => tag.replace_range(at, &format!(" src=\"{}\"", escape(&src))),
                 None => continue,
             }
@@ -2322,7 +2330,13 @@ mod tests {
         assert_eq!(bulletin(&s, &parish).entries.len(), 2);
 
         // One piece of HTML: its styles, the pictures in it, nothing of the preview.
-        let html = to_web_html(&doc, |p| (p == png).then(|| "data:image/png;base64,cG5n".to_string()));
+        let mut asked = Vec::new();
+        let html = to_web_html(&doc, |p, logo| {
+            asked.push(logo);
+            (p == png).then(|| "data:image/png;base64,cG5n".to_string())
+        });
+        assert_eq!(asked, [true], "the logo once (on the cover), not again at the end");
+        assert_eq!(html.matches("<img").count(), 1, "{html}");
         assert!(html.starts_with("<div class=\"episco-bulletin\"><style>") && html.ends_with("</div></div>"), "{html}");
         for tag in ["<article", "<header", "<footer", "<section", "</section>"] {
             assert!(!html.contains(tag), "{tag}: {html}");
@@ -2334,7 +2348,7 @@ mod tests {
         }
         // A reading still without its text: nothing on the website.
         s.cues[1].overrides.web = None;
-        let html = to_web_html(&web(&s, &parish), |_| None);
+        let html = to_web_html(&web(&s, &parish), |_, _| None);
         assert!(!html.contains("goes here") && !html.contains("<img"), "{html}");
         assert!(html.contains("The First Reading"), "{html}");
         let _ = std::fs::remove_dir_all(&dir);

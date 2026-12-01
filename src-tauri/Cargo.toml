@@ -36,5 +36,7 @@ reqwest = { version = "0.13", features = ["blocking", "query", "form"] }
 # Google Drive: sign-in (PKCE) and checking files against Drive's checksums.
 sha2 = "0.10"
 base64 = "0.22"
+# Pictures for the website bulletin, made smaller for a web page.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
 getrandom = "0.2"
 md-5 = "0.10"

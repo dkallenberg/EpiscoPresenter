@@ -577,8 +577,11 @@ function renderItemIn(v) {
  *  in it) and says how to put it on the Squarespace page. */
 async function copyWeb() {
   if (!app.service) return toast("Open a service first.", "warn");
-  const html = await call("bulletin_web");
-  if (!html) return;
+  const busy = toast("Making the pictures smaller for the web…");
+  const made = await call("bulletin_web");
+  busy?.remove?.();
+  if (!made) return;
+  const { html, pictures_before: before = 0, pictures_after: after = 0, left_out: leftOut = [] } = made;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(html);
@@ -589,6 +592,17 @@ async function copyWeb() {
   };
   const copied = await copy();
   const kb = Math.round(new Blob([html]).size / 1024);
+  const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  // Pictures made smaller, and any that could not go in.
+  const smaller = before > after * 1.1 ? el("p.muted.small", {}, `Pictures made smaller for the web: ${size(before)} → ${size(after)}.`) : null;
+  const missing = leftOut.length
+    ? el(
+        "div.web-left-out",
+        {},
+        el("p", {}, `${leftOut.length === 1 ? "A picture was" : `${leftOut.length} pictures were`} left out:`),
+        el("ul", {}, leftOut.map((x) => el("li", {}, x))),
+      )
+    : null;
   const box = el("textarea", { readonly: true }, html);
   const status = el(
     "p",
@@ -606,6 +620,8 @@ async function copyWeb() {
       {},
       el("h3", {}, "Website bulletin for Squarespace"),
       status,
+      smaller,
+      missing,
       el(
         "ol",
         {},

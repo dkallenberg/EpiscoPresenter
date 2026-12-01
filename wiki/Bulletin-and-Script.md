@@ -185,6 +185,14 @@ To put it on the website:
    to HTML, with *Display source code* off.
 4. Click outside the block, then **Save**.
 
+**Pictures** (the logo, music) go inside what is copied, so nothing is
+uploaded separately. They are made smaller for a web page first: a
+full-page scan of music becomes a fraction of its size, and the logo is
+shown once, on the cover. The copy box says how much smaller they got, and
+names any picture it had to leave out and why (for example an iPhone HEIC
+photo: save it as JPEG or PNG). A picture whose file is missing is left out
+of the printed bulletin too.
+
 The website bulletin is one column that reads well on a phone, in the
 site's own fonts. A reading whose text has not been added yet is left out
 rather than shown as a gap. Check that the parish's music licence covers

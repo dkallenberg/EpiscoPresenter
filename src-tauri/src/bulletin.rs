@@ -173,32 +173,55 @@ pub async fn bulletin_export(app: AppHandle, engine: State<'_, Engine>, kind: Do
     Ok(Some(path))
 }
 
-/// A picture as a `data:` URL, to go inside the website bulletin.
-fn data_url(path: &Path) -> Option<String> {
-    use base64::Engine as _;
-    let ext = path.extension()?.to_string_lossy().to_lowercase();
-    let mime = match ext.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "svg" => "image/svg+xml",
-        _ => return None,
-    };
-    let bytes = std::fs::read(path).ok()?;
-    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+/// The website bulletin, ready to paste, and what happened to its pictures.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct WebBulletin {
+    pub html: String,
+    /// The pictures' files, all together, before and after making them
+    /// smaller for the web (bytes).
+    pub pictures_before: usize,
+    pub pictures_after: usize,
+    /// Pictures left out, each "name: why".
+    pub left_out: Vec<String>,
 }
 
 /// The website bulletin of the open service as one piece of HTML, its
-/// styles and pictures in it: to paste into a Squarespace Code Block.
+/// styles and pictures in it (made smaller for a web page): to paste into
+/// a Squarespace Code Block.
 #[tauri::command]
-pub fn bulletin_web(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<String> {
+pub async fn bulletin_web(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<WebBulletin> {
     let doc = build(&app, &engine, DocKind::Web)?;
     let root = engine.service().and_then(|s| s.library_root.clone());
-    Ok(bulletin::to_web_html(&doc, |p| {
-        let path = episco_core::portable::resolve(&p.to_string_lossy(), root.as_deref())?;
-        data_url(&path)
-    }))
+    // Making pictures smaller takes a moment: apart from the window.
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut out = WebBulletin::default();
+        let mut done: std::collections::HashMap<PathBuf, Option<String>> = Default::default();
+        let html = bulletin::to_web_html(&doc, |p, logo| {
+            let path = episco_core::portable::resolve(&p.to_string_lossy(), root.as_deref())?;
+            if let Some(url) = done.get(&path) {
+                return url.clone();
+            }
+            let width = if logo { crate::webimage::LOGO_WIDTH } else { crate::webimage::MUSIC_WIDTH };
+            let url = match crate::webimage::for_web(&path, width) {
+                Ok(w) => {
+                    out.pictures_before += w.before;
+                    out.pictures_after += w.bytes.len();
+                    Some(w.data_url())
+                }
+                Err(why) => {
+                    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    out.left_out.push(format!("{name}: {why}"));
+                    None
+                }
+            };
+            done.insert(path, url.clone());
+            url
+        });
+        out.html = html;
+        out
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 /// Sets how an item appears in the website bulletin (`None`: as printed).

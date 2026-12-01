@@ -30,6 +30,7 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
+mod webimage;
 mod windows;
 
 use std::path::{Path, PathBuf};
