@@ -14,6 +14,7 @@
 **Sunday (EpiscoPresenter)**
 * [Running a service](Running-a-Service)
 * [Two computers](Two-Computers)
+* [Tablet remote](Tablet-Remote)
 
 **More**
 * [Slides, events and video](Slides-Events-and-Video)

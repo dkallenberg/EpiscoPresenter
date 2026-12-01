@@ -35,6 +35,7 @@ after that they keep themselves up to date.
 | Keep prayers, hymns, pictures and videos for later | [Library and media](Library-and-Media) |
 | Run the service on Sunday | [Running a service](Running-a-Service) |
 | Use a sanctuary computer and a live-stream computer | [Two computers](Two-Computers) |
+| Step through the service from an iPad or phone | [Tablet remote](Tablet-Remote) |
 | Make slides, show presentations and web videos | [Slides, events and video](Slides-Events-and-Video) |
 | Change how slides look | [Slide layouts and backgrounds](Slide-Layouts-and-Backgrounds) |
 | Fix a problem | [Troubleshooting](Troubleshooting) |

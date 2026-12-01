@@ -498,6 +498,7 @@ body.planner #btn-outputs,
 body.planner #btn-screens,
 body.planner .screen-icons,
 body.planner #btn-connection,
+body.planner #btn-remote,
 body.planner #link,
 body.planner #stage-banner,
 body.planner #thumb-toggle + .live-only,
@@ -574,6 +575,13 @@ body.planner .hint.planner-hint { display: block; }
 .conn-role:has(input:checked) { border-color: var(--accent, #d4a43a); }
 .conn-addresses { margin: 6px 0; padding-left: 20px; font-size: 16px; }
 .conn-detail { margin-bottom: 10px; }
+.remote-modal { max-width: 640px; }
+.remote-body { display: flex; gap: 18px; align-items: flex-start; }
+.remote-qr { flex: none; width: 180px; padding: 8px; background: #fff; border-radius: 8px; line-height: 0; }
+.remote-qr:empty { display: none; }
+.remote-qr svg { width: 100%; height: auto; }
+.remote-url { font-size: 16px; user-select: all; word-break: break-all; }
+.remote-connected { margin-top: 10px; }
 
 /* Top bar: the service, its save state, and one ⚙ Settings menu */
 .service-when { color: var(--muted); font-size: 13px; white-space: nowrap; }

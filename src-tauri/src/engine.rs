@@ -43,6 +43,9 @@ pub struct LinkStatus {
     pub latency_us: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
+    /// Master: the tablet remotes connected now, by name.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub remotes: Vec<String>,
 }
 
 /// Everything a window needs to render from scratch.
@@ -138,7 +141,8 @@ impl Engine {
             }
         });
 
-        // Which live-stream computer (or other mirror) follows this one.
+        // Which live-stream computer (or other mirror) follows this one, and
+        // which tablet remotes are connected.
         let link = Arc::new(RwLock::new(link));
         if server.is_some() {
             let (hub, link, app) = (Arc::clone(&hub), Arc::clone(&link), peer_app);
@@ -146,16 +150,16 @@ impl Engine {
                 let mut tick = tokio::time::interval(std::time::Duration::from_secs(2));
                 loop {
                     tick.tick().await;
-                    let names: Vec<String> = hub
-                        .clients()
-                        .into_iter()
-                        .filter(|(_, role)| *role == episco_sync::ClientRole::Mirror)
-                        .map(|(name, _)| name)
-                        .collect();
-                    let peer = (!names.is_empty()).then(|| names.join(", "));
+                    let (mirrors, remotes): (Vec<_>, Vec<_>) =
+                        hub.clients().into_iter().partition(|(_, role)| *role == episco_sync::ClientRole::Mirror);
+                    let names =
+                        |c: Vec<(String, episco_sync::ClientRole)>| c.into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+                    let (mirrors, remotes) = (names(mirrors), names(remotes));
+                    let peer = (!mirrors.is_empty()).then(|| mirrors.join(", "));
                     let mut l = link.write().unwrap_or_else(|e| e.into_inner());
-                    if l.peer != peer {
+                    if l.peer != peer || l.remotes != remotes {
                         l.peer = peer;
+                        l.remotes = remotes;
                         let _ = app.emit(events::LINK, &*l);
                     }
                 }

@@ -199,12 +199,14 @@ impl SyncHub {
         Ok(out)
     }
 
-    /// The HTTP routes (`/ws`, `/health`). Exposed so other servers (e.g. the
-    /// tablet remote) can mount them alongside their own routes.
+    /// The HTTP routes: `/ws`, `/health` and the tablet remote's page
+    /// (`/`, see [`crate::remote`]). Exposed so other servers can mount them
+    /// alongside their own routes.
     pub fn router(self: &Arc<Self>) -> Router {
         Router::new()
             .route(WS_PATH, get(ws_handler))
             .route(HEALTH_PATH, get(health_handler))
+            .merge(crate::remote::router())
             .with_state(Arc::clone(self))
     }
 
