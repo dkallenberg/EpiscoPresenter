@@ -402,6 +402,8 @@ pub struct Entry {
 pub enum DocKind {
     Bulletin,
     Script,
+    /// The bulletin for the parish's website (a Squarespace Code Block).
+    Web,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -1157,6 +1159,35 @@ pub fn bulletin(service: &Service, parish: &ParishInfo) -> Doc {
     Doc { kind: DocKind::Bulletin, cover: cover(service, parish), entries, back: Some(parish.clone()) }
 }
 
+/// The style an item has in the website bulletin: its own if chosen, else
+/// as in the printed bulletin.
+pub fn web_style_of(cue: &Cue) -> BulletinStyle {
+    cue.overrides.web.unwrap_or_else(|| style_of(cue))
+}
+
+/// The bulletin for the parish's website: as the printed one, with each
+/// item as chosen for the website ([`web_style_of`]).
+pub fn web(service: &Service, parish: &ParishInfo) -> Doc {
+    let entries = prelude_entry(service, false)
+        .into_iter()
+        .chain(
+            service
+                .cues
+                .iter()
+                .map(|cue| {
+                    let cue = &with_preface(cue, service);
+                    let mut e = entry(cue, web_style_of(cue), false, service.library_root.as_deref());
+                    presider_labels(&mut e.pieces, service);
+                    speaker_labels(&mut e.pieces, parish.speaker_labels);
+                    e
+                })
+                .filter(|e| e.style != BulletinStyle::Hidden),
+        )
+        .chain(postlude_entry(service, false))
+        .collect();
+    Doc { kind: DocKind::Web, cover: cover(service, parish), entries, back: Some(parish.clone()) }
+}
+
 /// The style an item has in the script unless the plan says otherwise:
 /// every word, except what has no words to print (announcements, a video,
 /// a hymn not chosen yet or named only by its number).
@@ -1422,6 +1453,7 @@ pub fn to_html(doc: &Doc) -> String {
     let kind = match doc.kind {
         DocKind::Bulletin => "bulletin",
         DocKind::Script => "script",
+        DocKind::Web => "web",
     };
     let paper = match (&doc.kind, &doc.back) {
         (DocKind::Bulletin, Some(p)) => format!(" paper-{}", p.paper.key()),
@@ -1547,6 +1579,118 @@ pub fn to_html(doc: &Doc) -> String {
     }
     h.push_str("</article>");
     h
+}
+
+// ---------------------------------------------------------------------------
+// The website bulletin
+// ---------------------------------------------------------------------------
+
+/// The class the website bulletin's HTML and styles live under, so the
+/// site's theme and the bulletin leave each other alone.
+pub const WEB_CLASS: &str = "episco-bulletin";
+
+/// The website bulletin's styles: one column that reads well on a phone,
+/// in the site's own font and colours.
+const WEB_CSS: &str = "\
+.episco-bulletin{max-width:42em;margin:0 auto;line-height:1.5;text-align:left}\
+.episco-bulletin *{box-sizing:border-box}\
+.episco-bulletin div,.episco-bulletin p,.episco-bulletin h1,.episco-bulletin h2{background:none;border:0;padding:0;margin:0;color:inherit;font-size:inherit;line-height:inherit;letter-spacing:normal;text-transform:none}\
+.episco-bulletin .cover{display:block;text-align:center;margin:0 0 2em;padding-bottom:1.2em;border-bottom:1px solid rgba(128,128,128,.35)}\
+.episco-bulletin .cover h1{font-size:1.9em;line-height:1.2;margin:0 0 .3em;font-weight:normal}\
+.episco-bulletin .cover p{margin:.2em 0;font-size:1.1em}\
+.episco-bulletin .cover .when{font-style:italic}\
+.episco-bulletin img.logo{display:block;max-width:min(60%,220px);height:auto;margin:0 auto 1em}\
+.episco-bulletin h2{font-size:1.15em;font-weight:normal;font-variant:small-caps;letter-spacing:.04em;text-align:center;margin:1.6em 0 .5em}\
+.episco-bulletin .entry{margin:0 0 .4em}\
+.episco-bulletin .line{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1em;margin:1.1em 0 .35em}\
+.episco-bulletin .line .ref{white-space:nowrap;margin-left:auto}\
+.episco-bulletin .line i,.episco-bulletin .line .detail{margin-left:.3em}\
+.episco-bulletin .rubric{font-style:italic;margin:.3em 0;opacity:.85}\
+.episco-bulletin .speech,.episco-bulletin .verse{display:grid;grid-template-columns:6.5em 1fr;column-gap:.6em;margin:0 0 .45em}\
+.episco-bulletin .verse{grid-template-columns:2em 1fr}\
+.episco-bulletin .who{font-style:italic}\
+.episco-bulletin .said .ln{display:block;padding-left:calc((var(--in,0) + 1) * 1.2em);text-indent:-1.2em}\
+.episco-bulletin .verse.level .said .ln{padding-left:calc(var(--in,0) * 1.2em);text-indent:0}\
+.episco-bulletin .verse .tail{float:right;padding-left:1em;text-indent:0}\
+.episco-bulletin .prose{margin:0 0 .6em}\
+.episco-bulletin .music{text-align:center;margin:.5em 0}\
+.episco-bulletin .music img{max-width:100%;height:auto}\
+.episco-bulletin .back{display:block;margin-top:2.5em;padding-top:1.2em;border-top:1px solid rgba(128,128,128,.35)}\
+.episco-bulletin .back>p{margin:0 0 .6em}\
+.episco-bulletin .back .contact{display:block;text-align:center;margin-top:1.5em}\
+.episco-bulletin .back .contact p{margin:.1em 0}\
+.episco-bulletin .back .name{font-weight:bold}\
+.episco-bulletin .back .licence{font-size:.85em;margin-top:1em}\
+@media (max-width:600px){\
+.episco-bulletin .speech{grid-template-columns:1fr}\
+.episco-bulletin .speech .who:empty{display:none}\
+.episco-bulletin .cover h1{font-size:1.6em}}";
+
+/// `&amp;` and the rest back to the characters [`escape`] replaced.
+fn unescape(s: &str) -> String {
+    s.replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+}
+
+/// The value of attribute `name` in a tag, and where the whole
+/// ` name="…"` is.
+fn attr(tag: &str, name: &str) -> Option<(String, std::ops::Range<usize>)> {
+    let key = format!(" {name}=\"");
+    let start = tag.find(&key)?;
+    let from = start + key.len();
+    let end = from + tag[from..].find('"')?;
+    Some((tag[from..end].to_string(), start..end + 1))
+}
+
+/// The bulletin as one piece of HTML for a website (e.g. a Squarespace Code
+/// Block): its styles with it, under [`WEB_CLASS`]; each picture as
+/// `image(path)` gives it (a `data:` URL; `None` leaves it out); and nothing
+/// that belongs to the preview (what can be edited or clicked, the places
+/// for readings still to be added).
+pub fn to_web_html(doc: &Doc, image: impl Fn(&Path) -> Option<String>) -> String {
+    let html = to_html(doc);
+    let mut out = String::with_capacity(html.len() + WEB_CSS.len() + 64);
+    out.push_str(&format!("<div class=\"{WEB_CLASS}\"><style>{WEB_CSS}</style>"));
+    let mut rest = html.as_str();
+    while let Some(lt) = rest.find('<') {
+        out.push_str(&rest[..lt]);
+        let Some(gt) = rest[lt..].find('>') else {
+            rest = &rest[lt..];
+            break;
+        };
+        let mut tag = rest[lt..lt + gt + 1].to_string();
+        rest = &rest[lt + gt + 1..];
+        if tag.starts_with("<hr class=\"page-break\"") {
+            continue;
+        }
+        if tag.starts_with("<p class=\"missing\"") {
+            rest = rest.find("</p>").map(|e| &rest[e + 4..]).unwrap_or("");
+            continue;
+        }
+        for name in ["data-src", "data-cue", "data-missing"] {
+            if let Some((_, at)) = attr(&tag, name) {
+                tag.replace_range(at, "");
+            }
+        }
+        // Plain blocks: a site's theme styles <header>, <footer>, <section>…
+        for name in ["article", "header", "footer", "section"] {
+            if tag.starts_with(&format!("<{name} ")) || tag == format!("<{name}>") {
+                tag.replace_range(1..1 + name.len(), "div");
+            } else if tag == format!("</{name}>") {
+                tag = "</div>".into();
+            }
+        }
+        if tag.starts_with("<img") {
+            let Some((path, at)) = attr(&tag, "data-path") else { continue };
+            match image(Path::new(&unescape(&path))) {
+                Some(src) => tag.replace_range(at, &format!(" src=\"{}\"", escape(&src))),
+                None => continue,
+            }
+        }
+        out.push_str(&tag);
+    }
+    out.push_str(rest);
+    out.push_str("</div>");
+    out
 }
 
 #[cfg(test)]
@@ -2148,6 +2292,52 @@ mod tests {
         let mut t = Service::default();
         t.insert_cue(0, cue("---\ntitle: Entrance Hymn\ntype: hymn\n---\n"));
         assert_eq!(script_default(&t.cues[0]), BulletinStyle::Title);
+    }
+
+    #[test]
+    fn the_website_bulletin_has_its_own_choices_and_stands_alone() {
+        let dir = std::env::temp_dir().join(format!("episco-web-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let png = dir.join("logo & seal.png");
+        std::fs::write(&png, b"png").unwrap();
+        let mut s = Service { date: Some("2026-11-29".into()), ..Default::default() };
+        s.insert_cue(
+            0,
+            cue("---\ntitle: Salutation\n---\n[Celebrant] The Lord be with you.\n[People] **And also with you.**\n"),
+        );
+        s.insert_cue(1, cue("---\ntitle: The First Reading\ntype: reading\ncitation: Isaiah 64:1-9\n---\n"));
+        let parish = ParishInfo { name: "St. James".into(), logo: Some(png.clone()), ..Default::default() };
+
+        // As printed, until chosen for the website.
+        assert_eq!(web_style_of(&s.cues[0]), style_of(&s.cues[0]));
+        s.cues[0].overrides.bulletin = Some(BulletinStyle::Title);
+        assert_eq!(web_style_of(&s.cues[0]), BulletinStyle::Title);
+        s.cues[0].overrides.web = Some(BulletinStyle::Full);
+        assert_eq!(web_style_of(&s.cues[0]), BulletinStyle::Full);
+        assert_eq!(style_of(&s.cues[0]), BulletinStyle::Title, "the printed bulletin keeps its own");
+        s.cues[1].overrides.web = Some(BulletinStyle::Hidden);
+        let doc = web(&s, &parish);
+        assert_eq!(doc.kind, DocKind::Web);
+        assert_eq!(doc.entries.len(), 1, "left out of the website only");
+        assert_eq!(bulletin(&s, &parish).entries.len(), 2);
+
+        // One piece of HTML: its styles, the pictures in it, nothing of the preview.
+        let html = to_web_html(&doc, |p| (p == png).then(|| "data:image/png;base64,cG5n".to_string()));
+        assert!(html.starts_with("<div class=\"episco-bulletin\"><style>") && html.ends_with("</div></div>"), "{html}");
+        for tag in ["<article", "<header", "<footer", "<section", "</section>"] {
+            assert!(!html.contains(tag), "{tag}: {html}");
+        }
+        assert!(html.contains("<b>And also with you.</b>"), "{html}");
+        assert!(html.contains("src=\"data:image/png;base64,cG5n\""), "{html}");
+        for gone in ["data-src", "data-cue", "data-path", "contenteditable"] {
+            assert!(!html.contains(gone), "{gone}: {html}");
+        }
+        // A reading still without its text: nothing on the website.
+        s.cues[1].overrides.web = None;
+        let html = to_web_html(&web(&s, &parish), |_| None);
+        assert!(!html.contains("goes here") && !html.contains("<img"), "{html}");
+        assert!(html.contains("The First Reading"), "{html}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

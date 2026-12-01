@@ -112,6 +112,7 @@ fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
     Ok(match kind {
         DocKind::Bulletin => bulletin::bulletin(&service, &parish),
         DocKind::Script => bulletin::script(&service, &parish),
+        DocKind::Web => bulletin::web(&service, &parish),
     })
 }
 
@@ -133,6 +134,7 @@ fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
     parts.push(match kind {
         DocKind::Bulletin => "Bulletin".into(),
         DocKind::Script => "Script".into(),
+        DocKind::Web => "Website Bulletin".into(),
     });
     parts.join(" ")
 }
@@ -169,6 +171,44 @@ pub async fn bulletin_export(app: AppHandle, engine: State<'_, Engine>, kind: Do
     std::fs::write(&path, bytes).map_err(|e| format!("could not save {}: {e}", path.display()))?;
     open_file(&path);
     Ok(Some(path))
+}
+
+/// A picture as a `data:` URL, to go inside the website bulletin.
+fn data_url(path: &Path) -> Option<String> {
+    use base64::Engine as _;
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        _ => return None,
+    };
+    let bytes = std::fs::read(path).ok()?;
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+/// The website bulletin of the open service as one piece of HTML, its
+/// styles and pictures in it: to paste into a Squarespace Code Block.
+#[tauri::command]
+pub fn bulletin_web(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<String> {
+    let doc = build(&app, &engine, DocKind::Web)?;
+    let root = engine.service().and_then(|s| s.library_root.clone());
+    Ok(bulletin::to_web_html(&doc, |p| {
+        let path = episco_core::portable::resolve(&p.to_string_lossy(), root.as_deref())?;
+        data_url(&path)
+    }))
+}
+
+/// Sets how an item appears in the website bulletin (`None`: as printed).
+#[tauri::command]
+pub fn set_cue_web(engine: State<'_, Engine>, id: String, style: Option<BulletinStyle>) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        let mut overrides = s.cue(&id).ok_or("no such cue")?.overrides.clone();
+        overrides.web = style;
+        s.set_overrides(&id, overrides).map_err(|e| e.to_string())
+    })
 }
 
 /// Sets how an item appears in the bulletin (`None`: its default).
@@ -224,6 +264,10 @@ pub struct CueBulletin {
     /// How it appears in the script, and how it would by default.
     script: BulletinStyle,
     script_default: BulletinStyle,
+    /// How it appears in the website bulletin, and how it would unless
+    /// chosen (as printed).
+    web: BulletinStyle,
+    web_default: BulletinStyle,
     /// A reading or Gospel (its text can be pasted in).
     reading: bool,
     /// A reading whose text has not been added yet.
@@ -289,6 +333,8 @@ pub fn bulletin_styles(engine: State<'_, Engine>) -> Vec<CueBulletin> {
                     default: bulletin::default_style(c),
                     script: bulletin::script_style_of(c),
                     script_default: bulletin::script_default(c),
+                    web: bulletin::web_style_of(c),
+                    web_default: bulletin::style_of(c),
                     reading: matches!(
                         c.category,
                         episco_core::ElementCategory::Reading | episco_core::ElementCategory::Gospel

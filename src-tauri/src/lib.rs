@@ -194,6 +194,8 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             updater::update_check_now,
             app_mode,
             bulletin::parish_get,
+            bulletin::bulletin_web,
+            bulletin::set_cue_web,
             bulletin::parish_set,
             bulletin::parish_pick_logo,
             bulletin::bulletin_html,
