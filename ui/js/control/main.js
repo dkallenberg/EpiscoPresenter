@@ -19,6 +19,7 @@ import { initStage } from "/js/control/stage.js";
 import { initTimeline } from "/js/control/timeline.js";
 import { app, call, friendly, reportWarnings, toast } from "/js/control/util.js";
 import { openConnection } from "/js/control/connection.js";
+import { openRemote, tabletWords } from "/js/control/remote.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -81,6 +82,7 @@ listen("episco://autosave", (s) => {
 $("btn-settings").addEventListener("click", () => openServiceSettings());
 $("btn-layouts").addEventListener("click", openLayouts);
 $("btn-connection").addEventListener("click", () => openConnection());
+$("btn-remote").addEventListener("click", () => openRemote());
 $("btn-parish").addEventListener("click", () => openParish());
 initOutputs();
 
@@ -220,11 +222,12 @@ function renderTopbar() {
 
   const { text, ok, warn } = linkWords(app.snap.link ?? {});
   const link = app.snap.link ?? {};
-  $("link").textContent = text;
+  $("link").textContent = text + tabletWords(link);
   $("link").title = [
     link.endpoint ? `Address: ${link.endpoint}` : "",
     link.latency_us != null ? `Delay: ${(link.latency_us / 1000).toFixed(1)} ms` : "",
     link.error ?? "",
+    link.remotes?.length ? `Tablets: ${link.remotes.join(", ")}` : "",
     "Click to set up the connection with the other computer.",
   ]
     .filter(Boolean)

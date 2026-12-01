@@ -38,6 +38,7 @@ lower third: the name above, and the title and composer in the bar.
 | Go back | **←**, **↑**, **Page Up** or **◀ Prev** |
 | Jump to an item | Double-click it in the service list |
 | Jump to a slide | Click it in the **Slides** tab |
+| Step through from a tablet | **⚙ Settings → Tablet remote…** ([Tablet remote](Tablet-Remote)) |
 
 A presentation clicker that sends Page Up / Page Down works too.
 

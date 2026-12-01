@@ -240,7 +240,8 @@ the selected item; **← Editor** goes back. **Apply** parses it and applies it
   every computer: the button, **B** and Clear All cannot change it until you
   unlock it (**🔒**).
 * **Stage message**: type and press Enter, or use a preset. It appears on the
-  control screens only, never on the audience outputs.
+  control screens and the [tablet remotes](#tablet-remote), never on the
+  audience outputs.
 
 | Key (outside text fields) | Does |
 | --- | --- |
@@ -289,6 +290,28 @@ computer's own copy of the library folder, so set the parish library folder
 up on the live-stream computer as well (⚙ Settings → Parish library folder); services marked ready
 are copied to it with their pictures. To go back to one computer, choose
 **One computer for both**.
+
+## Tablet remote
+
+A tablet or phone on the same network steps through the service from its
+web browser; nothing is installed on it. **⚙ Settings → Tablet remote…**
+shows the address (`http://<this computer>:7878/`) and a QR code, and names
+the tablets connected now; the top bar counts them ("· 1 tablet"). It is
+served by the sanctuary computer (or a computer set up as one computer for
+both).
+
+The remote shows the slide on screen and the next one as text (who speaks,
+the people's parts in bold), and the announcements deck as its slides'
+pictures (looping in step with the screen before the service), with **Next** and **Back**, **Blackout**
+(not while locked), **Hide words**, **Clear all**, a stage **Message**, and
+the whole service to tap any slide or go back to **Before the service**. A
+Bluetooth clicker paired with the tablet sends Next and Back. **View only**
+(tap the name at the top) follows along without the buttons, for the
+clergy. The one-second hold between computers applies to tablets as well.
+
+If `access_token` is set in `node.json`, the remote asks for it (the QR
+code includes it). See the [wiki page](../wiki/Tablet-Remote.md) for the
+operator's steps.
 
 ## Follower (live-stream) computer
 
