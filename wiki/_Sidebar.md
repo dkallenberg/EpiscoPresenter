@@ -15,6 +15,7 @@
 * [Running a service](Running-a-Service)
 * [Two computers](Two-Computers)
 * [Tablet remote](Tablet-Remote)
+* [Sunday desk checklist](Sunday-Desk-Checklist)
 
 **More**
 * [Slides, events and video](Slides-Events-and-Video)
