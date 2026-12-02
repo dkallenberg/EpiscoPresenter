@@ -127,6 +127,11 @@ span.link.ok::before { color: var(--ok); }
 .group-head { display: flex; gap: 8px; align-items: baseline; font-size: 13px; margin: 0 0 8px; cursor: pointer;
   position: sticky; top: 50px; background: inherit; z-index: 1; }
 .slide-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+/* The planner: a column of the sanctuary next to a column of the live stream. */
+.slide-cards.two-up { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slide-cards.two-up > p { grid-column: 1 / -1; }
+.column-heads { padding: 0 6px; margin-bottom: -10px; }
+.column-heads h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .slide-card { padding: 6px; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .slide-card.on-air { border-color: var(--live); box-shadow: 0 0 0 2px var(--live); }
 .slide-card.held .thumb { opacity: 0.5; }
@@ -500,6 +505,7 @@ body.planner .screen-icons,
 body.planner #btn-connection,
 body.planner #link,
 body.planner #stage-banner,
+body.planner #thumb-toggle,
 body.planner #thumb-toggle + .live-only,
 body.planner .badge.live,
 body.planner .cue-tools-live { display: none !important; }
