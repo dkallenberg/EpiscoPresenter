@@ -157,13 +157,15 @@ pub fn parse(src: &str) -> Result<Parsed, ParseError> {
             parser.blocks.push(Block::Image { alt: alt.to_string(), src: src.to_string(), fit, words });
             continue;
         }
-        if let Some((role, rest)) = parse_role_tag(line) {
+        if let Some((role, on, rest)) =
+            parse_rubric_tag(line).or_else(|| parse_role_tag(line).map(|(r, t)| (r, None, t)))
+        {
             parser.close();
             let mut lines = Vec::new();
             if !rest.is_empty() {
                 lines.push(parse_line(rest, line_no, parser.warnings));
             }
-            parser.open = Some(Open { role: Some(role), lines, line_no });
+            parser.open = Some(Open { role: Some(role), on, lines, line_no });
             continue;
         }
         let indent = indent_of(raw);
@@ -179,7 +181,7 @@ pub fn parse(src: &str) -> Result<Parsed, ParseError> {
             Some(open) => open.lines.push(parsed(parser.warnings)),
             None => {
                 let first = parsed(parser.warnings);
-                parser.open = Some(Open { role: None, lines: vec![first], line_no })
+                parser.open = Some(Open { role: None, on: None, lines: vec![first], line_no })
             }
         }
     }
@@ -208,6 +210,8 @@ fn parse_line(text: &str, line_no: usize, warnings: &mut Vec<Warning>) -> Line {
 
 struct Open {
     role: Option<Role>,
+    /// A rubric's places (`[Rubric: bulletin, script]`).
+    on: Option<Vec<crate::shows::Place>>,
     lines: Vec<Line>,
     line_no: usize,
 }
@@ -225,7 +229,7 @@ impl BodyParser<'_> {
                 let role = open.role.as_ref().map(Role::label).unwrap_or("text");
                 self.warnings.push(Warning::new(open.line_no, format!("`[{role}]` block has no text")));
             }
-            self.blocks.push(Block::Paragraph { role: open.role, lines: open.lines });
+            self.blocks.push(Block::Paragraph { on: open.on, role: open.role, lines: open.lines });
         }
     }
 }
@@ -317,6 +321,20 @@ fn parse_role_tag(line: &str) -> Option<(Role, &str)> {
     Some((Role::parse(name), rest.trim()))
 }
 
+/// Recognises `[Rubric: bulletin, script]` (or `[Rubric: none]`): a rubric
+/// with its own places. Returns the role, the places and the remaining text.
+fn parse_rubric_tag(line: &str) -> Option<(Role, Option<Vec<crate::shows::Place>>, &str)> {
+    let inner_and_rest = line.strip_prefix('[')?;
+    let close = inner_and_rest.find(']')?;
+    let (name, places) = inner_and_rest[..close].split_once(':')?;
+    let role = Role::parse(name);
+    if !role.is_rubric() {
+        return None;
+    }
+    let on = crate::shows::parse_places(places)?;
+    Some((role, Some(on), inner_and_rest[close + 1..].trim()))
+}
+
 /// Serialises a document to `.ewm` source.
 pub fn to_string(doc: &LiturgyDocument) -> String {
     let mut out = String::from("---\n");
@@ -329,21 +347,26 @@ pub fn to_string(doc: &LiturgyDocument) -> String {
         // are written without one, matching the conventional style.
         let tight = matches!(
             (prev, block),
-            (Some(Block::Paragraph { role: Some(_), lines: a }), Block::Paragraph { role: Some(_), lines: b })
+            (Some(Block::Paragraph { on: _, role: Some(_), lines: a }), Block::Paragraph { on: _, role: Some(_), lines: b })
                 if a.len() <= 1 && b.len() <= 1 && !a.is_empty() && !b.is_empty()
         );
         if !tight {
             out.push('\n');
         }
         match block {
-            Block::Paragraph { role, lines } => {
+            Block::Paragraph { on, role, lines } => {
+                // A rubric's places go in its tag: `[Rubric: bulletin, script]`.
+                let tag = |role: &Role| match on {
+                    Some(on) if role.is_rubric() => format!("{}: {}", role.label(), crate::shows::places_text(on)),
+                    _ => role.label().to_string(),
+                };
                 for (i, line) in lines.iter().enumerate() {
                     let (indent, bare) = split_indent(line);
                     let text = write_inline(&bare);
                     if i == 0 {
                         if let Some(role) = role {
                             out.push('[');
-                            out.push_str(role.label());
+                            out.push_str(&tag(role));
                             out.push(']');
                             if indent == 0 {
                                 out.push(' ');
@@ -361,7 +384,7 @@ pub fn to_string(doc: &LiturgyDocument) -> String {
                 }
                 if lines.is_empty() {
                     if let Some(role) = role {
-                        out.push_str(&format!("[{}]\n", role.label()));
+                        out.push_str(&format!("[{}]\n", tag(role)));
                     }
                 }
             }
@@ -443,7 +466,11 @@ default_background: "green_stained_glass.png"
         assert_eq!(doc.blocks[0], Block::speech(Role::Priest, ["The Lord be with you."]));
         assert_eq!(
             doc.blocks[1],
-            Block::Paragraph { role: Some(Role::People), lines: vec![vec![Span::bold("And also with you.")]] }
+            Block::Paragraph {
+                on: None,
+                role: Some(Role::People),
+                lines: vec![vec![Span::bold("And also with you.")]]
+            }
         );
         assert_eq!(doc.slides().len(), 1);
     }
@@ -553,6 +580,26 @@ Text
     }
 
     #[test]
+    fn a_rubric_with_its_own_places() {
+        use crate::shows::Place;
+        let src = "---\ntitle: T\n---\n\n[Rubric: bulletin, script] *All stand.*\n\n[Rubric: none] *Hidden.*\n\n[Rubric] *Usual.*\n";
+        let doc = parse(src).unwrap().document;
+        assert!(
+            matches!(&doc.blocks[0], Block::Paragraph { role: Some(Role::Rubric), on: Some(on), .. } if on == &[Place::Bulletin, Place::Script])
+        );
+        assert!(matches!(&doc.blocks[1], Block::Paragraph { on: Some(on), .. } if on.is_empty()));
+        assert!(matches!(&doc.blocks[2], Block::Paragraph { role: Some(Role::Rubric), on: None, .. }));
+        let written = to_string(&doc);
+        assert!(written.contains("[Rubric: bulletin, script] *All stand.*"), "{written}");
+        assert!(written.contains("[Rubric: none] *Hidden.*"), "{written}");
+        assert!(written.contains("[Rubric] *Usual.*"), "{written}");
+        assert_eq!(parse(&written).unwrap().document, doc);
+        // Not a place: an ordinary (custom) role, as before.
+        let other = parse("[Rubric: kneel] x\n").unwrap().document;
+        assert!(matches!(&other.blocks[0], Block::Paragraph { on: None, .. }));
+    }
+
+    #[test]
     fn round_trip() {
         let original = parse(SURSUM).unwrap().document;
         let written = to_string(&original);
@@ -573,10 +620,11 @@ Text
             },
             blocks: vec![
                 Block::Paragraph {
+                    on: None,
                     role: None,
                     lines: vec![vec![Span::plain("[Not] a role")], vec![Span::plain("# not a heading")]],
                 },
-                Block::Paragraph { role: Some(Role::Custom("Cantor".into())), lines: vec![] },
+                Block::Paragraph { on: None, role: Some(Role::Custom("Cantor".into())), lines: vec![] },
                 Block::speech(Role::Reader, ["line one", "---", "*star*"]),
                 Block::Heading { level: 2, text: "Section".into() },
                 Block::SlideBreak,

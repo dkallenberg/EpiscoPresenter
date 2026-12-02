@@ -248,6 +248,7 @@ fn hymn_placeholder(title: &str) -> LiturgyDocument {
     LiturgyDocument {
         meta: FrontMatter { title: title.into(), category: Some(ElementCategory::Hymn), ..Default::default() },
         blocks: vec![Block::Paragraph {
+            on: None,
             role: Some(Role::Rubric),
             lines: vec![vec![Span::italic(
                 "Choose this hymn: paste the verses here, or replace this item with one from the Library.",
@@ -388,6 +389,7 @@ fn sermon() -> LiturgyDocument {
         blocks: vec![
             Block::Heading { level: 1, text: "The Sermon".into() },
             Block::Paragraph {
+                on: None,
                 role: None,
                 lines: vec![vec![Span::plain("The Preacher's Name")], vec![Span::plain("Title")]],
             },

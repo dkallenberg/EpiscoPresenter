@@ -135,10 +135,13 @@ pub fn document_from_text(
         slide_words += n;
         let bold = role.as_ref().is_some_and(Role::is_congregational);
         let block = match role {
-            Some(Role::Rubric) => {
-                Block::Paragraph { role: Some(Role::Rubric), lines: vec![vec![Span::italic(lines.join(" "))]] }
-            }
+            Some(Role::Rubric) => Block::Paragraph {
+                on: None,
+                role: Some(Role::Rubric),
+                lines: vec![vec![Span::italic(lines.join(" "))]],
+            },
             _ => Block::Paragraph {
+                on: None,
                 role: role.clone(),
                 lines: lines
                     .iter()
@@ -190,7 +193,7 @@ heaven and earth are full of your glory.\n";
             .blocks
             .iter()
             .filter_map(|b| match b {
-                Block::Paragraph { role, lines } => {
+                Block::Paragraph { on: _, role, lines } => {
                     Some((role.as_ref().map(|r| r.label().to_string()), b.plain_text(), lines[0][0].bold))
                 }
                 _ => None,

@@ -190,14 +190,14 @@ fn sanctus_sung(doc: &LiturgyDocument) -> Option<LiturgyDocument> {
     let mut out = doc.clone();
     // Begun partway through a block: the Sanctus becomes a block of its own.
     if line > 0 {
-        if let Block::Paragraph { role, lines } = &mut out.blocks[at] {
+        if let Block::Paragraph { on: _, role, lines } = &mut out.blocks[at] {
             let rest = lines.split_off(line);
             let role = role.clone();
-            out.blocks.insert(at + 1, Block::Paragraph { role, lines: rest });
+            out.blocks.insert(at + 1, Block::Paragraph { on: None, role, lines: rest });
             at += 1;
         }
     }
-    if let Block::Paragraph { role, lines } = &mut out.blocks[at] {
+    if let Block::Paragraph { on: _, role, lines } = &mut out.blocks[at] {
         *role = None;
         // Sung lines stand level (no indents), as a hymn's.
         for line in lines.iter_mut() {

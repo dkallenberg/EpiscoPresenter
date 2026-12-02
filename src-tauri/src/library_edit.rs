@@ -65,7 +65,7 @@ fn new_document(item: &NewItem) -> LiturgyDocument {
     if let Some(rite) = some(&item.rite) {
         meta.extra.push(("rite".into(), rite));
     }
-    LiturgyDocument { meta, blocks: vec![Block::Paragraph { role: None, lines: vec![vec![Span::plain("")]] }] }
+    LiturgyDocument { meta, blocks: vec![Block::Paragraph { on: None, role: None, lines: vec![vec![Span::plain("")]] }] }
 }
 
 /// Opens a Library item (`id`, one of the parish's) or a `new` one in the

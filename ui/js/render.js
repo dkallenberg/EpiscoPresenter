@@ -199,7 +199,9 @@ function renderBlocks(blocks, cue, opts) {
     }
     if (b.kind !== "paragraph") continue;
     if (b.role === "Rubric") {
-      if (opts.rubrics) rows.append(el("div", "rubric", b.lines.map((l) => l.map((s) => s.text).join("")).join(" ")));
+      // A rubric that chose its places is on this screen's slides only if
+      // it chose this screen (the slides leave the others out).
+      if (opts.rubrics || b.on?.length) rows.append(el("div", "rubric", b.lines.map((l) => l.map((s) => s.text).join("")).join(" ")));
       continue;
     }
     if (/^antiphon$/i.test(b.role ?? "")) {
@@ -469,7 +471,7 @@ function pieces(key, cue, slide) {
   }
 
   if (key === "sanctuary.hymn") {
-    p.text = slide.blocks.filter((b) => !(b.kind === "paragraph" && b.role === "Rubric"));
+    p.text = slide.blocks.filter((b) => !(b.kind === "paragraph" && b.role === "Rubric" && !b.on?.length));
     p.caption = cue.caption;
     p.title = meta.title || cue.title;
     const ref = reference(cue);
@@ -486,7 +488,7 @@ function pieces(key, cue, slide) {
   }
 
   if (key === "sanctuary.prayer" || key === "sanctuary.psalm") {
-    const words = () => slide.blocks.filter((b) => b.kind === "paragraph" && b.role !== "Rubric");
+    const words = () => slide.blocks.filter((b) => b.kind === "paragraph" && (b.role !== "Rubric" || b.on?.length));
     if (key === "sanctuary.psalm" && cue.category === "psalm" && isAntiphonSlide(slide)) {
       // A psalm's antiphon: the psalm at the top left, "Antiphon" at the
       // right, the music line and the words under it (the only place the

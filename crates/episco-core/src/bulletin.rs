@@ -743,7 +743,7 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
         Some(m) => out.push(m),
         None => {
             if let Some((i, lines)) = doc.blocks.iter().enumerate().find_map(|(i, b)| match b {
-                Block::Paragraph { role, lines } if is_antiphon_role(role.as_ref()) => Some((i, lines)),
+                Block::Paragraph { on: _, role, lines } if is_antiphon_role(role.as_ref()) => Some((i, lines)),
                 _ => None,
             }) {
                 out.push(Piece::Speech {
@@ -760,7 +760,7 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
         out.push(Piece::Image { path, alt: "Setting".into() });
     }
     let bold_verse = doc.blocks.iter().any(|b| {
-        matches!(b, Block::Paragraph { role: Some(Role::Custom(n)), lines }
+        matches!(b, Block::Paragraph { on: _, role: Some(Role::Custom(n)), lines }
             if n.starts_with(|c: char| c.is_ascii_digit()) && lines.iter().flatten().any(|s| s.bold))
     });
     if bold_verse {
@@ -768,7 +768,9 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
     }
     for (i, b) in doc.blocks.iter().enumerate() {
         match b {
-            Block::Paragraph { role: Some(Role::Custom(n)), lines } if n.starts_with(|c: char| c.is_ascii_digit()) => {
+            Block::Paragraph { on: _, role: Some(Role::Custom(n)), lines }
+                if n.starts_with(|c: char| c.is_ascii_digit()) =>
+            {
                 out.push(Piece::Verse {
                     number: n.clone(),
                     lines: keep_asterisks(lines_at(lines, false, i)),
@@ -866,9 +868,11 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
                     out.push(Piece::Image { path, alt: alt.clone() });
                 }
             }
-            Block::Paragraph { role, lines } => match role {
+            Block::Paragraph { on, role, lines } => match role {
                 Some(r) if r.is_rubric() => {
-                    if script || cue.category != ElementCategory::Psalm {
+                    // A rubric that chose its places is here (`shown`); the
+                    // rest by the usual rule.
+                    if on.is_some() || script || cue.category != ElementCategory::Psalm {
                         out.push(Piece::Rubric {
                             text: b.plain_text().replace('\n', " "),
                             src: Some(Src { block: i, line: None }),

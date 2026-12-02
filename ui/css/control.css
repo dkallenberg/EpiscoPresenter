@@ -436,6 +436,10 @@ details.past > summary { cursor: pointer; color: var(--muted); margin-bottom: 8p
 .image-field { display: flex; align-items: center; gap: 8px; }
 .image-field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .image-field .score-thumb { max-height: 44px; max-width: 220px; background: #fff; border-radius: 3px; }
+.rubric-places { display: flex; flex-direction: column; gap: 1px; margin-top: 6px; font-size: 12px; color: #555; }
+.rubric-place { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.rubric-place input { margin: 0; }
+.rubric-places .muted, .rubric-places button { font-size: 11px; color: #888; align-self: flex-start; padding: 0; }
 .who-select { margin-top: 4px; font-size: 12px; padding: 2px 4px; width: 100%; }
 .brow.antiphon, .brow.antiphon-head { --bar: #efe3c0; --accent: #9a7a1c; }
 .brow.antiphon-head .kind-label { color: #9a7a1c; font-weight: 700; }

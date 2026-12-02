@@ -1314,6 +1314,66 @@ function rowTools(i) {
   );
 }
 
+/** Where a rubric appears, by the usual rule: the live stream, the bulletin
+ *  and the script, not the sanctuary (a psalm's rubrics: not the bulletin).
+ *  crates/episco-core/src/shows.rs, `rubric_on`. */
+const RUBRIC_PLACES = [
+  ["sanctuary", "Sanctuary"],
+  ["stream", "Live stream"],
+  ["bulletin", "Bulletin"],
+  ["script", "Script"],
+];
+const rubricUsual = () => ["stream", ...(isPsalm() ? [] : ["bulletin"]), "script"];
+
+/** Tick boxes under a rubric's role: where this rubric appears. Untouched,
+ *  it follows the usual rule; ticking or unticking one gives it its own
+ *  places (saved as `[Rubric: bulletin, script]`), and “Usual” goes back. */
+function rubricPlaces(b) {
+  const box = el("div.rubric-places");
+  const draw = () => {
+    const on = b.on ?? rubricUsual();
+    box.replaceChildren(
+      ...RUBRIC_PLACES.map(([key, label]) =>
+        el(
+          "label.rubric-place",
+          { title: `Show this rubric ${key === "stream" ? "on the live stream" : key === "sanctuary" ? "on the sanctuary screen" : `in the ${label.toLowerCase()}`}` },
+          el("input", {
+            type: "checkbox",
+            checked: on.includes(key),
+            disabled: app.readonly,
+            onchange: (e) => {
+              const now = new Set(b.on ?? rubricUsual());
+              if (e.target.checked) now.add(key);
+              else now.delete(key);
+              b.on = RUBRIC_PLACES.map(([k]) => k).filter((k) => now.has(k));
+              draw();
+              changed();
+            },
+          }),
+          label,
+        ),
+      ),
+      b.on
+        ? el(
+            "button.link.small",
+            {
+              disabled: app.readonly,
+              title: "Show this rubric where rubrics usually show: the live stream, the bulletin and the script",
+              onclick: () => {
+                delete b.on;
+                draw();
+                changed();
+              },
+            },
+            "Usual",
+          )
+        : el("span.muted.small", {}, "Usual places"),
+    );
+  };
+  draw();
+  return box;
+}
+
 function applyRoleStyle(row, role) {
   const info = role ? roleInfo(role) : null;
   row.dataset.role = role ?? "";
@@ -1343,6 +1403,11 @@ function blockRow(b, i, paraIndex) {
       // Only the people's parts are bold: a part given to the priest (or
       // another leader) loses any bold it had.
       const unbold = isLeaderRole(b.role) && (b.lines ?? []).some((l) => l.some((x) => x.bold));
+      // Only a rubric chooses where it appears.
+      const places = b.role === "Rubric" ? rubricPlaces(b) : null;
+      if (b.role !== "Rubric") delete b.on;
+      row.querySelector(".rubric-places")?.replaceWith(...(places ? [places] : []));
+      if (places && !row.querySelector(".rubric-places")) roleSel.after(places);
       if (unbold) b.lines = b.lines.map((l) => l.map(({ bold: _b, ...rest }) => rest));
       applyRoleStyle(row, b.role);
       row.classList.toggle("antiphon", /^antiphon$/i.test(b.role ?? ""));
@@ -1381,7 +1446,7 @@ function blockRow(b, i, paraIndex) {
       onkeydown: (e) => blockKeys(e, b, i, text),
     });
     linesToDom(text, b.lines);
-    row.append(el("div.brow-side", {}, roleSel, who), text, rowTools(i));
+    row.append(el("div.brow-side", {}, roleSel, who, b.role === "Rubric" ? rubricPlaces(b) : null), text, rowTools(i));
   } else if (b.kind === "heading") {
     row.classList.toggle("antiphon-head", isAntiphonHeading(b));
     row.append(

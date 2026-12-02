@@ -111,6 +111,11 @@ pub enum Block {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         role: Option<Role>,
         lines: Vec<Line>,
+        /// A rubric's own choice of where it appears (written
+        /// `[Rubric: bulletin, script]`; `[Rubric: none]` for nowhere).
+        /// `None` keeps the usual rule (see [`crate::shows::rubric_on`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<Vec<crate::shows::Place>>,
     },
     /// `## Heading` — a section title; also begins a new slide.
     Heading { level: u8, text: String },
@@ -143,7 +148,11 @@ impl Block {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        Block::Paragraph { role: Some(role), lines: lines.into_iter().map(|l| vec![Span::plain(l)]).collect() }
+        Block::Paragraph {
+            on: None,
+            role: Some(role),
+            lines: lines.into_iter().map(|l| vec![Span::plain(l)]).collect(),
+        }
     }
 
     pub fn role(&self) -> Option<&Role> {

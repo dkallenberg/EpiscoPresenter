@@ -102,7 +102,17 @@ Role names are case-insensitive:
 | `Deacon` | | 55pt regular, `#404040` |
 | `Reader` | `Lector` | 55pt regular, `#404040` |
 | `People` | `All`, `Congregation` | 55pt **bold**, `#000000`; included in bulletins |
-| `Rubric` | | instructions; not projected |
+| `Rubric` | | instructions, red italic: on the live stream and in the bulletin and script, not on the sanctuary screen |
+
+A rubric can choose where it appears instead, naming the places after a
+colon: `sanctuary`, `stream`, `bulletin`, `script` (the website bulletin
+follows the bulletin), or `none`. Without a list it follows the usual rule
+above (a psalm's rubrics are left out of the bulletin).
+
+```text
+[Rubric: bulletin, script] *All stand.*
+[Rubric: stream] *The choir sings the anthem.*
+```
 
 A **number** in place of a role, such as `[1]`, `[2]` or `[12a]`, is a
 **verse number**. It shows in the label column, in bold and upright, on the

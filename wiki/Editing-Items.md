@@ -28,8 +28,15 @@ From top to bottom:
    that includes its words (below).
 4. **The words.** Each row is a block of text with its speaker
    (Celebrant, People, Deacon, Reader, All, Rubric…). The speaker sets the
-   colour and style: the People's parts are bold, and rubrics are red
-   italics and never shown on the screens.
+   colour and style: the People's and All's parts are bold (the priest's
+   never are), and rubrics are red italics.
+   * **Where a rubric appears:** under a Rubric row's speaker are four tick
+     boxes, **Sanctuary**, **Live stream**, **Bulletin** and **Script**.
+     Untouched, a rubric shows in the usual places: on the live stream and
+     in the bulletin and script, not on the sanctuary screen (a psalm's
+     rubrics are left out of the bulletin). Tick or untick a box to choose
+     for that rubric alone; **Usual** puts it back. The website bulletin
+     follows the Bulletin box.
    In a **hymn** the rows are the song's parts instead: **Verse 1, 2 …**
    (one past the last verse is offered, and **+ ADD BLOCK** starts the next
    verse), **Refrain**, **Chorus**, **Bridge**, **Intro**, **Outro**, and for
