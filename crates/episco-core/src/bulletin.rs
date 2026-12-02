@@ -893,7 +893,12 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
                     });
                 }
                 Some(r) => {
-                    let new = lines_at(lines, r.is_congregational(), i);
+                    let mut new = lines_at(lines, r.is_congregational(), i);
+                    // Only the people's parts are bold: never the priest's,
+                    // whatever the text was given.
+                    if r.is_leader() {
+                        new.iter_mut().flatten().for_each(|run| run.bold = false);
+                    }
                     // A paragraph the slides split: the same speaker straight
                     // after a slide break runs on in the bulletin and script.
                     match out.last_mut() {
@@ -1738,6 +1743,19 @@ mod tests {
                 reference: Some("BCP 323".into()),
             }
         );
+
+        // Only the people's parts are bold: the priest's never, even when
+        // the text was given bold (a People line made the Priest's).
+        let said = cue("---\ntitle: Blessing\ntype: prayer\n---\n[Priest] **The Lord be with you.**\n[People] And also with you.\n");
+        let e = entry(&said, BulletinStyle::Full, false, None);
+        let speech = |label: &str| {
+            e.pieces.iter().find_map(|p| match p {
+                Piece::Speech { label: Some(l), lines, .. } if l == label => Some(lines.clone()),
+                _ => None,
+            })
+        };
+        assert!(speech("Priest").unwrap().iter().flatten().all(|r| !r.bold));
+        assert!(speech("People").unwrap().iter().flatten().all(|r| r.bold));
 
         let reading = cue("---\ntitle: First Reading\ntype: reading\ncitation: Job 19:23-27a\n---\n# The First Reading\n\n---\n\nO that my words were written down!\n\n---\n\n[Reader] The Word of the Lord.\n[People] **Thanks be to God.**\n");
         assert_eq!(default_style(&reading), BulletinStyle::Full);

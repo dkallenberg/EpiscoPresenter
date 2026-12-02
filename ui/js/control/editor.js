@@ -15,7 +15,7 @@ import { undoButtons } from "/js/control/undo.js";
 import { lookCards, lookPanel, openServiceSettings } from "/js/control/looks.js";
 import { pickMedia, pickMusic } from "/js/control/media.js";
 import { HONORIFICS, app, call, debounce, el, reportWarnings, titleCase, toast } from "/js/control/util.js";
-import { HYMNALS } from "/js/render.js";
+import { HYMNALS, isLeaderRole } from "/js/render.js";
 
 const SEND_DELAY_MS = 350;
 
@@ -1340,9 +1340,14 @@ function blockRow(b, i, paraIndex) {
     }
     const roleSel = select([["", "— Text —"], ...roles], b.role, (val) => {
       setField(b, "role", val);
+      // Only the people's parts are bold: a part given to the priest (or
+      // another leader) loses any bold it had.
+      const unbold = isLeaderRole(b.role) && (b.lines ?? []).some((l) => l.some((x) => x.bold));
+      if (unbold) b.lines = b.lines.map((l) => l.map(({ bold: _b, ...rest }) => rest));
       applyRoleStyle(row, b.role);
       row.classList.toggle("antiphon", /^antiphon$/i.test(b.role ?? ""));
       changed();
+      if (unbold) renderBlocks(undefined, i);
     });
     roleSel.className = "role-select";
 
