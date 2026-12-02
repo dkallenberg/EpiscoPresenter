@@ -41,7 +41,10 @@
       <span class="spacer"></span>
       <span id="update-note" class="update-note" hidden></span>
       <span id="stage-banner" class="stage-banner" hidden></span>
-      <span id="link" class="link">…</span>
+      <div class="menu-wrap status-wrap">
+        <button id="link" class="status-pill" aria-haspopup="true" aria-expanded="false" title="This computer's connection, tablets and parish library: click for details"><span class="status-dot" aria-hidden="true"></span><span class="status-text">…</span></button>
+        <div id="status-pop" class="status-pop" hidden></div>
+      </div>
       <span id="screen-icons" class="screen-icons">
         <button id="btn-screens" class="icon-btn screen-icon" data-output="sanctuary" aria-label="Sanctuary screen" title="The sanctuary screen: open, close or move it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
         <button id="btn-stream-screen" class="icon-btn screen-icon" data-output="stream" aria-label="Live stream output" title="The live stream output: open, close or move it" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></button>

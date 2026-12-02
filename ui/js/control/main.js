@@ -20,7 +20,8 @@ import { initStage } from "/js/control/stage.js";
 import { initTimeline } from "/js/control/timeline.js";
 import { app, call, friendly, reportWarnings, toast } from "/js/control/util.js";
 import { openConnection } from "/js/control/connection.js";
-import { openRemote, tabletWords } from "/js/control/remote.js";
+import { openRemote } from "/js/control/remote.js";
+import { initStatus, renderStatus } from "/js/control/status.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -232,34 +233,7 @@ function renderTopbar() {
   $("btn-settings").disabled = app.readonly || !s || libEdit;
   $("btn-save").disabled = app.readonly || !s;
 
-  const { text, ok, warn } = linkWords(app.snap.link ?? {});
-  const link = app.snap.link ?? {};
-  $("link").textContent = text + tabletWords(link);
-  $("link").title = [
-    link.endpoint ? `Address: ${link.endpoint}` : "",
-    link.latency_us != null ? `Delay: ${(link.latency_us / 1000).toFixed(1)} ms` : "",
-    link.error ?? "",
-    link.remotes?.length ? `Tablets: ${link.remotes.join(", ")}` : "",
-    "Click to set up the connection with the other computer.",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  $("link").classList.toggle("ok", ok);
-  $("link").classList.toggle("warn", Boolean(warn));
-}
-
-/** The connection, in a parish's words. */
-export function linkWords(link) {
-  if (link.role === "slave") {
-    return link.online
-      ? { text: `Following ${link.peer || "the sanctuary computer"} ✓`, ok: true }
-      : { text: "Not connected to the sanctuary computer", ok: false, warn: true };
-  }
-  if (link.role === "master") {
-    if (link.peer) return { text: "Live stream connected ✓", ok: true };
-    return link.online ? { text: "Waiting for the live-stream computer", ok: false } : { text: "Network not available", ok: false, warn: true };
-  }
-  return { text: "One computer", ok: true };
+  renderStatus();
 }
 
 /** "Sun 15 Nov · 10:30 am" from a service's date and time. */
@@ -278,8 +252,7 @@ export function when(date, time) {
 }
 
 // ---------- boot ----------
-$("link").addEventListener("click", () => openConnection());
-$("link").setAttribute("role", "button");
+initStatus();
 initTimeline();
 initSlides();
 initEditor();
@@ -290,7 +263,7 @@ initBulletin();
 app.on(renderTopbar);
 
 if (!inTauri) {
-  $("link").textContent = "Open this page inside the EpiscoPresenter app";
+  $("link").querySelector(".status-text").textContent = "Open this page inside the EpiscoPresenter app";
 } else {
   // EpiscoPlanner: the same window without the output screens and live controls.
   // The planner announces itself before the page loads; ask only otherwise.

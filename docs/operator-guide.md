@@ -26,12 +26,17 @@ The control window has three panes: the **service timeline** (left), the
 | | Parish details… | (EpiscoPlanner) Name, regular services, staff and preachers, and bulletin options. |
 | This computer | Day / Night colours | (EpiscoPlanner) Light or dark screens. |
 
-The right end shows the connection in plain words: **One computer**,
-**Live stream connected ✓** / **Waiting for the live-stream computer** (on
-the sanctuary computer), or **Following … ✓** / **Not connected to the
-sanctuary computer** (on the live-stream computer). Hover for the address
-and delay; click to set up the connection. A stage message, when one is
-active, is shown here on every computer.
+The **status pill** at the right end (EpiscoPresenter) shows the connection
+in plain words: **One computer**, **Live stream connected ✓** / **Waiting
+for the live-stream computer** (on the sanctuary computer), or **Following …
+✓** / **Not connected to the sanctuary computer** (on the live-stream
+computer), and the tablets connected (**· 1 tablet**). Its dot is green when
+all is well; the pill turns gold when the connection is lost or the parish
+library folder cannot be found (**· ⚠ Library folder**). Click it for the
+details (the address and delay, the tablets by name, the library folder)
+and a button to each setting: **Connection to the other computer…**,
+**Tablet remote…**, **Parish library folder…** and **Updates…**. A stage
+message, when one is active, is shown beside it on every computer.
 
 ## Getting started
 
@@ -266,8 +271,9 @@ One computer runs the service and the sanctuary screen; the other shows the
 live-stream overlay and follows it, so every slide changes on both at once.
 
 1. Put both computers on the same network (wired is best).
-2. On the **sanctuary computer**, click the connection status at the right of
-   the top bar ("One computer"), or ⚙ Settings → Connection to the other computer. Choose
+2. On the **sanctuary computer**, click the status pill at the right of
+   the top bar ("One computer") → Connection to the other computer…, or
+   ⚙ Settings → Connection to the other computer. Choose
    **Sanctuary computer**, then **Save** (the app restarts). The window lists
    this computer's address, e.g. `Sanctuary-Mac-mini.local` or
    `192.168.1.20`.
