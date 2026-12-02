@@ -662,6 +662,9 @@ body.planner .settings-menu .planner-only { display: block; }
 body.planner .settings-menu .menu-group.planner-only { display: flex; }
 
 /* The Source tab (the raw .ewm file) is reached from Editor → More… */
+/* EpiscoPlanner: which document, beside the tabs while Documents is open. */
+body.planner .doc-seg { display: inline-flex; }
+body.planner:not(.docs-tab) .doc-seg { display: none; }
 .tabs .advanced-tab { display: none; }
 .tabs .advanced-tab.active { display: inline-block; }
 .meta-more { margin-top: 8px; }

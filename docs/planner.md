@@ -6,7 +6,7 @@ presentation computer runs them. It is built from the same code as the
 presentation app, so it has the same Services screen, timeline, editor,
 library, propers, templates and slide layouts, but no output screens, live
 controls or network sync. Its main work is the **bulletin** and the
-**officiant's script**; the slides are a tab away.
+**officiant's script** (the **Documents** tab); the slides are a tab away.
 
 The cue sheet on the left is the order of service: the items, their type,
 and the unsaved-changes dot. The slide planning (background thumbnails,
@@ -97,7 +97,10 @@ folder (on macOS `~/Library/Application Support/org.episcopresenter.planner/`).
 
 ## Bulletin and script
 
-The planner opens on the **Bulletin** tab: a live preview of the printed
+The planner opens on the **Documents** tab, which holds the **Bulletin**,
+the **Script** and the **Website** bulletin: the switch at the right of the
+tabs chooses which, and Documents opens on the one used last. The
+**Bulletin** is a live preview of the printed
 bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded

@@ -1,8 +1,10 @@
 # Bulletin and script
 
-EpiscoPlanner opens on the **Bulletin** tab: a live preview of the printed
-bulletin, updated as the service changes. The **Script** tab is the
-officiant's copy. The **Slides** tab shows every slide in two columns:
+EpiscoPlanner opens on the **Documents** tab. A switch at its right
+chooses which: **Bulletin**, a live preview of the printed bulletin,
+updated as the service changes; **Script**, the officiant's copy; or
+**Website**, the bulletin for the parish website. Documents opens on the
+one you used last. The **Slides** tab shows every slide in two columns:
 the sanctuary on the left and the live stream on the right, each slide next
 to its live-stream version. A slide marked *holds* is a step where that
 screen keeps the slide before while the other moves on.

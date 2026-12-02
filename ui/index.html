@@ -101,13 +101,16 @@
       <!-- Center: slide grid + block editor -->
       <section class="pane center">
         <nav class="tabs">
-          <button data-tab="bulletin" class="planner-only">Bulletin</button>
-          <button data-tab="script" class="planner-only">Script</button>
-          <button data-tab="web" class="planner-only" title="The bulletin for the parish website (Squarespace)">Website</button>
+          <button id="btn-docs" class="planner-only" title="The bulletin, the officiant's script and the bulletin for the website">Documents</button>
           <button data-tab="slides" class="active">Slides</button>
           <button data-tab="editor">Editor</button>
           <button data-tab="source" class="advanced-tab">Source</button>
           <button data-tab="library">Library</button>
+          <div class="seg planner-only doc-seg" id="doc-seg" title="Which document">
+            <button data-tab="bulletin">Bulletin</button>
+            <button data-tab="script" title="The officiant's script">Script</button>
+            <button data-tab="web" title="The bulletin for the parish website (Squarespace)">Website</button>
+          </div>
           <div class="seg" id="thumb-toggle" title="Which output the slide thumbnails show">
             <button data-thumbs="sanctuary" class="active">Sanctuary</button>
             <button data-thumbs="stream">Live Stream</button>

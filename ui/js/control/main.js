@@ -26,6 +26,18 @@ import { initStatus, renderStatus } from "/js/control/status.js";
 const $ = (id) => document.getElementById(id);
 
 // ---------- tabs ----------
+// EpiscoPlanner's bulletin, script and website bulletin share one tab,
+// Documents, with a switch beside the tabs for which one; it opens on the
+// one shown last.
+const DOCS = ["bulletin", "script", "web"];
+const lastDoc = () => {
+  try {
+    const v = localStorage.getItem("planner.docView");
+    return DOCS.includes(v) ? v : "bulletin";
+  } catch (e) {
+    return "bulletin";
+  }
+};
 document.body.classList.add("slides-tab");
 document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
   b.addEventListener("click", () => {
@@ -33,8 +45,17 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
     b.classList.add("active");
     $(`tab-${b.dataset.tab}`).classList.add("active");
     document.body.classList.toggle("slides-tab", b.dataset.tab === "slides");
+    const doc = DOCS.includes(b.dataset.tab);
+    document.body.classList.toggle("docs-tab", doc);
+    $("btn-docs").classList.toggle("active", doc);
+    if (doc) {
+      try {
+        localStorage.setItem("planner.docView", b.dataset.tab);
+      } catch (e) {}
+    }
   }),
 );
+$("btn-docs").addEventListener("click", () => document.querySelector(`.tabs button[data-tab="${lastDoc()}"]`)?.click());
 
 // EpiscoPlanner: day and night colours (the presenter is always dark).
 {
@@ -56,7 +77,7 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
 
 // EpiscoPlanner opens on the bulletin straight away (it says so before the
 // page loads; see run_planner).
-if (window.__EPISCO_MODE__ === "planner") document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+if (window.__EPISCO_MODE__ === "planner") $("btn-docs").click();
 
 // ---------- file actions ----------
 const hasUnsaved = () => app.service && (app.service.modified || app.service.cues.some((c) => c.modified));
@@ -273,8 +294,8 @@ if (!inTauri) {
     setPlannerMode(true);
     document.querySelector(".brand").textContent = "EpiscoPlanner";
     document.title = "EpiscoPlanner";
-    // The planner opens on the bulletin; the slides are a tab away.
-    document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+    // The planner opens on its documents; the slides are a tab away.
+    $("btn-docs").click();
   }
   initStorage();
   initDriveUpload(() => renderTopbar());
