@@ -1168,10 +1168,24 @@ pub fn bulletin(service: &Service, parish: &ParishInfo) -> Doc {
     Doc { kind: DocKind::Bulletin, cover: cover(service, parish), entries, back: Some(parish.clone()) }
 }
 
+/// The style an item has in the website bulletin unless chosen there: every
+/// word, whatever the printed bulletin does (online, nobody has the Prayer
+/// Book or hymnal to hand). Items shown only on the screens stay out, and
+/// the sermon and announcements, which have no text to give, keep their
+/// title.
+pub fn web_default(cue: &Cue) -> BulletinStyle {
+    match default_style(cue) {
+        BulletinStyle::Hidden => BulletinStyle::Hidden,
+        _ if matches!(cue.category, ElementCategory::Homily | ElementCategory::Announcements) => BulletinStyle::Title,
+        _ if cue.document().is_none() => BulletinStyle::Title,
+        _ => BulletinStyle::Full,
+    }
+}
+
 /// The style an item has in the website bulletin: its own if chosen, else
-/// as in the printed bulletin.
+/// in full ([`web_default`]).
 pub fn web_style_of(cue: &Cue) -> BulletinStyle {
-    cue.overrides.web.unwrap_or_else(|| style_of(cue))
+    cue.overrides.web.unwrap_or_else(|| web_default(cue))
 }
 
 /// The bulletin for the parish's website: as the printed one, with each
@@ -2338,10 +2352,13 @@ mod tests {
         s.insert_cue(1, cue("---\ntitle: The First Reading\ntype: reading\ncitation: Isaiah 64:1-9\n---\n"));
         let parish = ParishInfo { name: "St. James".into(), logo: Some(png.clone()), ..Default::default() };
 
-        // As printed, until chosen for the website.
-        assert_eq!(web_style_of(&s.cues[0]), style_of(&s.cues[0]));
+        // In full, whatever the printed bulletin does, until chosen for the
+        // website.
         s.cues[0].overrides.bulletin = Some(BulletinStyle::Title);
-        assert_eq!(web_style_of(&s.cues[0]), BulletinStyle::Title);
+        assert_eq!(web_style_of(&s.cues[0]), BulletinStyle::Full);
+        let creed = cue("---\ntitle: The Nicene Creed\ncitation: BCP 358\n---\n[All] **We believe in one God,**\n");
+        assert_eq!(style_of(&creed), BulletinStyle::Reference);
+        assert_eq!(web_style_of(&creed), BulletinStyle::Full);
         s.cues[0].overrides.web = Some(BulletinStyle::Full);
         assert_eq!(web_style_of(&s.cues[0]), BulletinStyle::Full);
         assert_eq!(style_of(&s.cues[0]), BulletinStyle::Title, "the printed bulletin keeps its own");

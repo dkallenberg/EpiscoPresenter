@@ -169,14 +169,17 @@ hymn with a picture prints the picture in place of the words.
 
 ## The website bulletin (Squarespace)
 
-The **Website** tab is the bulletin for the parish website. It starts as
-the printed bulletin, and each item can be set differently for the
-website without changing the printed one. Click an item and choose in the
-**On the website:** bar above it: **Reference line**, **Full text**,
-**Responses only**, **Title only** or **Left out**. The dotted choice is
-the printed bulletin's; choosing it again puts the item back to following
-the printed bulletin. For example, leave out the announcements or print
-the readings in full online only.
+The **Website** tab is the bulletin for the parish website. Every item is
+in **full text** there by default, the hymns, the Creed and the
+Eucharistic Prayer included, whatever the printed bulletin does: online,
+nobody has the Prayer Book or hymnal to hand. (The sermon and the
+announcements keep their title, and items shown only on the screens stay
+out.) Each item can be set differently for the website without changing
+the printed one. Click an item and choose in the **On the website:** bar
+above it: **Reference line**, **Full text**, **Responses only**, **Title
+only** or **Left out**. The dotted choice is the usual one; choosing it
+again puts the item back to it. For example, leave out the announcements,
+or give a long prayer as a reference line.
 
 To put it on the website:
 

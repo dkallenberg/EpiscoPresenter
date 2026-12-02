@@ -357,7 +357,7 @@ pub fn bulletin_styles(engine: State<'_, Engine>) -> Vec<CueBulletin> {
                     script: bulletin::script_style_of(c),
                     script_default: bulletin::script_default(c),
                     web: bulletin::web_style_of(c),
-                    web_default: bulletin::style_of(c),
+                    web_default: bulletin::web_default(c),
                     reading: matches!(
                         c.category,
                         episco_core::ElementCategory::Reading | episco_core::ElementCategory::Gospel

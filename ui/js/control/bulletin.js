@@ -542,8 +542,9 @@ function renderItemIn(v) {
   if (v.item.hidden) return;
   const current = info?.[k.style] ?? "full";
   const usual = info?.[k.usual];
-  // The website's usual is the printed bulletin's choice.
-  const usualNote = v.kind === "web" ? " (as in the printed bulletin)" : " (the usual for this item)";
+  // The website's usual is every word (crates/episco-core/src/bulletin.rs,
+  // `web_default`).
+  const usualNote = v.kind === "web" ? " (the usual on the website: in full)" : " (the usual for this item)";
   const seg = el(
     "div.seg.doc-styles",
     {},
