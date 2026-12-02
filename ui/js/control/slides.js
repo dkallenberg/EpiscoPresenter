@@ -48,6 +48,29 @@ export function initSlides() {
     }
   });
   setInterval(() => highlightLoop(), 1000);
+  initSize();
+}
+
+/** The slider under the grid: 1 to 5 slides across (the presenter only;
+ *  the planner always shows its two columns). Remembered on this computer. */
+function initSize() {
+  const range = document.getElementById("slides-across");
+  const shown = document.getElementById("slides-across-n");
+  if (!range) return;
+  const apply = (n) => {
+    range.value = String(n);
+    shown.textContent = String(n);
+    grid.style.setProperty("--across", String(n));
+  };
+  let saved = 3;
+  try { saved = Number(localStorage.getItem("slides.across")) || 3; } catch {}
+  apply(Math.min(5, Math.max(1, saved)));
+  range.addEventListener("input", () => {
+    apply(Number(range.value));
+    try { localStorage.setItem("slides.across", range.value); } catch {}
+    // Keep the live slide in view at the new size.
+    grid.querySelector(".slide-card.on-air")?.scrollIntoView({ block: "nearest" });
+  });
 }
 
 /** Cards for a looping deck: every slide (on each output shown), clicking
