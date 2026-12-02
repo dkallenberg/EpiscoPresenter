@@ -47,6 +47,11 @@ coming. In the **Slides** tab the slide on screen has a red frame and moves
 to the second row whenever it changes, so the slide before is just above it
 and the slides coming up are in view below.
 
+The **Sanctuary / Live Stream** switch above the slides chooses which
+screen's slides are shown. To make them bigger or smaller, drag **Slides
+across** at the bottom of the tab: 1 to 5 slides to a row. This computer
+remembers the setting.
+
 ### The end of a reading
 
 A reading shown by its title (the reader reads from the book) has a step of
