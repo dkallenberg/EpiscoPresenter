@@ -225,23 +225,32 @@ the selected item; **← Editor** goes back. **Apply** parses it and applies it
 ## Right pane
 
 * **Sanctuary** and **Live Stream** previews show exactly what each
-  output shows (the stream preview's checkerboard is transparent).
+  output shows (the stream preview's checkerboard is transparent). One is
+  large and the other small beside its name: click the small one to show it
+  large, or choose **Sanctuary**, **Live Stream** or **Both** (both large)
+  above them. Each computer remembers its choice; until one is made, the
+  live-stream computer shows the live stream large and every other computer
+  the sanctuary.
 * **NOW / NEXT** name the current and following slide.
 * **Prev / Next** step both screens together. Where the live stream runs
   the sanctuary's slides together (or splits a long one), one screen holds
   its slide while the other moves on; see
   [layouts.md](layouts.md#how-much-text-a-slide-holds).
-* Then **Clear Text**, **Blackout**, **Clear Media** and
-  **Before the service**. A button stays red while its effect is active. Clear Text
-  and Clear Media reset when you move to another slide; Blackout stays on until
-  you press it again.
+* **Blackout** has its own row under Prev / Next. Under it, in a quieter
+  row: **Clear Text**, **Clear Media** and **Before the service**. A button
+  stays red while its effect is active. Clear Text and Clear Media reset when
+  you move to another slide; Blackout stays on until you press it again.
 * **Blackout** blacks out the **sanctuary screen only**; the live stream
   carries on. The **🔓** beside it locks Blackout as it is (on or off), on
   every computer: the button, **B** and Clear All cannot change it until you
   unlock it (**🔒**).
-* **Stage message**: type and press Enter, or use a preset. It appears on the
-  control screens and the [tablet remotes](#tablet-remote), never on the
-  audience outputs.
+* **Stage message**: click **Stage message** to open the box (it stays open
+  or closed as you leave it), then type and press Enter, or use a preset. It
+  appears on the control screens and the [tablet remotes](#tablet-remote),
+  never on the audience outputs. While a message is showing it is above the
+  box, with **Clear**, even when the box is closed.
+* On laptop screens (1440 pixels wide or less) the service list and the
+  right pane are narrower, so the slides keep their room.
 
 | Key (outside text fields) | Does |
 | --- | --- |

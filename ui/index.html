@@ -141,10 +141,24 @@
 
       <!-- Right: live previews + stage controls -->
       <section class="pane right">
-        <h2>Sanctuary</h2>
-        <div id="preview-sanctuary" class="preview"></div>
-        <h2>Live Stream</h2>
-        <div id="preview-stream" class="preview checker"></div>
+        <div class="pv-head">
+          <h2>Screens</h2>
+          <div class="seg" id="pv-size" title="Which preview is shown large">
+            <button data-pv="sanctuary">Sanctuary</button>
+            <button data-pv="stream">Live Stream</button>
+            <button data-pv="both">Both</button>
+          </div>
+        </div>
+        <div id="previews" class="previews" data-main="sanctuary">
+          <figure class="pv" data-output="sanctuary">
+            <figcaption>Sanctuary</figcaption>
+            <div id="preview-sanctuary" class="preview"></div>
+          </figure>
+          <figure class="pv" data-output="stream">
+            <figcaption>Live Stream</figcaption>
+            <div id="preview-stream" class="preview checker"></div>
+          </figure>
+        </div>
 
         <div id="now-next" class="now-next"></div>
 
@@ -152,31 +166,33 @@
           <button data-cmd="prev" title="← / ↑ / PageUp">◀ Prev</button>
           <button data-cmd="next" class="primary" title="→ / ↓ / Space / PageDown">Next ▶</button>
         </div>
+        <div class="blackout-pair">
+          <button data-cmd="toggle_blackout" class="blackout" title="Black on the sanctuary screen; the live stream carries on (B)">Blackout</button>
+          <button id="blackout-lock" class="blackout-lock" title="Lock Blackout as it is, so it cannot be turned on or off by accident">🔓</button>
+        </div>
         <div class="actions">
-          <button data-cmd="clear_text" title="Esc">Clear Text</button>
-          <div class="blackout-pair">
-            <button data-cmd="toggle_blackout" class="blackout" title="Black on the sanctuary screen; the live stream carries on (B)">Blackout</button>
-            <button id="blackout-lock" class="blackout-lock" title="Lock Blackout as it is, so it cannot be turned on or off by accident">🔓</button>
-          </div>
-          <button data-cmd="clear_media" title="M">Clear Media</button>
+          <button data-cmd="clear_text" title="Hide the words, keep the background (Esc)">Clear Text</button>
+          <button data-cmd="clear_media" title="Stop a picture or video (M)">Clear Media</button>
           <button data-cmd="reset" title="Back to the announcements shown before the service">Before the service</button>
         </div>
 
-        <h2>Stage message</h2>
-        <form id="stage-form" class="stage-msg">
-          <input id="stage-text" placeholder="Message to the clergy…" autocomplete="off" />
-          <button type="submit">Send</button>
-        </form>
-        <div class="presets">
-          <button data-stage-preset="Slow down">Slow down</button>
-          <button data-stage-preset="Speed up">Speed up</button>
-          <button data-stage-preset="Mic is off">Mic is off</button>
-          <button data-stage-preset="Stream is live">Stream is live</button>
-        </div>
         <div id="stage-current" class="stage-current" hidden>
           <span class="msg"></span>
           <button data-cmd="clear_stage_message" class="small">Clear</button>
         </div>
+        <details id="stage-box" class="stage-box">
+          <summary>Stage message</summary>
+          <form id="stage-form" class="stage-msg">
+            <input id="stage-text" placeholder="Message to the clergy…" autocomplete="off" />
+            <button type="submit">Send</button>
+          </form>
+          <div class="presets">
+            <button data-stage-preset="Slow down">Slow down</button>
+            <button data-stage-preset="Speed up">Speed up</button>
+            <button data-stage-preset="Mic is off">Mic is off</button>
+            <button data-stage-preset="Stream is live">Stream is live</button>
+          </div>
+        </details>
       </section>
     </main>
 
