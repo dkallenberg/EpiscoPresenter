@@ -27,7 +27,8 @@ From top to bottom:
    Sanctus and Preface, or the preacher; and **Where it shows** for music
    that includes its words (below).
 4. **The words.** Each row is a block of text with its speaker
-   (Celebrant, People, Deacon, Reader, All, Rubric…). The speaker sets the
+   (Celebrant, People, Deacon, Reader, All, Rubric…), shown as a plain label
+   until you point at the row or click into it. The speaker sets the
    colour and style: the People's and All's parts are bold (the priest's
    never are), and rubrics are red italics.
    * **Where a rubric appears:** under a Rubric row's speaker are four tick
@@ -48,7 +49,14 @@ From top to bottom:
      line; **Tab** and **⇧Tab** indent and outdent it.
    * Hover between rows for **+ ADD BLOCK**, **§ Heading** (starts a new
      slide with a title), **⎯ Slide break** and **♪ Music** (a picture of a
-     music line).
+     music line). The **Words** bar above the rows has the same buttons:
+     they add after the row you were last in, and the bar stays in view
+     while you scroll.
+   * **Fold long texts:** click **▾** beside a heading to fold the rows
+     under it (up to the next heading) into one line, which says how many
+     are folded; **▸** opens it again. **▸ Fold all** and **▾ Show all** in
+     the Words bar fold or open every section. It changes only what you see
+     in the Editor, not the slides or the bulletin.
    * A slide break can apply to **Both screens**, the **Sanctuary only** or
      the **Live stream only**.
    * **⌘B / ⌘I** (Ctrl on Windows) for bold and italic.

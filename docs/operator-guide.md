@@ -125,7 +125,8 @@ backgrounds) has a card for each screen, with a live preview and one
 
 See [backgrounds.md](backgrounds.md) for the layouts and their text areas.
 
-* **Rows** are blocks. The dropdown sets the speaker role, which sets the row's
+* **Rows** are blocks. The dropdown (shown as the role's name until you
+  point at the row or work in it) sets the speaker role, which sets the row's
   colour and the on-screen style (People is bold black; Rubric is red italic
   and never projected).
   In a hymn the dropdown has the song's parts instead: Verse 1, 2 … (one
@@ -138,6 +139,16 @@ See [backgrounds.md](backgrounds.md) for the layouts and their text areas.
   dialogue (after Priest comes People, after People the previous speaker). The
   small buttons beside it add a **§ Heading** (starts a new slide with a
   title), a **⎯ Slide break**, or a **♪ Music** snippet (an image).
+* The **Words** bar above the rows has the same four (**+ Block**,
+  **§ Heading**, **⎯ New slide**, **♪ Music**): each adds after the row you
+  were last in, or at the end. It stays in view while the words scroll.
+* **Sections:** a heading and the rows under it, up to the next heading.
+  **▾** beside a heading folds its section away (**▸** shows it again), with
+  how many blocks are folded; **▸ Fold all** / **▾ Show all** in the Words
+  bar do every section. Folding only changes the Editor: the slides, bulletin
+  and script are unchanged. Sections stay folded while the app is open, and
+  a section opens by itself when a new row is added in it. A Prayer Book
+  text (shown, not edited) can be folded too.
 * A slide break's menu makes it a break on **Both screens**, the
   **Sanctuary only** or the **Live stream only**.
 * Each line in a row is one line on screen. Press Enter for a new line,

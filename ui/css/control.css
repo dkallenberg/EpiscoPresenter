@@ -192,6 +192,21 @@ body.planner .slide-size { display: none; }
 .brow-side { padding-top: 2px; }
 .role-select { width: 100%; font-weight: 700; font-style: italic; color: var(--accent, #555); background-color: rgba(255,255,255,.75);
   border: 1px solid rgba(0,0,0,.15); }
+/* Quiet until the row is pointed at or worked in: the role reads as a label. */
+.brow:not(:hover):not(:focus-within) :is(.role-select, .who-select) { background-color: transparent; background-image: none; border-color: transparent; }
+/* A folded section: the heading alone, and how much is folded under it. */
+.brow[hidden], .divider[hidden] { display: none !important; }
+.sec-toggle { width: 22px; height: 22px; padding: 0; margin-right: 4px; font-size: 12px; line-height: 1; vertical-align: middle;
+  background: transparent; color: #444b6e; border: 1px solid transparent; }
+.sec-toggle:hover:not(:disabled) { background: rgba(68, 75, 110, 0.12); border-color: rgba(68, 75, 110, 0.3); }
+.sec-sum { margin-top: 4px; font-size: 12px; font-style: italic; color: #666; }
+.brow-heading.folded { border-bottom: 3px double #ccd; }
+/* The words' toolbar: stays in view under the tabs while the words scroll. */
+.words-bar { position: sticky; top: var(--tabs-h, 53px); z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; background: var(--bg); }
+.words-bar > strong { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.words-add, .fold-all { display: flex; gap: 6px; }
+.ed-locked .words-add { display: none; }
 .btext { min-height: 1.5em; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 18px; line-height: 1.45;
   color: #404040; outline: none; padding: 2px 4px; border-radius: 4px; }
 .btext:focus { background: rgba(255,255,255,.7); box-shadow: 0 0 0 2px var(--accent, #999); }
