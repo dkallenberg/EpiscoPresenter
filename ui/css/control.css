@@ -97,6 +97,17 @@ select:disabled { opacity: 0.6; }
 .menu button { text-align: left; border: 0; background: none; }
 .menu button:hover { background: #353844; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.menu .menu-more { color: var(--muted); font-size: 13px; }
+.menu-extra { display: flex; flex-direction: column; }
+.menu-extra[hidden] { display: none; }
+/* The service list's compact switch, beside + Add. */
+.pane-head #btn-compact { margin-right: 6px; padding: 3px 6px; line-height: 0; }
+.icon-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.icon-toggle.active { border-color: var(--accent); color: var(--accent); }
+/* Compact list: a short line for each item, no pictures. */
+body.compact-cues .cue { padding: 3px 8px 3px 4px; margin-bottom: 1px; font-size: 13px; }
+body.compact-cues:not(.planner) .cue { grid-template-columns: 24px minmax(0, 1fr) auto; }
+body.compact-cues .cue-thumb { display: none; }
 
 .cue-list { list-style: none; padding: 0; margin: 0; }
 .cue { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;

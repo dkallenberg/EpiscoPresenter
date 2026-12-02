@@ -10,8 +10,13 @@ second after you stop typing, and the service saves itself.
 * **Click** an item to select it. **Drag** it up or down to move it (a gold
   line shows where it will go). Hover it for ↑ ↓ ✕.
 * **+ Add** puts something new after the selected item: an item from the
-  **Library**, the **Propers**, a **Blank (sanctuary only)**, made slides,
-  a presentation, a web video, or a new empty item of any kind.
+  **Library**, the **Propers**, a **Choir anthem**, a **Blank (sanctuary
+  only)** or made slides. **More… ▸** at the bottom of the menu has the
+  rest: a presentation, a web video, `.ewm` files, or a new empty item of
+  any kind.
+* **≡** beside **+ Add** makes the list compact, one short line for each
+  item (no pictures), so a long service fits without scrolling. Click it
+  again to go back.
 * **●** marks an item with changes not yet saved.
 
 ## The Editor

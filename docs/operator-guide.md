@@ -62,10 +62,15 @@ technical detail at the end for whoever helps.
   its caption, and its backgrounds on both screens.
 * **Click** selects a cue (for the editor and slide grid), **double-click** puts
   it on air, **drag** a row up or down to reorder (a gold line shows where it will go). Hover a row for ↑ ↓ ✕.
-* **+ Add** inserts after the selected cue: an item from the **Library**,
-  **Import propers** (readings and collect pasted from the lectionary page),
-  existing `.ewm` files (several at once), or a new item from a template.
-  See [library.md](library.md).
+* **+ Add** inserts after the selected cue. It opens on what most weeks
+  need: **From library…**, **Propers…**, **Choir anthem…**, **Blank
+  (sanctuary only)** and **New slides (slide maker)**. **More… ▸** shows the
+  rest: slides from a PDF, a Google Slides presentation, a web video,
+  existing `.ewm` files (several at once), and a new empty item of each
+  kind. See [library.md](library.md).
+* **≡** beside **+ Add** makes the list **compact**: one short line for each
+  item, without the pictures, so a whole service fits. Click it again for
+  the full rows. Each computer remembers which.
 
 ## Slides tab
 
@@ -206,9 +211,9 @@ as pictures:
 
 ## Slides, presentations and web video
 
-**+ Add** also offers **New slides (slide maker)**, **Slides from a PDF**
-(PowerPoint, Keynote), **Google Slides presentation…** and **Web video**
-(YouTube, Facebook, Instagram). See [slides-and-video.md](slides-and-video.md).
+**+ Add** also offers **New slides (slide maker)**, and under **More… ▸**
+**Slides from a PDF** (PowerPoint, Keynote), **Google Slides
+presentation…** and **Web video** (YouTube, Facebook, Instagram). See [slides-and-video.md](slides-and-video.md).
 
 ## Sanctuary-only blanks, pictures and video
 
