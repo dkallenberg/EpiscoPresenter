@@ -113,6 +113,45 @@ not replayed later, so a stale "next" can never fire after reconnecting.
 
 `GET /health` returns `{server_name, protocol_version, revision, subscribers}`.
 
+## Tablet remote
+
+The same server answers `GET /` with the tablet remote: plain HTML, CSS and
+JavaScript in `crates/episco-sync/remote/`, compiled into the app with
+`include_str!` (`crates/episco-sync/src/remote.rs`) and sent with
+`Cache-Control: no-cache`. The page opens `ws://<its own host>/ws` and says
+`hello` with role `remote` (or `monitor` in view-only mode), the name the
+tablet was given, and the access token. A `?token=` in the page's address is
+kept in the browser and removed from the address bar; ⚙ Settings → Tablet
+remote… puts it in the address and QR code (`episco_sync::remote_url`).
+
+It draws each slide as text from the `Service` it is sent (the slides'
+blocks; no backgrounds or pictures, so it needs nothing from the library
+folder). The announcements deck is the exception: `GET /deck.pdf` (with
+`?token=` when there is an access token) sends the loaded service's deck as
+this computer's downloaded PDF, found by the hub's `DeckSource`
+(`SyncHub::set_deck_source`; the desktop app looks in
+`<app data>/decks/<deck id>.pdf`, see `deck.rs`), and the page draws its
+pages with pdf.js, served beside it from `ui/vendor/pdfjs/`. Static files
+carry an `ETag` (a hash of the file), so a tablet downloads pdf.js once per
+version. A looping deck follows the clock as the screens do
+(`floor(now / 9 s) mod pages`). The page works out Next and Back from the outline as
+`PresentationState::apply` does, pings every 2 s and reconnects as the
+desktop client does. A command pressed while disconnected is dropped.
+
+The master's `LinkStatus.remotes` lists the connected `remote` and `monitor`
+clients by name, for the top bar and the Tablet remote window.
+
+To work on the page without the desktop app:
+
+```bash
+cargo run -p episco-sync --example remote
+```
+
+serves the example service at <http://127.0.0.1:7878/> (`EPISCO_TOKEN=…`
+asks for an access code, `EPISCO_PORT=…` picks another port,
+`EPISCO_DECK=slides.pdf` shows a PDF as the announcements deck). The page is
+compiled in: restart it after changing a file.
+
 ## Tauri surface
 
 Events (emitted to every window): `episco://state`, `episco://service`,

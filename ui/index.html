@@ -31,6 +31,11 @@
       <span id="service-title" class="service-title"></span>
       <span id="service-when" class="service-when"></span>
       <button id="save-status" class="save-status" hidden></button>
+      <button id="drive-status" class="save-status" hidden></button>
+      <span id="lib-edit-bar" class="lib-edit-bar" hidden>
+        <button id="lib-edit-save" class="primary small" title="Save the item in the Library">Save to Library</button>
+        <button id="lib-edit-done" class="small" title="Back to the Library">Done</button>
+      </span>
       <button id="inuse-note" class="small warn-btn" hidden></button>
       <button id="handoff-note" class="small warn-btn" hidden title="This service was changed in EpiscoPlanner after it was copied here. Click to refresh it.">⟳ Updated in the planner</button>
       <span class="spacer"></span>
@@ -54,15 +59,17 @@
             <button id="btn-outputs" title="Open the sanctuary and stream screens">Output screens…</button>
             <button id="btn-layouts" title="Where text, titles and music go on each kind of slide, their fonts, and how much text a slide holds">Slide layouts…</button>
             <button id="btn-connection" title="Connect the sanctuary and live-stream computers">Connection to the other computer…</button>
+            <button id="btn-remote" title="Step through the service from a tablet or phone: its address and QR code">Tablet remote…</button>
           </div>
           <div class="menu-group">
             <div class="menu-head">Parish</div>
             <button id="btn-library-folder" title="The shared parish library folder">Parish library folder…</button>
             <button id="btn-parish" class="planner-only" title="Name, logo, clergy, service times and bulletin options">Parish details…</button>
           </div>
-          <div class="menu-group planner-only">
+          <div class="menu-group">
             <div class="menu-head">This computer</div>
-            <button id="btn-theme" title="Day or night colours">Day colours</button>
+            <button id="btn-updates" title="The version installed, and whether this computer takes betas">Updates…</button>
+            <button id="btn-theme" class="planner-only" title="Day or night colours">Day colours</button>
           </div>
         </div>
       </div>
@@ -93,6 +100,7 @@
         <nav class="tabs">
           <button data-tab="bulletin" class="planner-only">Bulletin</button>
           <button data-tab="script" class="planner-only">Script</button>
+          <button data-tab="web" class="planner-only" title="The bulletin for the parish website (Squarespace)">Website</button>
           <button data-tab="slides" class="active">Slides</button>
           <button data-tab="editor">Editor</button>
           <button data-tab="source" class="advanced-tab">Source</button>
@@ -104,6 +112,7 @@
         </nav>
         <div id="tab-bulletin" class="tab"><div id="bulletin-view" class="doc-view"></div></div>
         <div id="tab-script" class="tab"><div id="script-view" class="doc-view"></div></div>
+        <div id="tab-web" class="tab"><div id="web-view" class="doc-view"></div></div>
         <div id="tab-slides" class="tab active">
           <div id="slide-grid" class="slide-grid"></div>
           <div class="slide-size" title="How many slides fit across">

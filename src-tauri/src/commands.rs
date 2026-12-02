@@ -37,11 +37,41 @@ pub struct NodeInfo {
     addresses: Vec<String>,
     /// Its Bonjour name (`Sanctuary-Mac-mini.local`), on a Mac.
     host: Option<String>,
+    /// The tablet remote's address, on a computer that serves it.
+    remote: Option<RemoteInfo>,
+}
+
+/// Where a tablet finds the remote (see `episco_sync::remote`).
+#[derive(Serialize)]
+pub struct RemoteInfo {
+    /// `http://192.168.1.20:7878/` (with the access code, if there is one).
+    url: String,
+    /// The same as a QR code (SVG), for a tablet's camera.
+    qr_svg: Option<String>,
 }
 
 #[tauri::command]
-pub fn node_info(config: State<'_, NodeConfig>) -> NodeInfo {
-    NodeInfo { config: config.inner().clone(), addresses: local_addresses(), host: local_host() }
+pub fn node_info(config: State<'_, NodeConfig>, engine: State<'_, Engine>) -> NodeInfo {
+    let config = config.inner().clone();
+    let (addresses, host) = (local_addresses(), local_host());
+    let serving = config.role.hosts_sync() && engine.snapshot().link.online;
+    let remote = serving.then(|| addresses.first().or(host.as_ref()).cloned()).flatten().map(|at| {
+        let url = episco_sync::remote_url(&at, config.sync_listen.port(), config.access_token.as_deref());
+        RemoteInfo { qr_svg: qr_svg(&url), url }
+    });
+    NodeInfo { config, addresses, host, remote }
+}
+
+/// `text` as a QR code, drawn as SVG.
+fn qr_svg(text: &str) -> Option<String> {
+    let code = qrcode::QrCode::new(text.as_bytes()).ok()?;
+    Some(
+        code.render::<qrcode::render::svg::Color>()
+            .min_dimensions(180, 180)
+            .dark_color(qrcode::render::svg::Color("#000000"))
+            .light_color(qrcode::render::svg::Color("#ffffff"))
+            .build(),
+    )
 }
 
 /// The local network address this computer would use (no packet is sent).
@@ -739,6 +769,7 @@ pub async fn save_service(app: AppHandle, engine: State<'_, Engine>, save_as: bo
     };
     let saved = path.clone();
     engine.edit_service(|s| s.save_to(&saved).map_err(|e| e.to_string()))?;
+    crate::drive::changed(&app);
     Ok(Some(path))
 }
 
@@ -755,5 +786,12 @@ mod tests {
         assert_eq!(master_url("ws://10.0.0.5:7878/ws").unwrap(), "ws://10.0.0.5:7878/ws");
         assert!(master_url("").is_err() && master_url("two words").is_err());
         assert!(!local_addresses().iter().any(|a| a == "127.0.0.1"));
+    }
+
+    #[test]
+    fn the_remote_address_as_a_qr_code() {
+        let svg = qr_svg("http://192.168.1.20:7878/").unwrap();
+        assert!(svg.starts_with("<?xml") || svg.starts_with("<svg"), "{}", &svg[..40]);
+        assert!(svg.contains("<path") || svg.contains("<rect"));
     }
 }

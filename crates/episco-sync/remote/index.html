@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Presenter">
+  <meta name="theme-color" content="#16181d">
+  <title>EpiscoPresenter Remote</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="remote.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="status" class="status" type="button" title="Connection and settings">Connecting…</button>
+    <nav class="views" aria-label="View">
+      <button type="button" data-view="now" class="active">Now</button>
+      <button type="button" data-view="list">Service</button>
+    </nav>
+    <span class="spacer"></span>
+    <button id="btn-blackout" class="tool" type="button" title="Black out the sanctuary screen (the live stream carries on)">Blackout</button>
+  </header>
+
+  <main id="main" data-view="now">
+    <section class="pane now-pane" aria-label="On screen now">
+      <div id="flags" class="flags"></div>
+      <article class="card live">
+        <div class="card-head">
+          <span class="tag live-tag">On screen</span>
+          <span id="now-title" class="card-title"></span>
+          <span id="now-count" class="count"></span>
+        </div>
+        <div id="now-body" class="slide-text"></div>
+      </article>
+      <article class="card upcoming">
+        <div class="card-head">
+          <span class="tag">Next</span>
+          <span id="next-title" class="card-title"></span>
+          <span id="next-count" class="count"></span>
+        </div>
+        <div id="next-body" class="slide-text"></div>
+      </article>
+    </section>
+    <section class="pane list-pane" aria-label="The service">
+      <div id="list" class="list"></div>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <button id="btn-prev" class="nav prev" type="button" aria-label="Back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Back</span>
+    </button>
+    <div class="tools">
+      <button id="btn-clear-text" class="tool" type="button" title="Hide the words; the background stays (the next slide brings them back)">Hide words</button>
+      <button id="btn-clear-all" class="tool" type="button" title="Hide the words and pictures and lift Blackout: only the background">Clear all</button>
+      <button id="btn-message" class="tool" type="button" title="A message to the people on stage">Message</button>
+    </div>
+    <button id="btn-next" class="nav next" type="button" aria-label="Next">
+      <span>Next</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </footer>
+
+  <div id="offline" class="offline" hidden>
+    <div class="offline-box">
+      <p id="offline-text">Connecting to the sanctuary computer…</p>
+      <button id="offline-settings" class="tool" type="button" hidden>Settings</button>
+    </div>
+  </div>
+
+  <dialog id="dlg-settings">
+    <form method="dialog">
+      <h2>Remote</h2>
+      <p id="settings-status" class="muted"></p>
+      <label class="field"><span>This tablet's name (shown on the sanctuary computer)</span><input id="set-name" autocomplete="off" placeholder="Tablet"></label>
+      <label class="field"><span>Access code (only if the sanctuary computer has one)</span><input id="set-token" type="password" autocomplete="off"></label>
+      <label class="check"><input id="set-view-only" type="checkbox"><span><strong>View only.</strong> Follow the service without the buttons (for the clergy or a reader).</span></label>
+      <div class="actions">
+        <button value="cancel" class="tool" type="submit">Cancel</button>
+        <button value="save" class="tool primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-message">
+    <form method="dialog">
+      <h2>Message to the people on stage</h2>
+      <p class="muted">Shown on the stage screen until it is cleared.</p>
+      <textarea id="msg-text" rows="3" maxlength="200" placeholder="e.g. Slow down · One more verse · Microphone"></textarea>
+      <div class="quick" id="msg-quick"></div>
+      <div class="actions">
+        <button value="clear" class="tool" type="submit" id="msg-clear">Clear message</button>
+        <span class="spacer"></span>
+        <button value="cancel" class="tool" type="submit">Cancel</button>
+        <button value="send" class="tool primary" type="submit">Show</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="remote.js" type="module"></script>
+</body>
+</html>

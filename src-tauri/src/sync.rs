@@ -489,9 +489,7 @@ pub fn soon() {
 /// After this computer's changes reached the shared folder: with a Google
 /// Drive folder, send them on to Drive soon too.
 fn sent_on() {
-    if crate::storage::settings().drive.is_some() {
-        crate::drive::soon();
-    }
+    crate::drive::mark_changed();
 }
 
 /// How often the library is synced when nothing was saved here.

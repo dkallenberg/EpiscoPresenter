@@ -73,6 +73,9 @@ choose the hymns.
   Saturday** and **the Great Vigil of Easter**, suggested from the date,
   each in the Prayer Book's own order.
 * **Ordination** of a deacon, priest or bishop.
+* **The Celebration and Blessing of a Marriage** and **the Burial of the
+  Dead** (in Rite I or Rite II), each with or without Holy Communion (tick
+  **With Holy Communion**).
 * **Event (not a service)** for a meeting, concert or dinner: it starts
   with one blank item of slides. See
   [Slides, events and video](Slides-Events-and-Video).
@@ -161,6 +164,13 @@ Services save themselves about a second and a half after each change. The
 top bar shows **Saved ✓** or **Saving…**. The example (or a copy) shows
 **Not saved yet · Keep this service**: click it to keep it with your
 services.
+
+**Saved ✓** means saved on this computer. With the parish library in Google
+Drive (signed in from the app), the note beside it says whether it has
+reached Drive: **Uploading to Drive…**, then **Uploaded to Drive ✓**. Wait for
+*Uploaded* before shutting the computer down; if you close the planner
+sooner, it asks whether to wait for the upload first. (With Google Drive for
+desktop, its own icon shows when the upload is done.)
 
 ## Sending a service to the presentation computer
 

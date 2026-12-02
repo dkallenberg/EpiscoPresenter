@@ -11,6 +11,7 @@
 mod autosave;
 mod bulletin;
 mod cache;
+mod closing;
 mod commands;
 mod deck;
 mod drive;
@@ -18,6 +19,7 @@ mod engine;
 mod handoff;
 mod inuse;
 mod library;
+mod library_edit;
 mod made;
 mod media;
 mod occasions;
@@ -28,6 +30,7 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
+mod webimage;
 mod windows;
 
 use std::path::{Path, PathBuf};
@@ -81,6 +84,13 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             // which may be the presenter's (see `start`).
             if let Some(w) = app.get_webview_window("control") {
                 let _ = w.set_title("EpiscoPlanner");
+                // Not while saves are still on their way to Google Drive.
+                let handle = app.handle().clone();
+                w.on_window_event(move |e| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                        closing::hold_close(&handle, api);
+                    }
+                });
             }
             let engine = tauri::async_runtime::block_on(Engine::start_local(app.handle().clone()));
             app.manage(engine);
@@ -96,11 +106,11 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         })
         .build(context)
         .expect("error while building EpiscoPlanner")
-        .run(|_, event| {
+        .run(|app, event| match event {
+            tauri::RunEvent::ExitRequested { api, code, .. } => closing::hold_exit(app, &api, code),
             // The open service is no longer open here.
-            if let tauri::RunEvent::Exit = event {
-                inuse::close();
-            }
+            tauri::RunEvent::Exit => inuse::close(),
+            _ => {}
         });
 }
 
@@ -144,10 +154,15 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
                 let _ = control.set_title(&format!("EpiscoPresenter — {}", role_title(config.role)));
                 // Closing the main window closes the outputs (and so the app).
                 let handle = app.handle().clone();
-                control.on_window_event(move |e| {
-                    if matches!(e, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) {
-                        windows::close_outputs(&handle);
+                // Not while library changes are still on their way to Google Drive.
+                control.on_window_event(move |e| match e {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        if !closing::hold_close(&handle, api) {
+                            windows::close_outputs(&handle);
+                        }
                     }
+                    tauri::WindowEvent::Destroyed => windows::close_outputs(&handle),
+                    _ => {}
                 });
             }
             windows::open_at_start(app.handle(), &config)?;
@@ -160,8 +175,13 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
             updater::spawn(app.handle().clone(), false);
             Ok(())
         })
-        .run(context)
-        .expect("error while running EpiscoPresenter");
+        .build(context)
+        .expect("error while building EpiscoPresenter")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                closing::hold_exit(app, &api, code);
+            }
+        });
 }
 
 /// What both programs share: plugins and commands.
@@ -170,8 +190,13 @@ fn builder() -> tauri::Builder<tauri::Wry> {
         tauri::generate_handler![
             updater::update_ready,
             updater::update_install,
+            updater::update_status,
+            updater::update_set_betas,
+            updater::update_check_now,
             app_mode,
             bulletin::parish_get,
+            bulletin::bulletin_web,
+            bulletin::set_cue_web,
             bulletin::parish_set,
             bulletin::parish_pick_logo,
             bulletin::bulletin_html,
@@ -248,12 +273,19 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             library::anthem_set,
             library::hymn_to_anthem,
             library::sermon_set_preacher,
+            library_edit::library_edit_open,
+            library_edit::library_edit_save,
+            library_edit::library_edit_done,
+            library_edit::library_item_uses,
+            library_edit::library_update_services,
             library::psalm_set_music,
             services::music_suggestions,
             commands::set_announcements_deck,
             sync::library_sync,
             sync::library_sync_status,
             drive::drive_status,
+            drive::drive_pending,
+            closing::app_close,
             drive::drive_import_client,
             drive::drive_sign_in,
             drive::drive_sign_out,

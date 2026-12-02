@@ -54,7 +54,7 @@ body.planner.day .modal-overlay { background: rgba(40, 36, 28, 0.35); }
 
 body.planner.day .ready-toggle.on { border-color: #9fd3a5; color: #2e7d32; }
 body.planner.day .badge.ready-copied { background: #e2f3e4; color: #2e7d32; }
-body.planner.day .badge.ready-updated, body.planner.day .badge.ready-new { background: #fff4d6; color: #7a5300; }
+body.planner.day .badge.ready-updated, body.planner.day .badge.ready-new, body.planner.day .badge.ready-arriving { background: #fff4d6; color: #7a5300; }
 
 /* The bulletin and script previews sit on a light desk. */
 body.planner.day .doc-scroll { background: #dcd8ce; }

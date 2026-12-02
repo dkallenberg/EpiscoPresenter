@@ -223,3 +223,81 @@ fn another_computers_change_waits_a_second() {
     assert!(hub.apply(&Command::Prev).is_none(), "now this computer waits for the click");
     assert_eq!(hub.state().active, Some(CuePosition { cue: 0, slide: 0 }));
 }
+
+/// A plain HTTP GET over a socket: (status line, headers and body).
+async fn http_get(addr: SocketAddr, path: &str) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+    tcp.write_all(format!("GET {path} HTTP/1.1\r\nHost: tablet\r\nConnection: close\r\n\r\n").as_bytes())
+        .await
+        .unwrap();
+    let mut out = String::new();
+    tcp.read_to_string(&mut out).await.unwrap();
+    out
+}
+
+#[tokio::test]
+async fn the_server_hands_tablets_the_remote() {
+    let (_hub, server, _url) = start(None).await;
+    let page = http_get(server.local_addr(), "/").await;
+    assert!(page.starts_with("HTTP/1.1 200"), "{page}");
+    assert!(page.to_ascii_lowercase().contains("content-type: text/html"));
+    assert!(page.contains("remote.js"));
+    let script = http_get(server.local_addr(), "/remote.js").await;
+    assert!(script.starts_with("HTTP/1.1 200") && script.contains("\"remote\""));
+    assert!(http_get(server.local_addr(), "/nothing-here").await.starts_with("HTTP/1.1 404"));
+    server.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_tablet_steps_through_the_service() {
+    let (hub, server, url) = start(Some("pew")).await;
+    let (mut ws, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    let send = |v: serde_json::Value| Message::Text(v.to_string().into());
+    ws.send(send(
+        serde_json::json!({"type":"hello","protocol_version":1,"client_name":"Tablet","role":"remote","token":"pew"}),
+    ))
+    .await
+    .unwrap();
+    let welcome = ws.next().await.unwrap().unwrap();
+    assert!(welcome.to_text().unwrap().contains("\"welcome\""));
+    assert_eq!(hub.clients(), vec![("Tablet".to_string(), ClientRole::Remote)]);
+    ws.send(send(serde_json::json!({"type":"command","command":{"type":"next"}}))).await.unwrap();
+    let state = ws.next().await.unwrap().unwrap();
+    assert!(state.to_text().unwrap().contains("\"state\""));
+    assert_eq!(hub.state().active, Some(CuePosition { cue: 0, slide: 0 }));
+    server.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_remote_gets_the_announcements_deck() {
+    let (hub, server, _url) = start(Some("pew")).await;
+    // No deck in the service, or no copy on this computer: nothing.
+    assert!(http_get(server.local_addr(), "/deck.pdf?token=pew").await.starts_with("HTTP/1.1 404"));
+    hub.edit_service(|s| {
+        s.announcements_deck = Some("https://docs.google.com/presentation/d/abc/edit".into());
+        Ok::<_, ()>(())
+    })
+    .unwrap();
+    hub.set_deck_source(Arc::new(|url: &str| url.contains("/d/abc/").then(|| b"%PDF-1.7 slides".to_vec())));
+    let deck = http_get(server.local_addr(), "/deck.pdf?token=pew").await;
+    assert!(deck.starts_with("HTTP/1.1 200"), "{deck}");
+    assert!(deck.to_ascii_lowercase().contains("content-type: application/pdf"));
+    assert!(deck.ends_with("%PDF-1.7 slides"));
+    // Not without the access code.
+    assert!(http_get(server.local_addr(), "/deck.pdf").await.starts_with("HTTP/1.1 403"));
+    // pdf.js comes from the same server, and is not sent again unchanged.
+    let lib = http_get(server.local_addr(), "/pdf.min.mjs").await;
+    let tag = lib.lines().find_map(|l| l.strip_prefix("etag: ")).expect("an etag").trim().to_string();
+    let again = {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut tcp = tokio::net::TcpStream::connect(server.local_addr()).await.unwrap();
+        let req = format!("GET /pdf.min.mjs HTTP/1.1\r\nHost: t\r\nIf-None-Match: {tag}\r\nConnection: close\r\n\r\n");
+        tcp.write_all(req.as_bytes()).await.unwrap();
+        let mut out = String::new();
+        tcp.read_to_string(&mut out).await.unwrap();
+        out
+    };
+    assert!(again.starts_with("HTTP/1.1 304"), "{again}");
+    server.shutdown().await;
+}

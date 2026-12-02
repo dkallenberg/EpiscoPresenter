@@ -16,6 +16,14 @@
 //!   (Refresh).
 //! * **changed_here**: edited on this computer since it was copied.
 //! * **copied**: the same in both.
+//!
+//! "Changed" means any file added, removed, or changed in size or date (a
+//! fingerprint of the folder's list), not just a newer date: a file that
+//! reaches the shared folder late keeps the date it was saved on the
+//! planner's computer, which can be older than files already copied.
+//! A service whose plan names texts not yet in the shared folder is
+//! reported with `missing` (still on its way), and copied again when they
+//! arrive.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -60,12 +68,14 @@ pub fn service_set_ready(path: PathBuf, ready: bool) -> CmdResult<Option<ReadyMa
     if !ready {
         if file.exists() {
             std::fs::remove_file(&file).map_err(|e| e.to_string())?;
+            crate::drive::mark_changed();
         }
         return Ok(None);
     }
     let mark = ReadyMark { by: crate::storage::settings().name, at: now() };
     std::fs::write(&file, serde_json::to_string_pretty(&mark).map_err(|e| e.to_string())?)
         .map_err(|e| format!("could not save {}: {e}", file.display()))?;
+    crate::drive::mark_changed();
     Ok(Some(mark))
 }
 
@@ -77,6 +87,71 @@ struct Source {
     /// Newest change in the local copy right after copying.
     local_modified: u64,
     copied_at: u64,
+    /// [`fingerprint`] of the shared folder when it was copied (empty in
+    /// copies made before it was kept: those compare dates).
+    #[serde(default)]
+    shared_print: String,
+    /// [`fingerprint`] of the local copy right after copying.
+    #[serde(default)]
+    local_print: String,
+}
+
+/// Files a service folder may hold that are not part of the service: the
+/// Ready and source records, and the files Finder, Explorer, Word and
+/// Google Drive leave about.
+fn incidental(name: &str) -> bool {
+    name == READY_FILE
+        || name == SOURCE_FILE
+        || name.starts_with('.')
+        || name.starts_with("~$")
+        || name.ends_with(".tmp")
+        || name == "desktop.ini"
+        || name == "Thumbs.db"
+}
+
+/// Every file in a service folder, with its size and date (seconds), as
+/// one string: any file added, removed or changed changes it.
+fn fingerprint(dir: &Path) -> String {
+    use sha2::Digest;
+    let mut lines = Vec::new();
+    let mut stack = vec![(dir.to_path_buf(), String::new())];
+    while let Some((d, rel)) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&d) else { continue };
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            if incidental(&name) {
+                continue;
+            }
+            let r = if rel.is_empty() { name } else { format!("{rel}/{name}") };
+            let Ok(m) = e.metadata() else { continue };
+            if m.is_dir() {
+                stack.push((e.path(), r));
+            } else {
+                let t = m.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+                lines.push(format!("{r}\t{}\t{t}\n", m.len()));
+            }
+        }
+    }
+    lines.sort();
+    let digest = sha2::Sha256::digest(lines.concat().as_bytes());
+    digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
+}
+
+/// The texts a plan names (`file = "liturgies/…"`) that are not in its
+/// folder yet: still on their way from the planner's computer.
+pub fn missing_files(plan: &Path) -> Vec<String> {
+    let Some(dir) = plan.parent() else { return Vec::new() };
+    let Ok(v) = std::fs::read_to_string(plan).map(|t| toml::from_str::<toml::Value>(&t)) else { return Vec::new() };
+    let Ok(v) = v else { return Vec::new() };
+    v.get("cue")
+        .and_then(toml::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c.get("file").and_then(toml::Value::as_str))
+        .filter(|f| !f.starts_with(episco_core::portable::PREFIX) && !Path::new(f).is_absolute() && !f.contains(".."))
+        .filter(|f| !dir.join(f).is_file())
+        .map(String::from)
+        .collect()
 }
 
 /// The newest modification time (seconds) of the files in a service folder,
@@ -125,6 +200,9 @@ pub struct ReadyService {
     /// The local plan, once copied.
     #[serde(skip_serializing_if = "Option::is_none")]
     local: Option<PathBuf>,
+    /// Texts the plan names that have not reached the shared folder yet.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    missing: Vec<String>,
 }
 
 fn local_services(app: &AppHandle) -> CmdResult<PathBuf> {
@@ -171,8 +249,11 @@ fn status_in(shared: &Path, local: &Path) -> Vec<ReadyService> {
         let state = match (&src, here.join(PLAN_FILE).is_file()) {
             (_, false) | (None, _) => HandoffState::New,
             (Some(src), true) => {
-                let theirs = newest(&dir) > src.shared_modified;
-                let ours = newest(&here) > src.local_modified;
+                let (theirs, ours) = if src.shared_print.is_empty() {
+                    (newest(&dir) > src.shared_modified, newest(&here) > src.local_modified)
+                } else {
+                    (fingerprint(&dir) != src.shared_print, fingerprint(&here) != src.local_print)
+                };
                 match (theirs, ours) {
                     (true, true) => HandoffState::Conflict,
                     (true, false) => HandoffState::Updated,
@@ -182,7 +263,16 @@ fn status_in(shared: &Path, local: &Path) -> Vec<ReadyService> {
             }
         };
         let local_plan = here.join(PLAN_FILE);
-        out.push(ReadyService { folder, title, date, ready, state, local: local_plan.is_file().then_some(local_plan) });
+        let missing = missing_files(&plan);
+        out.push(ReadyService {
+            folder,
+            title,
+            date,
+            ready,
+            state,
+            local: local_plan.is_file().then_some(local_plan),
+            missing,
+        });
     }
     out.sort_by(|a, b| a.date.cmp(&b.date).then(a.title.cmp(&b.title)));
     out
@@ -193,7 +283,7 @@ fn copy_dir(from: &Path, to: &Path) -> CmdResult<()> {
     for e in std::fs::read_dir(from).map_err(|e| e.to_string())?.flatten() {
         let p = e.path();
         let name = e.file_name();
-        if name == READY_FILE {
+        if incidental(&name.to_string_lossy()) {
             continue;
         }
         let dest = to.join(&name);
@@ -277,6 +367,17 @@ fn copy_between(shared: &Path, local_root: &Path, folder: &str, library: bool) -
     if !from.join(PLAN_FILE).is_file() {
         return Err(format!("{folder} is not in the parish library"));
     }
+    // A plan whose texts are still on their way would not open: keep the
+    // copy here (if any) until they arrive.
+    let missing = missing_files(&from.join(PLAN_FILE));
+    if !missing.is_empty() {
+        return Err(format!(
+            "Not all of this service has reached the shared folder yet ({} still on its way: {}). \
+             On the planner's computer, check that it is online and that Google Drive has finished.",
+            missing.len(),
+            missing.join(", ")
+        ));
+    }
     let to = local_root.join("services").join(folder);
     // Copy beside, then swap, so a failed copy leaves the old one intact.
     let tmp = to.with_extension("incoming");
@@ -297,7 +398,13 @@ fn copy_between(shared: &Path, local_root: &Path, folder: &str, library: bool) -
     }
     let _ = std::fs::remove_dir_all(&to);
     std::fs::rename(&tmp, &to).map_err(|e| format!("could not replace {}: {e}", to.display()))?;
-    let src = Source { shared_modified: newest(&from), local_modified: newest(&to), copied_at: now() };
+    let src = Source {
+        shared_modified: newest(&from),
+        local_modified: newest(&to),
+        copied_at: now(),
+        shared_print: fingerprint(&from),
+        local_print: fingerprint(&to),
+    };
     std::fs::write(to.join(SOURCE_FILE), serde_json::to_string_pretty(&src).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
     Ok((to.join(PLAN_FILE), layouts))
@@ -315,11 +422,12 @@ pub fn check(app: &AppHandle) {
     let mut changed = false;
     for s in &list {
         let is_open = open.is_some() && open == s.local;
-        let copy_now = match s.state {
-            HandoffState::New => true,
-            HandoffState::Updated => !is_open,
-            _ => false,
-        };
+        let copy_now = s.missing.is_empty()
+            && match s.state {
+                HandoffState::New => true,
+                HandoffState::Updated => !is_open,
+                _ => false,
+            };
         if copy_now {
             match copy(app, &s.folder) {
                 Ok(_) => changed = true,
@@ -438,6 +546,44 @@ mod tests {
         assert_eq!(state(&local), Some(HandoffState::Copied));
         let text = std::fs::read_to_string(plan.parent().unwrap().join("liturgies/psalm.ewm")).unwrap();
         assert!(text.contains("(changed)"));
+
+        // A text that reaches the shared folder late, dated before what was
+        // copied (Google Drive keeps the date it was saved on the planner's
+        // computer), still counts as a change.
+        let late = svc.join("liturgies/collect.ewm");
+        std::fs::write(&late, "---\ntitle: Collect\n---\n").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&late)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(86_400))
+            .unwrap();
+        assert_eq!(state(&local), Some(HandoffState::Updated));
+        copy_between(&shared, &local, "2026-11-15-proper-28", true).unwrap();
+        assert_eq!(state(&local), Some(HandoffState::Copied));
+        assert!(plan.parent().unwrap().join("liturgies/collect.ewm").is_file());
+        // …and so does one removed, and Finder's files do not.
+        std::fs::remove_file(&late).unwrap();
+        assert_eq!(state(&local), Some(HandoffState::Updated));
+        copy_between(&shared, &local, "2026-11-15-proper-28", true).unwrap();
+        std::fs::write(svc.join(".DS_Store"), "x").unwrap();
+        std::fs::write(plan.parent().unwrap().join(".DS_Store"), "x").unwrap();
+        assert_eq!(state(&local), Some(HandoffState::Copied));
+
+        // A plan naming a text that has not arrived says so.
+        let first = |l: &Path| status_in(&shared, &l.join("services")).into_iter().next().unwrap();
+        assert!(first(&local).missing.is_empty());
+        std::fs::write(
+            svc.join(PLAN_FILE),
+            "title = \"Proper 28\"\ndate = \"2026-11-15\"\n\n[[cue]]\nfile = \"liturgies/psalm.ewm\"\n\n[[cue]]\nfile = \"liturgies/gospel.ewm\"\n",
+        )
+        .unwrap();
+        assert_eq!(first(&local).missing, ["liturgies/gospel.ewm"]);
+        let err = copy_between(&shared, &local, "2026-11-15-proper-28", true).unwrap_err();
+        assert!(err.contains("liturgies/gospel.ewm"), "{err}");
+        assert!(plan.is_file(), "the copy here is kept");
+        std::fs::write(svc.join("liturgies/gospel.ewm"), "---\ntitle: Gospel\n---\n").unwrap();
+        assert!(first(&local).missing.is_empty());
 
         // Unmarking stops it being offered (the copy here stays).
         service_set_ready(svc.join(PLAN_FILE), false).unwrap();

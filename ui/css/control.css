@@ -510,6 +510,7 @@ body.planner #btn-outputs,
 body.planner #btn-screens,
 body.planner .screen-icons,
 body.planner #btn-connection,
+body.planner #btn-remote,
 body.planner #link,
 body.planner #stage-banner,
 body.planner #thumb-toggle,
@@ -554,7 +555,7 @@ body.planner .hint.planner-hint { display: block; }
 .ready-row:hover { background: var(--panel-2); }
 .ready-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge.ready-copied { background: #1f3a28; color: #8fe0a8; }
-.badge.ready-updated, .badge.ready-new { background: #3d2f0c; color: #ffe39a; }
+.badge.ready-updated, .badge.ready-new, .badge.ready-arriving { background: #3d2f0c; color: #ffe39a; }
 .badge.ready-conflict { background: #5a2226; color: #fff; }
 .warn-btn { border-color: var(--accent); color: var(--accent); }
 .sermon-row { display: grid; grid-template-columns: 1.2fr 0.9fr 1.4fr 1fr; gap: 8px; }
@@ -587,6 +588,13 @@ body.planner .hint.planner-hint { display: block; }
 .conn-role:has(input:checked) { border-color: var(--accent, #d4a43a); }
 .conn-addresses { margin: 6px 0; padding-left: 20px; font-size: 16px; }
 .conn-detail { margin-bottom: 10px; }
+.remote-modal { max-width: 640px; }
+.remote-body { display: flex; gap: 18px; align-items: flex-start; }
+.remote-qr { flex: none; width: 180px; padding: 8px; background: #fff; border-radius: 8px; line-height: 0; }
+.remote-qr:empty { display: none; }
+.remote-qr svg { width: 100%; height: auto; }
+.remote-url { font-size: 16px; user-select: all; word-break: break-all; }
+.remote-connected { margin-top: 10px; }
 
 /* Top bar: the service, its save state, and one ⚙ Settings menu */
 .service-when { color: var(--muted); font-size: 13px; white-space: nowrap; }
@@ -763,5 +771,16 @@ body:not(.planner) .cue { grid-template-columns: 24px 48px minmax(0, 1fr) auto; 
 .todo-deck-thumb { width: 160px; max-width: 40%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
 .todo-sung { display: flex; flex-direction: column; gap: 10px; }
 .todo-open { display: flex; }
+.todo-pop .seg { align-self: flex-start; margin-left: 0; }
 .ok-text { color: #3d8a4a; }
 .warn-text { color: var(--warn, #b26a12); }
+
+/* A Library item edited on its own (libedit.js): its bar in the top bar. */
+.lib-edit-bar { display: inline-flex; gap: 6px; align-items: center; }
+/* What belongs to a service, not to the item itself. */
+body.library-edit #btn-add,
+body.library-edit .prelude-row,
+body.library-edit .postlude-row,
+body.library-edit .meta-form .verses-sung,
+body.library-edit .meta-form .plan-row,
+body.library-edit .hold-toggle { display: none !important; }

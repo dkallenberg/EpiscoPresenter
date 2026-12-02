@@ -13,6 +13,11 @@ Compared with a folder synced by Google Drive for desktop:
   internet during a service.
 * A file arrives whole (it is written under a temporary name and then put
   in place), so nothing reads a half-downloaded file.
+* Small files go first (service plans and texts, then pictures, then
+  videos), and a file that can't be sent or fetched (a large video on a
+  slow connection, say) doesn't hold up the rest: it is tried again every
+  couple of minutes, and the Parish library dialog says which. Files over
+  5 MB are sent with Drive's resumable upload.
 * No "(1)" conflict copies: when the same file changed on two computers,
   the later change wins.
 
@@ -87,6 +92,14 @@ until it is done, then the Services screen and the Library fill in. From then on
 * the Parish library dialog shows **✓ In step with Google Drive** and when
   it last checked, or **⚠** and what went wrong (for example a sign-in that
   needs renewing: sign in again there).
+* in EpiscoPlanner the top bar shows, next to **Saved ✓**, whether the
+  open service has reached Drive: **Uploading to Drive…**, then
+  **Uploaded to Drive ✓**, or **⚠ Not uploaded to Drive** (hover for why;
+  click for the library settings). *Saved* alone means saved on this
+  computer;
+* closing the app (or quitting) while something saved here has not reached
+  Drive yet asks first: **Close when uploaded** (it closes by itself once
+  the upload is done), **Close anyway**, or **Keep open**.
 
 The copy is kept in the app's local data folder (on macOS
 `~/Library/Application Support/org.episcopresenter.planner/google-drive/`,
