@@ -926,7 +926,7 @@ dependencies = [
 
 [[package]]
 name = "episco-core"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "serde",
  "serde_json",
@@ -937,7 +937,7 @@ dependencies = [
 
 [[package]]
 name = "episco-presenter"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "base64 0.22.1",
  "episco-core",
@@ -962,7 +962,7 @@ dependencies = [
 
 [[package]]
 name = "episco-sync"
-version = "0.2.6"
+version = "0.2.7"
 dependencies = [
  "axum",
  "episco-core",
