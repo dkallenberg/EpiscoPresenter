@@ -26,12 +26,17 @@ The control window has three panes: the **service timeline** (left), the
 | | Parish details… | (EpiscoPlanner) Name, regular services, staff and preachers, and bulletin options. |
 | This computer | Day / Night colours | (EpiscoPlanner) Light or dark screens. |
 
-The right end shows the connection in plain words: **One computer**,
-**Live stream connected ✓** / **Waiting for the live-stream computer** (on
-the sanctuary computer), or **Following … ✓** / **Not connected to the
-sanctuary computer** (on the live-stream computer). Hover for the address
-and delay; click to set up the connection. A stage message, when one is
-active, is shown here on every computer.
+The **status pill** at the right end (EpiscoPresenter) shows the connection
+in plain words: **One computer**, **Live stream connected ✓** / **Waiting
+for the live-stream computer** (on the sanctuary computer), or **Following …
+✓** / **Not connected to the sanctuary computer** (on the live-stream
+computer), and the tablets connected (**· 1 tablet**). Its dot is green when
+all is well; the pill turns gold when the connection is lost or the parish
+library folder cannot be found (**· ⚠ Library folder**). Click it for the
+details (the address and delay, the tablets by name, the library folder)
+and a button to each setting: **Connection to the other computer…**,
+**Tablet remote…**, **Parish library folder…** and **Updates…**. A stage
+message, when one is active, is shown beside it on every computer.
 
 ## Getting started
 
@@ -57,10 +62,15 @@ technical detail at the end for whoever helps.
   its caption, and its backgrounds on both screens.
 * **Click** selects a cue (for the editor and slide grid), **double-click** puts
   it on air, **drag** a row up or down to reorder (a gold line shows where it will go). Hover a row for ↑ ↓ ✕.
-* **+ Add** inserts after the selected cue: an item from the **Library**,
-  **Import propers** (readings and collect pasted from the lectionary page),
-  existing `.ewm` files (several at once), or a new item from a template.
-  See [library.md](library.md).
+* **+ Add** inserts after the selected cue. It opens on what most weeks
+  need: **From library…**, **Propers…**, **Choir anthem…**, **Blank
+  (sanctuary only)** and **New slides (slide maker)**. **More… ▸** shows the
+  rest: slides from a PDF, a Google Slides presentation, a web video,
+  existing `.ewm` files (several at once), and a new empty item of each
+  kind. See [library.md](library.md).
+* **≡** beside **+ Add** makes the list **compact**: one short line for each
+  item, without the pictures, so a whole service fits. Click it again for
+  the full rows. Each computer remembers which.
 
 ## Slides tab
 
@@ -120,7 +130,8 @@ backgrounds) has a card for each screen, with a live preview and one
 
 See [backgrounds.md](backgrounds.md) for the layouts and their text areas.
 
-* **Rows** are blocks. The dropdown sets the speaker role, which sets the row's
+* **Rows** are blocks. The dropdown (shown as the role's name until you
+  point at the row or work in it) sets the speaker role, which sets the row's
   colour and the on-screen style (People is bold black; Rubric is red italic
   and never projected).
   In a hymn the dropdown has the song's parts instead: Verse 1, 2 … (one
@@ -133,6 +144,16 @@ See [backgrounds.md](backgrounds.md) for the layouts and their text areas.
   dialogue (after Priest comes People, after People the previous speaker). The
   small buttons beside it add a **§ Heading** (starts a new slide with a
   title), a **⎯ Slide break**, or a **♪ Music** snippet (an image).
+* The **Words** bar above the rows has the same four (**+ Block**,
+  **§ Heading**, **⎯ New slide**, **♪ Music**): each adds after the row you
+  were last in, or at the end. It stays in view while the words scroll.
+* **Sections:** a heading and the rows under it, up to the next heading.
+  **▾** beside a heading folds its section away (**▸** shows it again), with
+  how many blocks are folded; **▸ Fold all** / **▾ Show all** in the Words
+  bar do every section. Folding only changes the Editor: the slides, bulletin
+  and script are unchanged. Sections stay folded while the app is open, and
+  a section opens by itself when a new row is added in it. A Prayer Book
+  text (shown, not edited) can be folded too.
 * A slide break's menu makes it a break on **Both screens**, the
   **Sanctuary only** or the **Live stream only**.
 * Each line in a row is one line on screen. Press Enter for a new line,
@@ -190,9 +211,9 @@ as pictures:
 
 ## Slides, presentations and web video
 
-**+ Add** also offers **New slides (slide maker)**, **Slides from a PDF**
-(PowerPoint, Keynote), **Google Slides presentation…** and **Web video**
-(YouTube, Facebook, Instagram). See [slides-and-video.md](slides-and-video.md).
+**+ Add** also offers **New slides (slide maker)**, and under **More… ▸**
+**Slides from a PDF** (PowerPoint, Keynote), **Google Slides
+presentation…** and **Web video** (YouTube, Facebook, Instagram). See [slides-and-video.md](slides-and-video.md).
 
 ## Sanctuary-only blanks, pictures and video
 
@@ -225,23 +246,32 @@ the selected item; **← Editor** goes back. **Apply** parses it and applies it
 ## Right pane
 
 * **Sanctuary** and **Live Stream** previews show exactly what each
-  output shows (the stream preview's checkerboard is transparent).
+  output shows (the stream preview's checkerboard is transparent). One is
+  large and the other small beside its name: click the small one to show it
+  large, or choose **Sanctuary**, **Live Stream** or **Both** (both large)
+  above them. Each computer remembers its choice; until one is made, the
+  live-stream computer shows the live stream large and every other computer
+  the sanctuary.
 * **NOW / NEXT** name the current and following slide.
 * **Prev / Next** step both screens together. Where the live stream runs
   the sanctuary's slides together (or splits a long one), one screen holds
   its slide while the other moves on; see
   [layouts.md](layouts.md#how-much-text-a-slide-holds).
-* Then **Clear Text**, **Blackout**, **Clear Media** and
-  **Before the service**. A button stays red while its effect is active. Clear Text
-  and Clear Media reset when you move to another slide; Blackout stays on until
-  you press it again.
+* **Blackout** has its own row under Prev / Next. Under it, in a quieter
+  row: **Clear Text**, **Clear Media** and **Before the service**. A button
+  stays red while its effect is active. Clear Text and Clear Media reset when
+  you move to another slide; Blackout stays on until you press it again.
 * **Blackout** blacks out the **sanctuary screen only**; the live stream
   carries on. The **🔓** beside it locks Blackout as it is (on or off), on
   every computer: the button, **B** and Clear All cannot change it until you
   unlock it (**🔒**).
-* **Stage message**: type and press Enter, or use a preset. It appears on the
-  control screens and the [tablet remotes](#tablet-remote), never on the
-  audience outputs.
+* **Stage message**: click **Stage message** to open the box (it stays open
+  or closed as you leave it), then type and press Enter, or use a preset. It
+  appears on the control screens and the [tablet remotes](#tablet-remote),
+  never on the audience outputs. While a message is showing it is above the
+  box, with **Clear**, even when the box is closed.
+* On laptop screens (1440 pixels wide or less) the service list and the
+  right pane are narrower, so the slides keep their room.
 
 | Key (outside text fields) | Does |
 | --- | --- |
@@ -257,8 +287,9 @@ One computer runs the service and the sanctuary screen; the other shows the
 live-stream overlay and follows it, so every slide changes on both at once.
 
 1. Put both computers on the same network (wired is best).
-2. On the **sanctuary computer**, click the connection status at the right of
-   the top bar ("One computer"), or ⚙ Settings → Connection to the other computer. Choose
+2. On the **sanctuary computer**, click the status pill at the right of
+   the top bar ("One computer") → Connection to the other computer…, or
+   ⚙ Settings → Connection to the other computer. Choose
    **Sanctuary computer**, then **Save** (the app restarts). The window lists
    this computer's address, e.g. `Sanctuary-Mac-mini.local` or
    `192.168.1.20`.

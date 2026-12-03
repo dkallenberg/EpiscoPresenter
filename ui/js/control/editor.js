@@ -25,6 +25,8 @@ const ed = {
   dirty: false, // local changes not yet sent
   held: false, // changes withheld because the cue is on air
   hold: true, // operator preference
+  collapsed: new Map(), // cue id → the sections folded away (sectionKey)
+  at: null, // the block the operator was last in: the toolbar adds after it
 };
 
 let root, sourceArea, sourceStatus;
@@ -172,6 +174,7 @@ function load(c, force) {
   }
   // Switching away from a cue with unsent edits: send them first.
   if (force && ed.dirty && ed.id && ed.id !== c.id) flush(true);
+  if (ed.id !== c.id) ed.at = null;
   ed.id = c.id;
   ed.doc = incoming ? clone(incoming) : null;
   ed.shape = shapeOf(c);
@@ -246,7 +249,8 @@ function prayerBookNotice(c) {
 /** Makes the text and its details read-only (the Prayer Book's text). */
 function lockText() {
   for (const n of root.querySelectorAll("#blocks [contenteditable], .meta-form [contenteditable]")) n.contentEditable = "false";
-  for (const n of root.querySelectorAll("#blocks input, #blocks select, #blocks textarea, #blocks button, .meta-form input, .meta-form select")) n.disabled = true;
+  // (A section can still be folded away.)
+  for (const n of root.querySelectorAll("#blocks input, #blocks select, #blocks textarea, #blocks button:not(.sec-toggle), .meta-form input, .meta-form select")) n.disabled = true;
 }
 
 /** Made slides get the slide maker, a web video its link; everything else
@@ -256,7 +260,7 @@ function madePanels(c) {
   if (extraOf(ed.doc, "web_video") != null) {
     return [webVideoPanel(extraOf(ed.doc, "web_video"), (url) => { setExtra("web_video", url); changed(); })];
   }
-  if (extraOf(ed.doc, "slide_maker") !== "true") return [blockList()];
+  if (extraOf(ed.doc, "slide_maker") !== "true") return [wordsBar(), blockList()];
   return [
     deck
       ? el(
@@ -1206,20 +1210,115 @@ function insertAntiphon(index) {
 
 function blockList() {
   const list = el("div#blocks.blocks");
+  list.addEventListener("focusin", (e) => {
+    const row = e.target.closest(".brow");
+    if (row) ed.at = Number(row.dataset.index);
+  });
   renderBlocks(list);
   return list;
 }
 
 function renderBlocks(list = document.getElementById("blocks"), focusIndex = null) {
   const blocks = ed.doc.blocks;
+  // A block about to be focused is never folded away.
+  if (focusIndex != null) {
+    const h = headingBefore(focusIndex);
+    if (h != null && h < focusIndex) folded().delete(sectionKey(h));
+  }
   const children = [divider(0)];
   let paraCount = 0;
+  let hiding = false;
   blocks.forEach((b, i) => {
-    children.push(blockRow(b, i, b.kind === "paragraph" ? paraCount++ : 0), divider(i + 1));
+    if (b.kind === "heading") hiding = isFolded(i);
+    const row = blockRow(b, i, b.kind === "paragraph" ? paraCount++ : 0);
+    const after = divider(i + 1);
+    // A folded section shows its heading only; the gap before the next
+    // section stays, to add something there.
+    if (hiding && b.kind !== "heading") row.hidden = true;
+    if (hiding && blocks[i + 1] && blocks[i + 1].kind !== "heading") after.hidden = true;
+    children.push(row, after);
   });
   if (!blocks.length) children.push(el("p.placeholder", {}, "No blocks yet. Use ( + ADD BLOCK ) to start."));
   list.replaceChildren(...children);
+  // Folding redraws the rows: a Prayer Book text stays shown, not edited.
+  if (root?.classList.contains("ed-locked")) lockText();
+  refreshWordsBar();
   if (focusIndex != null) focusBlock(focusIndex);
+}
+
+// ----- sections: a heading and the blocks under it, folded away or shown -----
+
+const folded = () => {
+  if (!ed.collapsed.has(ed.id)) ed.collapsed.set(ed.id, new Set());
+  return ed.collapsed.get(ed.id);
+};
+/** A heading, by its words and which of the headings with those words it is,
+ *  so a section stays folded when the item is reloaded. */
+function sectionKey(i) {
+  const text = ed.doc.blocks[i].text ?? "";
+  const nth = ed.doc.blocks.slice(0, i).filter((b) => b.kind === "heading" && (b.text ?? "") === text).length;
+  return `${nth}|${text}`;
+}
+const isFolded = (i) => folded().has(sectionKey(i));
+function headingBefore(i) {
+  for (let j = Math.min(i, ed.doc.blocks.length - 1); j >= 0; j--) if (ed.doc.blocks[j].kind === "heading") return j;
+  return null;
+}
+/** How many blocks a heading's section holds (up to the next heading). */
+function sectionSize(i) {
+  let n = 0;
+  for (let j = i + 1; j < ed.doc.blocks.length && ed.doc.blocks[j].kind !== "heading"; j++) n++;
+  return n;
+}
+function foldSection(i, fold) {
+  const key = sectionKey(i);
+  if (fold) folded().add(key);
+  else folded().delete(key);
+  renderBlocks();
+}
+function foldAll(fold) {
+  const set = folded();
+  set.clear();
+  if (fold) ed.doc.blocks.forEach((b, i) => b.kind === "heading" && sectionSize(i) && set.add(sectionKey(i)));
+  renderBlocks();
+}
+
+// ----- the words' toolbar: add at the block last worked in, fold sections -----
+
+/** Where the toolbar adds: after the block last worked in, else at the end. */
+const addAt = () => (ed.at != null && ed.at < ed.doc.blocks.length ? ed.at + 1 : ed.doc.blocks.length);
+
+function wordsBar() {
+  if (app.readonly) return el("div#words-bar.words-bar", {}, el("strong", {}, "Words"), el("span.spacer"), el("span#fold-all.fold-all"));
+  return el(
+    "div#words-bar.words-bar",
+    {},
+    el("strong", {}, "Words"),
+    el(
+      "span.words-add",
+      {},
+      el("button.small", { title: "A new block after the one you were in (⌘↵ in a block)", onclick: () => insertBlock(addAt(), { kind: "paragraph", role: suggestRole(addAt()), lines: [] }) }, "+ Block"),
+      el("button.small", { title: "A section heading (starts a slide) after the block you were in", onclick: () => insertBlock(addAt(), { kind: "heading", level: 2, text: "" }) }, "§ Heading"),
+      el("button.small", { title: "Start a new slide after the block you were in", onclick: () => insertBlock(addAt(), { kind: "slide_break" }) }, "⎯ New slide"),
+      el("button.small", { title: "A sheet-music snippet after the block you were in", onclick: () => insertBlock(addAt(), { kind: "image", alt: "", src: "" }) }, "♪ Music"),
+    ),
+    el("span.spacer"),
+    el("span#fold-all.fold-all"),
+  );
+}
+
+/** Fold all / Show all, when there are sections to fold. */
+function refreshWordsBar() {
+  const host = document.getElementById("fold-all");
+  if (!host || !ed.doc) return;
+  const heads = ed.doc.blocks.map((b, i) => (b.kind === "heading" && sectionSize(i) ? i : -1)).filter((i) => i >= 0);
+  if (heads.length < 2) return host.replaceChildren();
+  const anyOpen = heads.some((i) => !isFolded(i));
+  host.replaceChildren(
+    anyOpen
+      ? el("button.small", { title: "Fold every section to its heading", onclick: () => foldAll(true) }, "▸ Fold all")
+      : el("button.small", { title: "Show every section", onclick: () => foldAll(false) }, "▾ Show all"),
+  );
 }
 
 function focusBlock(i, atEnd = false) {
@@ -1449,8 +1548,19 @@ function blockRow(b, i, paraIndex) {
     row.append(el("div.brow-side", {}, roleSel, who, b.role === "Rubric" ? rubricPlaces(b) : null), text, rowTools(i));
   } else if (b.kind === "heading") {
     row.classList.toggle("antiphon-head", isAntiphonHeading(b));
+    const size = sectionSize(i);
+    const isShut = size > 0 && isFolded(i);
+    row.classList.toggle("folded", isShut);
     row.append(
-      el("div.brow-side", {}, el("span.kind-label", {}, isAntiphonHeading(b) ? "♫ Antiphon" : "Section")),
+      el(
+        "div.brow-side",
+        {},
+        size
+          ? el("button.sec-toggle", { title: isShut ? "Show this section" : "Fold this section to its heading", "aria-expanded": String(!isShut), onclick: () => foldSection(i, !isShut) }, isShut ? "▸" : "▾")
+          : null,
+        el("span.kind-label", {}, isAntiphonHeading(b) ? "♫ Antiphon" : "Section"),
+        isShut ? el("div.sec-sum", {}, size === 1 ? "1 block folded" : `${size} blocks folded`) : null,
+      ),
       el("input.heading-input", {
         value: b.text,
         placeholder: "Heading (starts a new slide)",

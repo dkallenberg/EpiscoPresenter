@@ -59,8 +59,9 @@ The name at the top left shows the connection: green when connected. If
 Wi-Fi drops, a red note says so, the buttons are greyed out and the remote
 reconnects by itself. Nothing pressed while it was away is sent later.
 
-The computer's top bar counts the tablets connected (**· 1 tablet**), and
-**⚙ Settings → Tablet remote…** names them.
+The status pill in the computer's top bar counts the tablets connected
+(**· 1 tablet**); click it to see them by name, or use **⚙ Settings →
+Tablet remote…**.
 
 ### Two people pressing at once
 

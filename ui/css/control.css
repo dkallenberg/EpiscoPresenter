@@ -64,14 +64,30 @@ select:disabled { opacity: 0.6; }
 .file-actions button { padding: 5px 10px; font-size: 13px; }
 #btn-save.unsaved::after { content: " ●"; color: var(--accent); }
 .service-title { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-span.link { font-size: 12px; color: var(--muted); white-space: nowrap; }
-span.link::before { content: "●"; color: var(--live); margin-right: 6px; }
-span.link.ok::before { color: var(--ok); }
+/* The status pill: the connection and tablets; click for the details. */
+.status-pill { display: inline-flex; align-items: center; gap: 7px; max-width: 420px; padding: 4px 11px; border-radius: 14px; font-size: 12px; color: var(--muted); background: transparent; white-space: nowrap; }
+.status-pill .status-text { overflow: hidden; text-overflow: ellipsis; }
+.status-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--live); }
+.status-pill.ok .status-dot { background: var(--ok); }
+.status-pill.warn { color: var(--warn, #d9a43a); border-color: var(--warn, #d9a43a); }
+.status-pill.warn .status-dot { background: var(--warn, #d9a43a); }
+.status-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; width: 320px; padding: 4px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+.status-pop[hidden] { display: none; }
+.status-sec { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 0; }
+.status-sec + .status-sec { border-top: 1px solid var(--line); }
+.status-sec .menu-head { padding: 0 0 2px; }
+.status-line { font-size: 13px; }
+.status-detail { font-size: 12px; color: var(--muted); white-space: pre-line; word-break: break-word; }
+.status-sec.warn .status-line { color: var(--warn, #d9a43a); }
+.status-sec button { margin-top: 5px; }
 .stage-banner { background: #5b4512; color: #ffe39a; border: 1px solid var(--accent); border-radius: 6px; padding: 4px 10px; font-weight: 600; }
 
 .panes { position: relative; flex: 1; display: grid; grid-template-columns: 320px minmax(0, 1fr) 420px; min-height: 0; }
 .pane { padding: 0 14px 14px; border-right: 1px solid var(--line); overflow: auto; min-height: 0; }
 .pane.right { border-right: 0; }
+/* Laptop screens: narrower side panes, so the slides keep their room. */
+@media (max-width: 1440px) { .panes { grid-template-columns: 280px minmax(0, 1fr) 340px; } }
+@media (max-width: 1280px) { .panes { grid-template-columns: 260px minmax(0, 1fr) 300px; } }
 .pane-head { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; background: var(--bg); z-index: 2; padding-top: 2px; }
 
 /* ---------- timeline ---------- */
@@ -81,6 +97,17 @@ span.link.ok::before { color: var(--ok); }
 .menu button { text-align: left; border: 0; background: none; }
 .menu button:hover { background: #353844; }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; width: 100%; }
+.menu .menu-more { color: var(--muted); font-size: 13px; }
+.menu-extra { display: flex; flex-direction: column; }
+.menu-extra[hidden] { display: none; }
+/* The service list's compact switch, beside + Add. */
+.pane-head #btn-compact { margin-right: 6px; padding: 3px 6px; line-height: 0; }
+.icon-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.icon-toggle.active { border-color: var(--accent); color: var(--accent); }
+/* Compact list: a short line for each item, no pictures. */
+body.compact-cues .cue { padding: 3px 8px 3px 4px; margin-bottom: 1px; font-size: 13px; }
+body.compact-cues:not(.planner) .cue { grid-template-columns: 24px minmax(0, 1fr) auto; }
+body.compact-cues .cue-thumb { display: none; }
 
 .cue-list { list-style: none; padding: 0; margin: 0; }
 .cue { position: relative; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;
@@ -176,6 +203,21 @@ body.planner .slide-size { display: none; }
 .brow-side { padding-top: 2px; }
 .role-select { width: 100%; font-weight: 700; font-style: italic; color: var(--accent, #555); background-color: rgba(255,255,255,.75);
   border: 1px solid rgba(0,0,0,.15); }
+/* Quiet until the row is pointed at or worked in: the role reads as a label. */
+.brow:not(:hover):not(:focus-within) :is(.role-select, .who-select) { background-color: transparent; background-image: none; border-color: transparent; }
+/* A folded section: the heading alone, and how much is folded under it. */
+.brow[hidden], .divider[hidden] { display: none !important; }
+.sec-toggle { width: 22px; height: 22px; padding: 0; margin-right: 4px; font-size: 12px; line-height: 1; vertical-align: middle;
+  background: transparent; color: #444b6e; border: 1px solid transparent; }
+.sec-toggle:hover:not(:disabled) { background: rgba(68, 75, 110, 0.12); border-color: rgba(68, 75, 110, 0.3); }
+.sec-sum { margin-top: 4px; font-size: 12px; font-style: italic; color: #666; }
+.brow-heading.folded { border-bottom: 3px double #ccd; }
+/* The words' toolbar: stays in view under the tabs while the words scroll. */
+.words-bar { position: sticky; top: var(--tabs-h, 53px); z-index: 2; display: flex; align-items: center; gap: 10px;
+  padding: 6px 0; background: var(--bg); }
+.words-bar > strong { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.words-add, .fold-all { display: flex; gap: 6px; }
+.ed-locked .words-add { display: none; }
 .btext { min-height: 1.5em; font-family: "Iowan Old Style", Palatino, Georgia, serif; font-size: 18px; line-height: 1.45;
   color: #404040; outline: none; padding: 2px 4px; border-radius: 4px; }
 .btext:focus { background: rgba(255,255,255,.7); box-shadow: 0 0 0 2px var(--accent, #999); }
@@ -229,9 +271,39 @@ body.planner .slide-size { display: none; }
 .nn-text { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .transport, .actions { display: grid; gap: 8px; margin-top: 12px; }
 .transport { grid-template-columns: 1fr 2fr; }
-.transport button { padding: 14px; font-size: 16px; }
-.actions { grid-template-columns: 1fr 1fr; }
-.actions button { padding: 10px; }
+.transport button { padding: 16px 8px; font-size: 17px; white-space: nowrap; }
+.transport button.primary { font-weight: 700; }
+/* Blackout: its own row, under Prev / Next. */
+.pane.right > .blackout-pair { margin-top: 8px; }
+.pane.right > .blackout-pair .blackout { padding: 12px; font-size: 15px; font-weight: 600; }
+/* The other three: one quieter row. */
+.actions { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.actions button { padding: 7px 4px; font-size: 12px; color: var(--muted); }
+.actions button.armed { color: #fff; }
+
+/* The previews: one large, the other small beside the caption; or both large. */
+.pv-head { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+.pv-head h2 { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-head .seg { flex: none; }
+.pv-head .seg button { padding: 3px 8px; font-size: 11px; white-space: nowrap; }
+.previews { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.pv { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.pv figcaption { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.previews:not([data-main="both"]) .pv { order: 1; }
+.previews[data-main="sanctuary"] .pv[data-output="sanctuary"],
+.previews[data-main="stream"] .pv[data-output="stream"] { order: 0; }
+/* The small one: half the width with its name beside it; click to make it the large one. */
+.previews:not([data-main="both"]) .pv:not(.main) { display: grid; grid-template-columns: 50% minmax(0, 1fr); align-items: center; gap: 10px; cursor: pointer; }
+.previews:not([data-main="both"]) .pv:not(.main) figcaption { order: 1; line-height: 1.5; }
+.previews:not([data-main="both"]) .pv:not(.main) .preview { transition: border-color .1s; }
+.previews:not([data-main="both"]) .pv:not(.main):hover .preview { border-color: var(--accent); }
+.previews:not([data-main="both"]) .pv:not(.main) figcaption::after { content: "Click to show it large"; display: block; text-transform: none; letter-spacing: 0; opacity: .7; }
+
+/* Stage message: opened when needed; an active message always shows above it. */
+.stage-box { margin-top: 14px; }
+.stage-box > summary { cursor: pointer; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); padding: 4px 0; user-select: none; }
+.stage-box > summary:hover { color: var(--text); }
+.stage-box[open] > summary { margin-bottom: 6px; }
 .stage-msg { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .presets button { font-size: 12px; padding: 4px 9px; }
@@ -515,7 +587,7 @@ body.planner #btn-screens,
 body.planner .screen-icons,
 body.planner #btn-connection,
 body.planner #btn-remote,
-body.planner #link,
+body.planner .status-wrap,
 body.planner #stage-banner,
 body.planner #thumb-toggle,
 body.planner #thumb-toggle + .live-only,
@@ -585,7 +657,6 @@ body.planner .hint.planner-hint { display: block; }
 .maker-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Connection dialog */
-#link { cursor: pointer; }
 .conn-roles { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
 .conn-role { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 .conn-role span { display: flex; flex-direction: column; gap: 2px; }
@@ -615,9 +686,11 @@ body.planner .hint.planner-hint { display: block; }
 .settings-menu .planner-only { display: none; }
 body.planner .settings-menu .planner-only { display: block; }
 body.planner .settings-menu .menu-group.planner-only { display: flex; }
-#link.warn { color: var(--warn, #d9a43a); }
 
 /* The Source tab (the raw .ewm file) is reached from Editor → More… */
+/* EpiscoPlanner: which document, beside the tabs while Documents is open. */
+body.planner .doc-seg { display: inline-flex; }
+body.planner:not(.docs-tab) .doc-seg { display: none; }
 .tabs .advanced-tab { display: none; }
 .tabs .advanced-tab.active { display: inline-block; }
 .meta-more { margin-top: 8px; }
