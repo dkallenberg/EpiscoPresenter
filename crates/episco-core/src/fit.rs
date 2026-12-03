@@ -322,6 +322,13 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
             Block::SlideBreak => {
                 let pushed = g.flush();
                 g.begins = if pushed { Begins::Break } else { g.begins.max(Begins::Break) };
+                // The music before the Gospel is a slide of its own: the
+                // slides after it (the announcement …) are not under its
+                // heading, so they keep their speakers' labels.
+                if pushed && g.heading.as_deref() == Some(crate::propers::GOSPEL_MUSIC) {
+                    g.heading = None;
+                    g.level = None;
+                }
             }
             Block::OutputBreak { output: o } if *o == output => {
                 g.flush();
@@ -693,6 +700,17 @@ mod tests {
         let f = fit(&d, Capacity::AS_WRITTEN, Capacity::AS_WRITTEN, &|_| true);
         assert_eq!(f.steps.len(), 2);
         assert!(f.stream.is_empty() && f.stream_at.is_empty());
+    }
+
+    #[test]
+    fn the_gospel_acclamation_heading_is_its_own_slide_only() {
+        let d: LiturgyDocument = "---\ntitle: The Holy Gospel\ntype: gospel\n---\n# Gospel Acclamation\n![Alleluia](a.png)\n\n---\n\n[Deacon] The Holy Gospel of our Lord Jesus Christ according to Mark.\n[People] **Glory to you, Lord Christ.**\n"
+            .parse()
+            .unwrap();
+        let f = fit(&d, Capacity::AS_WRITTEN, Capacity::AS_WRITTEN, &|_| true);
+        assert_eq!(f.steps[0].heading.as_deref(), Some("Gospel Acclamation"));
+        assert_eq!(f.steps[1].heading, None);
+        assert!(f.stream.iter().skip(1).all(|s| s.heading.is_none()));
     }
 
     #[test]
