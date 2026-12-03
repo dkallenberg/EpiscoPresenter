@@ -9,7 +9,7 @@ the sanctuary on the left and the live stream on the right, each slide next
 to its live-stream version. A slide marked *holds* is a step where that
 screen keeps the slide before while the other moves on.
 
-![The Bulletin tab: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do list on the right](images/bulletin.png)
+![The Documents tab showing the Bulletin: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do list on the right](images/bulletin.png)
 
 ## To do
 
