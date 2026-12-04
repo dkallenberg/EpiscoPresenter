@@ -37,6 +37,12 @@ window also has a link to the full screen behind it.
 * **An anthem, the prelude or the postlude:** title and composer. Pieces
   used in earlier services are offered as you type, and fill in the composer.
 
+* **The prayer list:** the names read in the Prayers of the People for
+  this service, one to a line, with the petition each goes in and the
+  prayer list's names beside it, each with how long it has been on the
+  list. **Use the prayer list** fills them in; **Checked ✓** saves. A box
+  left blank keeps the Prayer Book's words.
+
 ![The hymn window from To do: the book, the hymn number 66 typed, Hymn 66 found in the Library, verses 1, 2 and 4 ticked, and Use for Entrance Hymn](images/todo-hymn.jpg)
 
 It reads **Nothing left to do ✓** when the service is ready.
@@ -205,6 +211,35 @@ The website bulletin is one column that reads well on a phone, in the
 site's own fonts. A reading whose text has not been added yet is left out
 rather than shown as a gap. Check that the parish's music licence covers
 posting words online; its notice from Parish details prints at the end.
+
+## The prayer list
+
+**Prayer list…** (in the bar above the bulletin) holds the names read in
+the Prayers of the People, in two parts:
+
+* **Changes rarely** (first, folded: click it to open): the Archbishop, the Presiding Bishop, your bishop(s),
+  the clergy and those in authority, each with a title read after the
+  name (*Fr. Thomas*, *Rector*), and your town or city (*Riverton*), read
+  in Form I for "this city (town, village, *N.*)" and in Forms V and VI,
+  and the saints remembered (your patron saint, say). Every service reads
+  these as the list has them.
+* **Week to week**: the sick, the departed and thanksgivings. Type a name
+  as it is to be read (*Mary*, *the Williams family*). Each name shows how
+  many weeks it has been on the list; **Keep again** starts its weeks
+  again, **✕** takes it off.
+ A list from the *Prayers of the People
+Weaver* comes in with **Import Weaver list…**.
+
+A service follows the list, so its prayers change as soon as you save the
+list, until the list is checked for it: **To do → Check the prayer list**
+shows this week's names, which you can change for that service only, and
+**Checked ✓** keeps them. After that, **Use the prayer list** brings in
+later changes. A box left blank keeps the Prayer Book's words.
+
+In **Parish details → Prayer list** choose one list for every service or a
+list for each regular service, whether names stay until taken off or are
+dropped after some weeks (for each group too), and whether to leave the
+names of the sick off the website bulletin.
 
 ## Parish details
 

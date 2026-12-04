@@ -13,6 +13,7 @@ import { saveAsTemplate } from "/js/control/home.js";
 import { parseDeck } from "/js/deck.js";
 import { app, call, el, titleCase, toast } from "/js/control/util.js";
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, currentChoices, parishTexts, riteOf } from "/js/control/parish-texts.js";
+import { checkPrayerList } from "/js/control/prayerlist.js";
 
 export const OUTPUTS = [
   ["sanctuary", "Sanctuary"],
@@ -496,6 +497,9 @@ export function openServiceSettings(focus) {
       el("div.look-row", {}, row("Rite", f.rite), row("Readings (after Pentecost)", f.track), row("Bible for reading texts", f.bible)),
       el("p.muted.small", {}, "The rite and track apply to texts added from now on (Library → Propers…, new items)."),
       el("div.look-row", {}, row("Prayers of the People", f.prayers), row("Eucharistic Prayer", f.eucharistic)),
+      app.mode === "planner"
+        ? el("p.muted.small", {}, "The names read in the Prayers of the People: ", el("button.link.small", { onclick: () => checkPrayerList() }, "Names…"))
+        : null,
       row("Proper Preface (Eucharistic Prayers A, B, I and II, and the parish's own)", f.preface),
       el("div.look-row", {}, row("Prelude", f.preludeTitle), row("Composer (and arranger)", f.preludeComposer)),
       el("p.muted.small", {}, "Shown on the live stream's welcome before the service, and at the top of the bulletin."),

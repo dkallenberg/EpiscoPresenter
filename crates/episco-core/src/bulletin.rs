@@ -69,6 +69,10 @@ impl BulletinStyle {
 pub struct ParishInfo {
     /// e.g. "The Cathedral of Saint James".
     pub name: String,
+    /// How the prayer list keeps its names (one list or one per service,
+    /// dropping names after some weeks, the sick on the website).
+    #[serde(skip_serializing_if = "crate::names::ListSettings::is_default")]
+    pub prayer_list: crate::names::ListSettings,
     /// A second line under the name, e.g. the city.
     pub place: String,
     /// Street address (lines separated by newlines).

@@ -25,6 +25,7 @@ pub mod hymn;
 pub mod lectionary;
 pub mod look;
 pub mod music;
+pub mod names;
 pub mod paste;
 pub mod portable;
 pub mod propers;
@@ -37,7 +38,7 @@ pub mod state;
 pub mod template;
 
 pub use category::ElementCategory;
-pub use document::{Block, FrontMatter, Line, LiturgyDocument, Slide, Span};
+pub use document::{Block, FrontMatter, Line, LiturgyDocument, NamePlace, Slide, Span};
 pub use look::{CueLooks, Fit, Layout, Look, Output, ResolvedLook, TextTone};
 pub use role::Role;
 pub use season::{LiturgicalColor, Season};

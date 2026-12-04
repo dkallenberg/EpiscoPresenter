@@ -23,6 +23,7 @@ mod library_edit;
 mod made;
 mod media;
 mod occasions;
+mod prayer_list;
 mod scripture;
 mod services;
 mod storage;
@@ -254,6 +255,11 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             commands::set_prelude,
             commands::set_postlude,
             services::service_set_prayers,
+            prayer_list::prayer_list_get,
+            prayer_list::prayer_list_set,
+            prayer_list::prayer_list_import_weaver,
+            prayer_list::service_prayer_names,
+            prayer_list::service_set_prayer_names,
             services::service_set_eucharistic_prayer,
             commands::list_backgrounds,
             commands::import_backgrounds,
@@ -423,5 +429,45 @@ fn write_default(path: &Path, config: &NodeConfig) {
     match result {
         Ok(_) => tracing::info!("wrote default node config to {}", path.display()),
         Err(e) => tracing::warn!("could not write default config to {}: {e}", path.display()),
+    }
+}
+
+#[cfg(test)]
+mod packed_pages {
+    use std::path::Path;
+
+    fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                files(&p, out)
+            } else {
+                out.push(p)
+            }
+        }
+    }
+
+    /// Every file in `ui/` is in the app whole (build.rs packs them once; a
+    /// copy embedded empty left the Mac app without its PDF reader).
+    #[test]
+    fn every_page_file_is_packed_whole() {
+        let context: tauri::Context<tauri::Wry> = tauri::generate_context!("tauri.conf.json");
+        let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui");
+        let mut all = Vec::new();
+        files(&ui, &mut all);
+        assert!(all.len() > 50, "found only {} files in ui/", all.len());
+        for path in all {
+            let key = path.strip_prefix(&ui).unwrap().to_string_lossy().replace('\\', "/");
+            let packed = context.assets().get(&key.as_str().into()).unwrap_or_else(|| panic!("{key} isn't in the app"));
+            // Pages get the security policy written into them; the rest is as is.
+            if !key.ends_with(".html") {
+                assert!(
+                    packed.as_ref() == std::fs::read(&path).unwrap().as_slice(),
+                    "{key} is in the app changed or cut short"
+                );
+            } else {
+                assert!(!packed.is_empty(), "{key} is in the app empty");
+            }
+        }
     }
 }

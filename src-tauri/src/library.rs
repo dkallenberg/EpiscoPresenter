@@ -308,7 +308,7 @@ fn write_defaults(dir: &Path, map: &BTreeMap<String, String>) -> CmdResult<()> {
 }
 
 /// The Prayer Book's text of a built-in item, marked with what it is.
-fn bcp_doc(name: &str) -> Option<LiturgyDocument> {
+pub(crate) fn bcp_doc(name: &str) -> Option<LiturgyDocument> {
     let (_, src) = BUILTIN.iter().find(|(n, _)| *n == name)?;
     let mut doc = ewm::parse(src).ok()?.document;
     doc.meta.extra.push((BASED_ON.into(), name.into()));
