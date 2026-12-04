@@ -54,6 +54,14 @@ async function openPrayerListNow(focusGroup = null) {
   load();
   const tabs = el("div.seg.parish-tabs");
   const body = el("div.prayer-groups");
+  // "Changes rarely" starts folded, unless asked to show one of its groups.
+  let rarelyOpen = !!focusGroup && !view.groups.find((g) => g.key === focusGroup)?.weekly;
+  const rarelySummary = () => {
+    const standing = new Set(view.groups.filter((g) => !g.weekly).map((g) => g.key));
+    const names = lists[list].filter((n) => standing.has(n.group) && n.name.trim()).map((n) => n.name.trim());
+    if (!names.length) return "bishops, clergy, town, saints: none yet";
+    return names.length > 6 ? `${names.slice(0, 6).join(", ")} and ${names.length - 6} more` : names.join(", ");
+  };
   const render = () => {
     tabs.hidden = !perService;
     tabs.replaceChildren(
@@ -72,7 +80,7 @@ async function openPrayerListNow(focusGroup = null) {
       const name = (n) =>
         el("input", {
           value: n.name,
-          placeholder: g.weekly ? "A name, as it is to be read" : g.titled ? "Name, e.g. Fr. Thomas" : "e.g. Riverton",
+          placeholder: g.weekly ? "A name, as it is to be read" : g.titled ? "Name, e.g. Fr. Thomas" : g.key === "saints" ? "e.g. Thomas" : "e.g. Riverton",
           oninput: (e) => (n.name = e.target.value),
           onkeydown: (e) => e.key === "Enter" && (e.preventDefault(), add()),
         });
@@ -88,7 +96,7 @@ async function openPrayerListNow(focusGroup = null) {
                 "div.prayer-row.titled",
                 {},
                 name(n),
-                el("span.small.muted", {}, g.key === "community" ? "“For Riverton, for every city …”" : ""),
+                el("span.small.muted", {}, g.key === "community" ? "“For Riverton, for every city …”" : g.key === "saints" ? "“In the communion of Thomas and of all the saints …”" : ""),
                 remove(n),
               )
             : g.weekly
@@ -125,10 +133,19 @@ async function openPrayerListNow(focusGroup = null) {
       );
     };
     body.replaceChildren(
+      el(
+        "details.prayer-rarely",
+        { open: rarelyOpen, ontoggle: (e) => (rarelyOpen = e.target.open) },
+        el(
+          "summary.prayer-part",
+          {},
+          "Changes rarely",
+          el("span.muted.small", {}, ` — ${rarelySummary()}`),
+        ),
+        el("div.prayer-part-groups", {}, view.groups.filter((g) => !g.weekly).map(section)),
+      ),
       el("h3.prayer-part", {}, "Week to week"),
       el("div.prayer-part-groups", {}, view.groups.filter((g) => g.weekly).map(section)),
-      el("h3.prayer-part", {}, "Changes rarely", el("span.muted.small", {}, " — read with their titles: “Michael, our Presiding Bishop”")),
-      el("div.prayer-part-groups", {}, view.groups.filter((g) => !g.weekly).map(section)),
     );
   };
   const file = el("input", {
@@ -324,7 +341,7 @@ export async function prayerSettingsPane(settings) {
     el("p.muted.small", {}, "The prayer list's names are read in each service's Prayers of the People. Edit the names with Prayer list… (in the Bulletin tab)."),
     field("Lists", per),
     el("p.muted.small", {}, view.services.length ? "With a list for each, a service uses its regular service's list (by its day and time), else the list for any other service." : "A list for each needs the regular services (Services tab)."),
-    el("div.field", {}, el("span", {}, "The sick, the departed, thanksgivings and saints stay on the list"), el("div.prayer-rule", {}, parishKeep, parishWeeks)),
+    el("div.field", {}, el("span", {}, "The sick, the departed and thanksgivings stay on the list"), el("div.prayer-rule", {}, parishKeep, parishWeeks)),
     el("details", {}, el("summary.small", {}, "A rule for each group"), el("div.prayer-rules", {}, groups.map((x) => x.node))),
     el("label.field.check", {}, sick, el("span", {}, "Leave the names of the sick off the website bulletin (the printed bulletin and the script keep them)")),
   );

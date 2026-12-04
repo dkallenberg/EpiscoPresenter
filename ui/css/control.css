@@ -889,3 +889,6 @@ body.library-edit .hold-toggle { display: none !important; }
 .prayer-weeks-box .prayer-n { width: 64px !important; flex: none; }
 .prayer-rule select { width: auto; flex: none; }
 .parish-prayers { display: flex; flex-direction: column; gap: 10px; }
+.prayer-rarely > summary { cursor: pointer; list-style: revert; font-weight: 600; }
+.prayer-rarely[open] { margin-bottom: 6px; }
+.prayer-rarely[open] > summary { margin-bottom: 10px; }

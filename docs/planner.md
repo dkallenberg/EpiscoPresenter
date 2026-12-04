@@ -274,21 +274,23 @@ module), so they always match.
 The **prayer list** holds the names read in the Prayers of the People:
 **Prayer list…** in the Documents bar. It has two parts:
 
-* **Week to week**: *The sick and those in need*, *The departed*,
-  *Thanksgivings* and *Saints remembered*. Each name shows how long it has
-  been on the list (*new this week*, *5 weeks*); **Keep again** starts its
-  weeks again from today.
-* **Changes rarely**: *Archbishop*, *Our Presiding Bishop*, *Our
+* **Changes rarely** (first, folded; its heading lists the names in it):
+  *Archbishop*, *Our Presiding Bishop*, *Our
   Bishop(s)*, *Clergy* and *Those in authority*, each name with a title
   read after it (*Fr. Thomas, Rector*; a bishop with none is *our
   Bishop*), and *Our town or city* (*Riverton*), read in Form I (*For
   Riverton, for every city and community, …*, for "this city (town,
   village, *N.*)"), Form V (*all who live and work in Riverton*) and
-  Form VI (*For Riverton, the nation, and the world*). In Form I: *For Justin, Archbishop of Canterbury;
+  Form VI (*For Riverton, the nation, and the world*), and *Saints
+  remembered* (*In the communion of Thomas and of all the saints*). In Form I: *For Justin, Archbishop of Canterbury;
   Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas,
   Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and
   people, let us pray to the Lord.* These are never dropped, and every
   service reads them as the list has them.
+* **Week to week**: *The sick and those in need*, *The departed* and
+  *Thanksgivings*. Each name shows how long it has been on the list
+  (*new this week*, *5 weeks*); **Keep again** starts its weeks again from
+  today.
  **Import Weaver list…** adds the names from a
 *Prayers of the People Weaver* export (`.json`). The list is
 `prayer-list.json` in the library folder, copied between computers like

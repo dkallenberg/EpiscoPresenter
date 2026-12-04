@@ -147,11 +147,12 @@ pages, and the format spec.
 * The Prayer Book's text in a service still cannot be edited; reading names
   in is the one change it takes (`Service::set_woven_document`).
 * The groups are in two parts. **Week to week**: the sick, the departed,
-  thanksgivings, saints (weeks on the list, dropping, checked each week).
+  thanksgivings (weeks on the list, dropping, checked each week).
   **Changes rarely**: Archbishop (added), Presiding Bishop, our Bishop(s),
   clergy, those in authority, each name with a title read after it, and
   the town or city (Forms I, V and VI: *For Riverton, for every city and
-  community, …*). These are never dropped, and every service follows the
+  community, …*) and saints remembered, both without a title. **Changes
+  rarely** comes first on the screen, folded. These are never dropped, and every service follows the
   list for them, even once checked.
 * Bishop and clergy places stand in for the Prayer Book's title, so it is
   never read twice. Form I: *For Justin, Archbishop of Canterbury; Michael,

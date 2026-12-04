@@ -217,15 +217,16 @@ posting words online; its notice from Parish details prints at the end.
 **Prayer list…** (in the bar above the bulletin) holds the names read in
 the Prayers of the People, in two parts:
 
-* **Week to week**: the sick, the departed, thanksgivings and saints. Type
-  a name as it is to be read (*Mary*, *the Williams family*). Each name
-  shows how many weeks it has been on the list; **Keep again** starts its
-  weeks again, **✕** takes it off.
-* **Changes rarely**: the Archbishop, the Presiding Bishop, your bishop(s),
+* **Changes rarely** (first, folded: click it to open): the Archbishop, the Presiding Bishop, your bishop(s),
   the clergy and those in authority, each with a title read after the
   name (*Fr. Thomas*, *Rector*), and your town or city (*Riverton*), read
-  in Form I for "this city (town, village, *N.*)" and in Forms V and VI.
-  Every service reads these as the list has them.
+  in Form I for "this city (town, village, *N.*)" and in Forms V and VI,
+  and the saints remembered (your patron saint, say). Every service reads
+  these as the list has them.
+* **Week to week**: the sick, the departed and thanksgivings. Type a name
+  as it is to be read (*Mary*, *the Williams family*). Each name shows how
+  many weeks it has been on the list; **Keep again** starts its weeks
+  again, **✕** takes it off.
  A list from the *Prayers of the People
 Weaver* comes in with **Import Weaver list…**.
 

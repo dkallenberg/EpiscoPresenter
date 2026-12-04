@@ -26,7 +26,7 @@ use crate::document::{Block, Line, LiturgyDocument, NamePlace, Span};
 pub struct Group {
     pub key: &'static str,
     pub label: &'static str,
-    /// The sick, the departed, thanksgivings and saints: checked each week,
+    /// The sick, the departed and thanksgivings: checked each week,
     /// with weeks on the list, and dropped after a number of weeks if the
     /// parish says so. The others change only after years.
     pub weekly: bool,
@@ -34,7 +34,7 @@ pub struct Group {
     /// Bishop"); a name may have its own ("Mtr. Sarah, Assistant Priest").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<&'static str>,
-    /// Its names can have a title (not the weekly groups, nor the town).
+    /// Its names can have a title (not the weekly groups, the town or the saints).
     pub titled: bool,
 }
 
@@ -47,7 +47,6 @@ pub const GROUPS: [Group; 10] = [
     group("sick", "The sick and those in need", true, None),
     group("departed", "The departed", true, None),
     group("thanksgivings", "Thanksgivings", true, None),
-    group("saints", "Saints remembered", true, None),
     group("archbishop", "Archbishop", false, Some("Archbishop of Canterbury")),
     group("presiding_bishop", "Our Presiding Bishop", false, Some("our Presiding Bishop")),
     group("bishop", "Our Bishop(s)", false, Some("our Bishop")),
@@ -55,6 +54,9 @@ pub const GROUPS: [Group; 10] = [
     group("leaders", "Those in authority", false, None),
     // The town or city's name: "For Riverton, for every city and community".
     Group { titled: false, ..group("community", "Our town or city", false, None) },
+    // The parish's saints (a patron, the saint of the day): "In the
+    // communion of Thomas and of all the saints".
+    Group { titled: false, ..group("saints", "Saints remembered", false, None) },
 ];
 
 /// The group `key`, if there is one.
@@ -495,6 +497,12 @@ mod tests {
         let s = ListSettings { drop_after_weeks: Some(4), ..Default::default() };
         let old = ListedName { added: "2020-01-05".into(), ..n("bishop", "Douglas", "") };
         assert!(!s.is_dropped(&old, "2026-12-06".parse().unwrap()));
+        // Saints remembered and the town change rarely too, read without a title.
+        assert!(!is_weekly("saints") && !is_weekly("community"));
+        assert_eq!(n("saints", "Thomas", "ignored").read_as(), "Thomas");
+        assert_eq!(n("community", "Riverton", "ignored").read_as(), "Riverton");
+        let saint = ListedName { added: "2020-01-05".into(), ..n("saints", "Thomas", "") };
+        assert!(!s.is_dropped(&saint, "2026-12-06".parse().unwrap()));
     }
 
     #[test]
