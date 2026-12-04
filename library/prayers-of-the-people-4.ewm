@@ -6,11 +6,11 @@ bulletin: full
 ---
 
 [Deacon] Let us pray for the Church and for the world.
-[Deacon] Grant, Almighty God, that all who confess your Name may be united in your truth, live together in your love, and reveal your glory in the world.
+[Deacon] Grant, Almighty God, that all who confess your Name may be united in your truth, live together in your love, and reveal your glory in the world.{{presiding_bishop+bishop+clergy: We pray for N..|}}
 [Rubric] *Silence*
 [Deacon] Lord, in your mercy
 [People] **Hear our prayer.**
-[Deacon] Guide the people of this land, and of all the nations, in the ways of justice and peace; that we may honor one another and serve the common good.
+[Deacon] Guide the people of this land, and of all the nations, in the ways of justice and peace; that we may honor one another and serve the common good.{{leaders: We pray for N..|}}
 [Rubric] *Silence*
 [Deacon] Lord, in your mercy
 [People] **Hear our prayer.**
@@ -28,11 +28,11 @@ bulletin: full
 
 ---
 
-[Deacon] Comfort and heal all those who suffer in body, mind, or spirit; give them courage and hope in their troubles, and bring them the joy of your salvation.
+[Deacon] Comfort and heal all those who suffer in body, mind, or spirit; give them courage and hope in their troubles, and bring them the joy of your salvation.{{sick: We pray especially for N..|}}
 [Rubric] *Silence*
 [Deacon] Lord, in your mercy
 [People] **Hear our prayer.**
-[Deacon] We commend to your mercy all who have died, that your will for them may be fulfilled; and we pray that we may share with all your saints in your eternal kingdom.
+[Deacon] We commend to your mercy all who have died, that your will for them may be fulfilled; and we pray that we may share with all your saints in your eternal kingdom.{{departed: We remember especially N..|}}
 [Rubric] *Silence*
 [Deacon] Lord, in your mercy
 [People] **Hear our prayer.**

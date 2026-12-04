@@ -173,6 +173,34 @@ on indented under itself, and every other verse can be indented a step (see
 [layouts.md](layouts.md#how-much-text-a-slide-holds)). In the Editor, **Tab** and **⇧Tab** indent and
 outdent the line the cursor is on.
 
+### Places for names
+
+The Prayers of the People mark where the parish prayer list's names are
+read in (see [prayer-names-plan.md](prayer-names-plan.md)):
+
+```markdown
+[Leader] I ask your prayers for the departed{{departed:, especially N.| [especially *N.*]}}. Pray for those who have died.
+[Leader] We pray for all bishops, priests, and deacons{{presiding_bishop+bishop+clergy:, especially N.|}};
+```
+
+`{{groups:with names|without}}`, all on one line:
+
+* **groups**: the prayer-list groups whose names go here, joined with `+`:
+  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community`, `sick`,
+  `departed`, `thanksgivings`, `saints`. Where several share a place, the
+  bishops' names carry their title (*Sean, our Presiding Bishop; Douglas,
+  our Bishop; and Fr. Thomas*).
+* **with names**: the words read when there are names, exactly as written
+  (spaces and punctuation included, no formatting); `N.` stands for the
+  names (*Mary, Robert, and the Williams family*). `N..` is the names and
+  a full stop.
+* **without**: the Prayer Book's own wording, with its formatting, used
+  exactly as it is when there are no names. A place the Prayer Book does
+  not have leaves it empty (`|}}`), so it adds nothing.
+
+Formatting does not run across a place: close `**` or `*` before it and
+open them again after. A literal `{{` is written `\{{`.
+
 ### Slides
 
 The body becomes slides by splitting at every `---` break and every heading.

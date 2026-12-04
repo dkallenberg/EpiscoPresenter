@@ -14,14 +14,14 @@ bulletin: full
 [People] **For all who work for justice, freedom, and peace.**
 [Leader] For the just and proper use of your creation;
 [People] **For the victims of hunger, fear, injustice, and oppression.**
-[Leader] For all who are in danger, sorrow, or any kind of trouble;
+[Leader] For all who are in danger, sorrow, or any kind of trouble{{sick:, especially N.|}};
 [People] **For those who minister to the sick, the friendless, and the needy.**
 
 ---
 
 [Leader] For the peace and unity of the Church of God;
 [People] **For all who proclaim the Gospel, and all who seek the Truth.**
-[Leader] For [*N.* our Presiding Bishop, and *N.* (*N.*) our Bishop(s); and for] all bishops and other ministers;
+[Leader] For {{presiding_bishop+bishop:N.; and for |[*N.* our Presiding Bishop, and *N.* (*N.*) our Bishop(s); and for] }}all bishops and other ministers;
 [People] **For all who serve God in his Church.**
 [Leader] For the special needs and concerns of this congregation.
 [Rubric] *Silence*
@@ -36,7 +36,7 @@ bulletin: full
 
 ---
 
-[Leader] We pray for all who have died, that they may have a place in your eternal kingdom.
+[Leader] We pray for all who have died{{departed:, especially N.,|,}} that they may have a place in your eternal kingdom.
 [Rubric] *Silence*
 [Rubric] *The People may add their own petitions*
 [Leader] Lord, let your loving-kindness be upon them;
