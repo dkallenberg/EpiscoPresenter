@@ -12,7 +12,7 @@ outside QR service. Neither is carried over.
 | Question | Decision |
 | --- | --- |
 | Places for names in Forms III and IV (the Prayer Book has none) | **Yes**, "especially …" added where the parish customarily names people (BCP 383: "Adaptations or insertions suited to the occasion may be made") |
-| How long a name stays on the list | **No expiry.** Names stay until someone removes them. **To do** asks for the list to be checked for each service |
+| How long a name stays on the list | **A Parish setup option:** never dropped (the default), or dropped after a set number of weeks. Each name shows how many weeks it has been on the list, and **To do** asks for the list to be checked for each service |
 | Website bulletin and the names of the sick | **Printed by default.** A Parish setup option leaves them out |
 | One list or one per service time | **One parish list by default.** A Parish setup option gives each regular service its own list |
 | A place left blank | **The petition exactly as the Planner's Prayer Book text has it:** nothing is added or removed |
@@ -72,8 +72,12 @@ current library text, character for character.
   details → Staff & preachers); those in authority; this community; the
   sick and those in need; the departed; thanksgivings (birthdays,
   anniversaries); a saint or those remembered today.
-* No expiry dates. Each name records who added it and when, so the list is
-  easy to check.
+* Each name records the date it was added and who added it. Wherever the
+  list is shown or checked, each name shows how long it has been on:
+  *new this week*, *2 weeks*, *6 weeks* (whole weeks from the date added to
+  the service's date).
+* **Keep again** on a name restarts its count from today (for someone still
+  ill when the parish drops names automatically).
 * **Import Weaver list…** reads the Weaver's JSON export (`data.bishops`,
   `clergy`, `leaders`, `sick`, `departed`, `thanksgivings`), splitting the
   names at commas, semicolons and "and".
@@ -87,6 +91,14 @@ current library text, character for character.
   left out. When left out, the petition is printed with the place blank, so
   as the Prayer Book has it. The printed bulletin and the script always
   carry the names.
+
+* **Names on the prayer list**: *kept until removed* (the default) or
+  *dropped after N weeks* (a number of weeks, e.g. 4). Dropping is worked
+  out from the service's date, so a service planned ahead leaves out a name
+  that will have run its weeks by then; the name is taken off the list
+  itself once that date has passed. It can be set for each group (e.g. the
+  sick after 4 weeks, the departed after 1, the clergy never); a group
+  without its own setting follows the parish's.
 
 ### 5. Each service (`src-tauri/src/services.rs`)
 
@@ -113,7 +125,9 @@ current library text, character for character.
   Book".
 * **To do**: *Check the prayer list* for every service until it is marked
   checked (the pop-up shows this service's names by place, with **Checked**
-  to save). Checking it takes the latest list.
+  to save). Checking it takes the latest list. Each name shows its weeks on
+  the list; names past the parish's limit (or within a week of it) are
+  marked, with **Remove** and **Keep again** beside them.
 
 ### 7. Documentation
 
