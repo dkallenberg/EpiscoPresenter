@@ -138,7 +138,7 @@ async function openPrayerListNow(focusGroup = null) {
   };
   const { overlay } = popup({
     title: "Prayer list",
-    about: `The names read in the Prayers of the People. Each service takes them when it is made, and again when the list is checked for it. ${rule}`,
+    about: `The names read in the Prayers of the People. A service follows this list until the list is checked for it (To do); then it keeps its own names. ${rule}`,
     body: [tabs, body, file, el("button.small", { onclick: () => file.click(), title: "Add the names from a Prayers of the People Weaver export (.json)" }, "Import Weaver list…")],
     save,
     wide: true,

@@ -324,6 +324,8 @@ pub async fn open_service(app: AppHandle, engine: State<'_, Engine>, path: Optio
     };
     let Loaded { service, warnings } = Service::load_plan(&path).map_err(|e| e.to_string())?;
     engine.load_service(Some(service))?;
+    // Not yet checked: the prayer list's names as they are now.
+    crate::prayer_list::follow_open(&app, &engine);
     Ok(OpenResult { opened: true, warnings, ids: Vec::new() })
 }
 

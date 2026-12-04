@@ -222,9 +222,11 @@ shows how many weeks it has been on the list; **Keep again** starts its
 weeks again, **✕** takes it off. A list from the *Prayers of the People
 Weaver* comes in with **Import Weaver list…**.
 
-A new service takes the list's names. **To do → Check the prayer list**
-shows them for that service, and **Use the prayer list** brings in any
-changes made since. A box left blank keeps the Prayer Book's words.
+A service follows the list, so its prayers change as soon as you save the
+list, until the list is checked for it: **To do → Check the prayer list**
+shows its names, which you can change for that service only, and
+**Checked ✓** keeps them. After that, **Use the prayer list** brings in
+later changes. A box left blank keeps the Prayer Book's words.
 
 In **Parish details → Prayer list** choose one list for every service or a
 list for each regular service, whether names stay until taken off or are

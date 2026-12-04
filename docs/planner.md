@@ -282,9 +282,11 @@ weeks again from today. **Import Weaver list…** adds the names from a
 `prayer-list.json` in the library folder, copied between computers like
 the parish details.
 
-* **Each service keeps its own names** (`[prayer_names]` in
-  `service.toml`): the list's names when the service is made, read into
-  its Prayers of the People. Changing the form keeps them.
+* **A service follows the list until it is checked** (`[prayer_names]`
+  in `service.toml`): it takes the list's names when it is made, when it
+  is opened, and when the list is saved while it is open, and has them
+  read into its Prayers of the People. Once the list is checked for it
+  (To do), it keeps its own names. Changing the form keeps them.
 * **A box left blank keeps the Prayer Book's words**, exactly as they are
   (*N.*, *[especially N.]* and all). Only a place with names changes.
 * **Where the names go**: the Prayer Book's own places for names in

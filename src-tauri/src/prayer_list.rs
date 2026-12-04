@@ -193,6 +193,50 @@ fn weave_with(load: Loader, service: &mut Service, over_hand_edits: bool) -> boo
     service.set_woven_document(&id, new).is_ok()
 }
 
+/// A service not yet checked follows the prayer list: takes the list's
+/// names as they are now and has them read in. Returns whether anything
+/// changed. A checked service keeps its own names; the presentation
+/// computer changes nothing.
+pub fn follow_list(app: &AppHandle, service: &mut Service) -> bool {
+    if crate::storage::is_presenter() {
+        return false;
+    }
+    let names = list_names(app, &settings(app), service);
+    follow_with(&library(app), service, names)
+}
+
+fn follow_with(load: Loader, service: &mut Service, names: Names) -> bool {
+    let Some(doc) = prayers_at(service).and_then(|at| service.cues[at].document()) else { return false };
+    if !template(load, doc).is_some_and(|(t, _)| names::has_places(&t)) {
+        return false;
+    }
+    let current = service.prayer_names.clone().unwrap_or_default();
+    if current.checked || current.names == names {
+        return false;
+    }
+    service.prayer_names = Some(ServiceNames { names, ..current });
+    weave_with(load, service, false);
+    true
+}
+
+/// The open service follows the prayer list (after the list changes, or
+/// when it is opened).
+pub fn follow_open(app: &AppHandle, engine: &Engine) {
+    let Some(open) = engine.service() else { return };
+    let mut copy = (*open).clone();
+    if !follow_list(app, &mut copy) {
+        return;
+    }
+    // Someone else has it open (view only): edit_service says no; fine.
+    let _ = engine.edit_service(|s| {
+        s.prayer_names = copy.prayer_names.clone();
+        weave_service(app, s, false);
+        s.modified = true;
+        s.rebuild_all();
+        Ok(())
+    });
+}
+
 /// A new service's names, from the list, and its prayers woven with them.
 pub fn start_service(app: &AppHandle, service: &mut Service) {
     let settings = settings(app);
@@ -279,7 +323,7 @@ pub fn prayer_list_get(app: AppHandle) -> ListView {
 /// Saves the prayer list. A name with no date is dated today, by whoever
 /// is using this computer.
 #[tauri::command]
-pub fn prayer_list_set(app: AppHandle, mut list: PrayerList) -> CmdResult<ListView> {
+pub fn prayer_list_set(app: AppHandle, engine: State<'_, Engine>, mut list: PrayerList) -> CmdResult<ListView> {
     let (today, me) = (today().to_string(), crate::storage::settings().name);
     for n in list.names.iter_mut().chain(list.by_service.values_mut().flatten()) {
         n.name = n.name.trim().to_string();
@@ -294,6 +338,7 @@ pub fn prayer_list_set(app: AppHandle, mut list: PrayerList) -> CmdResult<ListVi
     }
     list.by_service.retain(|_, l| !l.is_empty());
     save(&app, &list)?;
+    follow_open(&app, &engine);
     Ok(prayer_list_get(app))
 }
 
@@ -301,7 +346,12 @@ pub fn prayer_list_set(app: AppHandle, mut list: PrayerList) -> CmdResult<ListVi
 /// to the list (`service`: a regular service's list, else the parish's).
 /// Names already on the list are not added twice. Returns how many were.
 #[tauri::command]
-pub fn prayer_list_import_weaver(app: AppHandle, json: String, service: Option<String>) -> CmdResult<usize> {
+pub fn prayer_list_import_weaver(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    json: String,
+    service: Option<String>,
+) -> CmdResult<usize> {
     let mut list = load(&app);
     let found = names::from_weaver(&json, &today().to_string(), &crate::storage::settings().name)?;
     let target = match service.filter(|s| !s.is_empty()) {
@@ -316,6 +366,7 @@ pub fn prayer_list_import_weaver(app: AppHandle, json: String, service: Option<S
         }
     }
     save(&app, &list)?;
+    follow_open(&app, &engine);
     Ok(added)
 }
 
@@ -569,6 +620,35 @@ mod tests {
         s.set_woven_document(&id, doc).unwrap();
         weave_with(&bcp, &mut s, true);
         assert!(text(&prayers(&s)).contains("for Douglas our own Bishop(s)"));
+    }
+
+    #[test]
+    fn a_service_follows_the_list_until_it_is_checked() {
+        let mut s = service(crate::services::PrayersForm::III);
+        let list = |n: &[&str]| -> Names { [("sick".to_string(), n.iter().map(|x| x.to_string()).collect())].into() };
+        assert!(follow_with(&bcp, &mut s, list(&["Mary"])));
+        assert!(text(&prayers(&s)).contains("especially Mary;"));
+        assert!(!follow_with(&bcp, &mut s, list(&["Mary"])), "nothing new");
+        assert!(follow_with(&bcp, &mut s, list(&["Mary", "Ann"])));
+        assert!(text(&prayers(&s)).contains("especially Mary and Ann;"));
+        s.prayer_names.as_mut().unwrap().checked = true;
+        assert!(!follow_with(&bcp, &mut s, list(&["Robert"])), "a checked service keeps its names");
+        assert!(text(&prayers(&s)).contains("especially Mary and Ann;"));
+    }
+
+    #[test]
+    fn an_older_service_with_the_prayer_book_text_follows_too() {
+        let mut s = service(crate::services::PrayersForm::III);
+        // As made before places for names: the text, no woven marks.
+        let at = prayers_at(&s).unwrap();
+        let mut doc = names::weave(&bcp("prayers-of-the-people-3").unwrap(), &Names::new());
+        doc.meta.extra.retain(|(k, _)| k != WOVEN_FROM && k != WOVEN);
+        let id = s.cues[at].id.clone();
+        s.set_woven_document(&id, doc).unwrap();
+        s.prayer_names = None;
+        assert!(!follow_with(&bcp, &mut s, Names::new()), "no names: left as it is");
+        assert!(follow_with(&bcp, &mut s, [("departed".to_string(), vec!["James".to_string()])].into()));
+        assert!(text(&prayers(&s)).contains("eternal rest, especially James."));
     }
 
     #[test]
