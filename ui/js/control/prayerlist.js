@@ -25,10 +25,22 @@ const linesOf = (text) =>
     .map((n) => n.trim())
     .filter(Boolean);
 
+/** A screen that fails says so, instead of not opening. */
+function report(promise) {
+  return promise.catch((e) => {
+    console.error(e);
+    toast(`The prayer list could not open: ${e?.message ?? e}`, "error");
+  });
+}
+
 // ---------- the prayer list ----------
 
 /** The prayer list: every group's names, with their weeks on the list. */
-export async function openPrayerList(focusGroup = null) {
+export function openPrayerList(...args) {
+  return report(openPrayerListNow(...args));
+}
+
+async function openPrayerListNow(focusGroup = null) {
   let view = await call("prayer_list_get");
   if (!view) return;
   const perService = view.settings.list_per_service && view.services.length > 0;
@@ -37,7 +49,7 @@ export async function openPrayerList(focusGroup = null) {
   const lists = {};
   const load = () => {
     lists[""] = view.list.names.map((n, i) => ({ ...n, _s: view.weeks[""]?.[i] }));
-    for (const [k] of view.services) lists[k] = (view.list.by_service[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
+    for (const [k] of view.services) lists[k] = (view.list.by_service?.[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
   };
   load();
   const tabs = el("div.seg.parish-tabs");
@@ -138,7 +150,11 @@ export async function openPrayerList(focusGroup = null) {
 // ---------- the open service's names ----------
 
 /** The open service's names, by place; Save marks the list checked. */
-export async function checkPrayerList() {
+export function checkPrayerList(...args) {
+  return report(checkPrayerListNow(...args));
+}
+
+async function checkPrayerListNow() {
   const v = await call("service_prayer_names");
   if (!v) return;
   if (!v.has_places) {
