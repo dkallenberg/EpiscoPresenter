@@ -44,13 +44,36 @@ pub fn is_group(group: &str) -> bool {
 /// The names for a service, by group (`"sick" → ["Mary", "Robert"]`).
 pub type Names = BTreeMap<String, Vec<String>>;
 
+/// A service's names (`[prayer_names]` in its plan): those read in its
+/// Prayers of the People, and whether the list was checked for it.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ServiceNames {
+    /// The list was checked for this service (To do asks until it is).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub checked: bool,
+    /// Who checked it, and when (`YYYY-MM-DD`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub checked_by: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub checked_on: String,
+    pub names: Names,
+}
+
+/// The key of a regular service in [`PrayerList::by_service`]: its day and
+/// time, "sunday 08:00".
+pub fn service_key(day: crate::regular::Weekday, time: &str) -> String {
+    let day = serde_json::to_value(day).ok().and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
+    format!("{day} {}", time.trim())
+}
+
 /// The parish prayer list (`prayer-list.json` in the library folder).
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PrayerList {
     pub names: Vec<ListedName>,
     /// With a list for each regular service (see [`ListSettings`]): the
-    /// names of each, by the regular service's id. `names` is then the
+    /// names of each, by [`service_key`]. `names` is then the
     /// list for services that are not one of them.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub by_service: BTreeMap<String, Vec<ListedName>>,
@@ -112,6 +135,11 @@ pub struct ListSettings {
 }
 
 impl ListSettings {
+    /// The usual settings (not written to `parish.json`).
+    pub fn is_default(&self) -> bool {
+        *self == ListSettings::default()
+    }
+
     /// The weeks after which a name in `group` is dropped, if it is.
     pub fn drop_after(&self, group: &str) -> Option<u32> {
         match self.drop_after_by_group.get(group) {

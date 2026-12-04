@@ -351,7 +351,7 @@ fn replace_cue(service: &mut Service, at: usize, doc: LiturgyDocument) {
 
 /// Whether a cue is the service's Prayers of the People (a Prayer Book
 /// form, or the parish's own).
-fn is_prayers(c: &Cue) -> bool {
+pub(crate) fn is_prayers(c: &Cue) -> bool {
     c.document().is_some_and(|d| {
         d.meta.extra("based_on").is_some_and(|b| PRAYERS_FORMS.contains(&b))
             || d.meta.extra(crate::library::USES) == Some(crate::library::PRAYERS_OF_THE_PEOPLE)
@@ -737,6 +737,12 @@ fn is_proper(cue: &Cue) -> bool {
 /// The service for `day`: a copy of `template` with the day's propers and its
 /// weekly choices emptied (and with
 /// its own, not-yet-saved files), or the standard order.
+/// [`build`] for tests elsewhere: the standard order.
+#[cfg(test)]
+pub(crate) fn build_for_test(date: Date, opts: ServiceOptions) -> Service {
+    build(date, None, None, opts)
+}
+
 fn build(date: Date, title: Option<String>, template: Option<Service>, opts: ServiceOptions) -> Service {
     let day = liturgical_day(date);
     let rite = opts.rite.or(template.as_ref().and_then(|t| t.rite)).unwrap_or_default();
@@ -854,6 +860,7 @@ fn create(
         id.as_deref().filter(|i| i.starts_with("user:")).map(|i| crate::library::load(app, i)).transpose()
     };
     let (prayers, prayer) = (parish(&opts.prayers_item)?, parish(&opts.eucharistic_prayer_item)?);
+    let prayers_id = opts.prayers_item.clone().filter(|i| i.starts_with("user:"));
     let (music, paper) = (opts.music.clone(), opts.paper);
     let mut service = build(date, title, template, opts);
     let mut changed = false;
@@ -862,7 +869,10 @@ fn create(
         changed = true;
     }
     service.paper = paper;
-    if let Some(doc) = prayers {
+    if let Some(mut doc) = prayers {
+        if let Some(id) = &prayers_id {
+            doc.meta.extra.push((crate::prayer_list::WOVEN_FROM.into(), id.clone()));
+        }
         changed |= use_prayers_doc(&mut service, doc);
     }
     if let Some(doc) = prayer {
@@ -873,6 +883,8 @@ fn create(
     }
     service.time = time.map(str::trim).filter(|t| !t.is_empty()).map(String::from);
     service.library_root = crate::storage::root();
+    // The names on the prayer list, read into the Prayers of the People.
+    crate::prayer_list::start_service(app, &mut service);
     // Reading texts from the parish's Bible file, if it has one.
     crate::scripture::fill_service(app, &mut service);
     // The parish's usual music line before the Gospel.
@@ -1088,6 +1100,7 @@ fn clear_weekly(service: &mut Service) {
     use episco_core::ElementCategory as C;
     service.announcements_deck = None;
     service.deck_slides = None;
+    service.prayer_names = None;
     for music in [&mut service.prelude, &mut service.postlude].into_iter().flatten() {
         music.title.clear();
         music.composer.clear();
@@ -1176,6 +1189,8 @@ pub fn template_save(
     }
     let plan = folder.join(PLAN_FILE);
     let mut template = as_template(&service, &name);
+    // No one's names in a template: its prayers as the Prayer Book has them.
+    crate::prayer_list::weave_service(&app, &mut template, false);
     template.save_to(&plan).map_err(|e| e.to_string())?;
     write_meta(&folder, &TemplateMeta { name, seasons })?;
     Ok(plan)
@@ -1262,7 +1277,9 @@ pub fn service_keep(app: AppHandle, engine: State<'_, Engine>, date: String) -> 
 #[tauri::command]
 pub fn service_set_prayers(app: AppHandle, engine: State<'_, Engine>, choice: String) -> CmdResult<()> {
     let doc = if choice.starts_with("user:") {
-        crate::library::load(&app, &choice)?
+        let mut doc = crate::library::load(&app, &choice)?;
+        doc.meta.extra.push((crate::prayer_list::WOVEN_FROM.into(), choice.clone()));
+        doc
     } else {
         let form: PrayersForm = serde_json::from_value(serde_json::Value::String(choice.clone()))
             .map_err(|_| format!("no form “{choice}”"))?;
@@ -1273,6 +1290,8 @@ pub fn service_set_prayers(app: AppHandle, engine: State<'_, Engine>, choice: St
         if !use_prayers_doc(s, doc) {
             return Err("this service has no Prayers of the People to change".to_string());
         }
+        // The service's names, in the new form's places.
+        crate::prayer_list::weave_service(&app, s, true);
         s.modified = true;
         s.rebuild_all();
         Ok(())

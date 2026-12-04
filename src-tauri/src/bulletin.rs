@@ -22,6 +22,11 @@ fn parish_path(app: &AppHandle) -> CmdResult<PathBuf> {
 /// The parish details as saved: the logo relative to the library folder,
 /// since the folder's path differs on each computer.
 fn load_parish(app: &AppHandle) -> ParishInfo {
+    parish(app)
+}
+
+/// The parish details as saved.
+pub(crate) fn parish(app: &AppHandle) -> ParishInfo {
     parish_path(app)
         .ok()
         .and_then(|p| std::fs::read_to_string(p).ok())
@@ -112,7 +117,11 @@ fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
     Ok(match kind {
         DocKind::Bulletin => bulletin::bulletin(&service, &parish),
         DocKind::Script => bulletin::script(&service, &parish),
-        DocKind::Web => bulletin::web(&service, &parish),
+        // The names of the sick may be left off the website.
+        DocKind::Web => match crate::prayer_list::for_website(app, &service) {
+            Some(without) => bulletin::web(&without, &parish),
+            None => bulletin::web(&service, &parish),
+        },
     })
 }
 

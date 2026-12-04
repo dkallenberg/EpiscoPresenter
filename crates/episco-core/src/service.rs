@@ -101,6 +101,9 @@ pub struct Service {
     /// service, or chosen in the Bulletin tab).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paper: Option<crate::bulletin::BulletinPaper>,
+    /// The names read in its Prayers of the People (see [`crate::names`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prayer_names: Option<crate::names::ServiceNames>,
     /// The prelude: on the stream's welcome slide and the bulletin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prelude: Option<crate::music::Music>,
@@ -680,6 +683,17 @@ impl Service {
 
     /// Replaces a liturgy cue's document and marks the cue modified.
     pub fn set_document(&mut self, id: &str, document: LiturgyDocument) -> Result<(), ServiceError> {
+        self.put_document(id, document, true)
+    }
+
+    /// [`Service::set_document`] for a Prayers of the People with the
+    /// service's names read into its places (see [`crate::names::weave`]):
+    /// the one change the Prayer Book's text takes in a service.
+    pub fn set_woven_document(&mut self, id: &str, document: LiturgyDocument) -> Result<(), ServiceError> {
+        self.put_document(id, document, false)
+    }
+
+    fn put_document(&mut self, id: &str, document: LiturgyDocument, guard: bool) -> Result<(), ServiceError> {
         let i = self.position(id)?;
         let ctx = BuildContext {
             color: self.color,
@@ -696,7 +710,10 @@ impl Service {
             // The Prayer Book's text stays as it is: a change becomes a
             // parish version (which carries `created`).
             CueContent::Liturgy { document: d, .. }
-                if d.meta.is_prayer_book_text() && document.meta.extra("created").is_none() && **d != document =>
+                if guard
+                    && d.meta.is_prayer_book_text()
+                    && document.meta.extra("created").is_none()
+                    && **d != document =>
             {
                 return Err(ServiceError::Edit(format!(
                     "“{}” is the Prayer Book's text and cannot be changed. Make a parish version to edit it.",
@@ -866,6 +883,7 @@ impl Service {
             bible: plan.bible.as_deref().and_then(crate::bible::BibleVersion::parse),
             prelude: plan.prelude.filter(|m| !m.is_unset()),
             postlude: plan.postlude.filter(|m| !m.is_unset()),
+            prayer_names: plan.prayer_names,
             preface: plan.preface.filter(|p| !p.trim().is_empty()),
             paper: plan.paper,
             ..Default::default()
@@ -1046,6 +1064,7 @@ impl Service {
             bible: self.bible.map(|b| b.initials().into()),
             prelude: self.prelude.clone().filter(|m| !m.is_unset()),
             postlude: self.postlude.clone().filter(|m| !m.is_unset()),
+            prayer_names: self.prayer_names.clone(),
             preface: self.preface.clone(),
             paper: self.paper,
             looks: self.looks.clone(),
@@ -1119,6 +1138,8 @@ struct ServicePlan {
     prelude: Option<crate::music::Music>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     postlude: Option<crate::music::Music>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    prayer_names: Option<crate::names::ServiceNames>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     looks: BTreeMap<ElementCategory, CueLooks>,
     #[serde(default, rename = "cue")]
@@ -1328,6 +1349,20 @@ mod tests {
         assert!(roles("sung").iter().all(Option::is_none), "sung: as a hymn");
         assert_eq!(s.cue("said").unwrap().sanctuary.layout, crate::look::Layout::Centered);
         assert_eq!(s.cue("sung").unwrap().sanctuary.layout, crate::look::Layout::Lyrics);
+    }
+
+    #[test]
+    fn the_prayer_names_are_saved_with_the_service() {
+        let dir = fixture("prayernames");
+        let mut s = Service::load_plan(dir.join("service.toml")).unwrap().service;
+        let mut names = crate::names::ServiceNames { checked: true, checked_by: "Rector".into(), ..Default::default() };
+        names.names.insert("sick".into(), vec!["Mary".into(), "the Williams family".into()]);
+        s.prayer_names = Some(names);
+        let plan = dir.join("copy").join("service.toml");
+        s.save_to(&plan).unwrap();
+        assert!(std::fs::read_to_string(&plan).unwrap().contains("[prayer_names.names]"));
+        assert_eq!(Service::load_plan(&plan).unwrap().service.prayer_names, s.prayer_names);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
