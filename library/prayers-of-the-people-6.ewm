@@ -21,7 +21,7 @@ bulletin: full
 
 [Leader] For the peace and unity of the Church of God;
 [People] **For all who proclaim the Gospel, and all who seek the Truth.**
-[Leader] For {{presiding_bishop+bishop:N.; and for |[*N.* our Presiding Bishop, and *N.* (*N.*) our Bishop(s); and for] }}all bishops and other ministers;
+[Leader] For {{archbishop+presiding_bishop+bishop+clergy:N.; and for |[*N.* our Presiding Bishop, and *N.* (*N.*) our Bishop(s); and for] }}all bishops and other ministers;
 [People] **For all who serve God in his Church.**
 [Leader] For the special needs and concerns of this congregation.
 [Rubric] *Silence*

@@ -54,10 +54,12 @@ fn text(doc: &LiturgyDocument) -> String {
 
 fn every_name() -> Names {
     let n = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    // As a service has them: standing names with their titles.
     [
-        ("presiding_bishop", n(&["Sean"])),
-        ("bishop", n(&["Douglas"])),
-        ("clergy", n(&["Fr. Thomas", "Mtr. Sarah"])),
+        ("archbishop", n(&["Justin, Archbishop of Canterbury"])),
+        ("presiding_bishop", n(&["Michael, our Presiding Bishop"])),
+        ("bishop", n(&["Douglas, our Bishop"])),
+        ("clergy", n(&["Fr. Thomas, Rector", "Mtr. Sarah, Assistant Priest"])),
         ("leaders", n(&["Joe, our President"])),
         ("community", n(&["the teachers of Lincoln School"])),
         ("sick", n(&["Mary", "Robert", "the Williams family"])),
@@ -115,22 +117,23 @@ fn petitions_read_aloud() {
     let names = every_name();
     let t = |lib: &str| text(&names::weave(&library(lib), &names));
     let iii = t("prayers-of-the-people-3.ewm");
-    assert!(iii.contains("We pray for all bishops, priests, and deacons, especially Sean, our Presiding Bishop; Douglas, our Bishop; Fr. Thomas; and Mtr. Sarah;"), "{iii}");
+    assert!(iii.contains("We pray for all bishops, priests, and deacons, especially Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; Douglas, our Bishop; Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest;"), "{iii}");
     assert!(iii.contains("from any grief or trouble, especially Mary, Robert, and the Williams family;"), "{iii}");
     assert!(iii.contains("Give to the departed eternal rest, especially James."), "{iii}");
     assert!(iii.contains("We give thanks for the birth of Lucas. Let us pray for our own needs"), "{iii}");
     let ii = t("prayers-of-the-people-2.ewm");
     assert!(ii.contains("for the departed, especially James. Pray"), "{ii}");
-    assert!(ii.contains("for our Bishop(s) Douglas; for this gathering"), "{ii}");
+    assert!(ii.contains("throughout the world; for Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop; for Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest; for this gathering"), "{ii}");
     let iv = t("prayers-of-the-people-4.ewm");
     assert!(iv.contains("serve the common good. We pray for Joe, our President."), "{iv}");
     assert!(ii.contains("I ask your prayers for Mary, Robert, and the Williams family."), "{ii}");
     let v = t("prayers-of-the-people-5.ewm");
-    assert!(v.contains("For Sean our Presiding Bishop, for Douglas our own Bishop(s),"), "{v}");
+    assert!(v.contains("For Justin, Archbishop of Canterbury; and Michael, our Presiding Bishop, for Douglas, our Bishop, for all bishops and other ministers, especially Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the holy people of God"), "{v}");
     let vi = t("prayers-of-the-people-6.ewm");
     assert!(vi.contains("We pray for all who have died, especially James, that they may"), "{vi}");
     let i = t("prayers-of-the-people-1.ewm");
-    assert!(i.contains("For our Bishop Douglas, and for all the clergy and people"), "{i}");
+    // Form I, as the parish reads it.
+    assert!(i.contains("For Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and people, let us pray to the Lord."), "{i}");
     let r1 = t("rite1/prayers-of-the-people.ewm");
     assert!(r1.contains("to comfort and succor Mary, Robert, and the Williams family, and all those"), "{r1}");
 }

@@ -185,11 +185,14 @@ read in (see [prayer-names-plan.md](prayer-names-plan.md)):
 
 `{{groups:with names|without}}`, all on one line:
 
-* **groups**: the prayer-list groups whose names go here, joined with `+`:
-  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community`, `sick`,
-  `departed`, `thanksgivings`, `saints`. Where several share a place, the
-  bishops' names carry their title (*Sean, our Presiding Bishop; Douglas,
-  our Bishop; and Fr. Thomas*).
+* **groups**: the prayer-list groups whose names go here, joined with `+`,
+  read together in that order: the weekly `sick`, `departed`,
+  `thanksgivings`, `saints`, and the standing `archbishop`,
+  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community`. Standing
+  names are read with their titles (*Justin, Archbishop of Canterbury;
+  Michael, our Presiding Bishop; and Douglas, our Bishop*), so a place for
+  them stands in for the Prayer Book's title too (`{{bishop:N.|our
+  Bishop}}`).
 * **with names**: the words read when there are names, exactly as written
   (spaces and punctuation included, no formatting); `N.` stands for the
   names (*Mary, Robert, and the Williams family*). `N..` is the names and

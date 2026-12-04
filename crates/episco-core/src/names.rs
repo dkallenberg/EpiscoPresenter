@@ -19,26 +19,54 @@ use serde::{Deserialize, Serialize};
 use crate::calendar::Date;
 use crate::document::{Block, Line, LiturgyDocument, NamePlace, Span};
 
-/// The title names in a group take where several groups share one place:
-/// one, and more than one ("our Bishop", "our Bishops").
-pub type Title = Option<(&'static str, &'static str)>;
+/// A prayer-list group: its key, its label, whether its names change week
+/// to week, and the title its names are read with when they have none of
+/// their own ("our Presiding Bishop").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Group {
+    pub key: &'static str,
+    pub label: &'static str,
+    /// The sick, the departed, thanksgivings and saints: checked each week,
+    /// with weeks on the list, and dropped after a number of weeks if the
+    /// parish says so. The others change only after years.
+    pub weekly: bool,
+    /// The usual title, read after the name ("Michael, our Presiding
+    /// Bishop"); a name may have its own ("Mtr. Sarah, Assistant Priest").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<&'static str>,
+}
 
-/// The prayer-list groups: key, label, and [`Title`].
-pub const GROUPS: [(&str, &str, Title); 9] = [
-    ("presiding_bishop", "Our Presiding Bishop", Some(("our Presiding Bishop", "our Presiding Bishops"))),
-    ("bishop", "Our Bishop(s)", Some(("our Bishop", "our Bishops"))),
-    ("clergy", "Clergy", None),
-    ("leaders", "Those in authority", None),
-    ("community", "This community", None),
-    ("sick", "The sick and those in need", None),
-    ("departed", "The departed", None),
-    ("thanksgivings", "Thanksgivings", None),
-    ("saints", "Saints remembered", None),
+const fn group(key: &'static str, label: &'static str, weekly: bool, title: Option<&'static str>) -> Group {
+    Group { key, label, weekly, title }
+}
+
+/// The prayer-list groups, in the order they are listed.
+pub const GROUPS: [Group; 10] = [
+    group("sick", "The sick and those in need", true, None),
+    group("departed", "The departed", true, None),
+    group("thanksgivings", "Thanksgivings", true, None),
+    group("saints", "Saints remembered", true, None),
+    group("archbishop", "Archbishop", false, Some("Archbishop of Canterbury")),
+    group("presiding_bishop", "Our Presiding Bishop", false, Some("our Presiding Bishop")),
+    group("bishop", "Our Bishop(s)", false, Some("our Bishop")),
+    group("clergy", "Clergy", false, None),
+    group("leaders", "Those in authority", false, None),
+    group("community", "This community", false, None),
 ];
+
+/// The group `key`, if there is one.
+pub fn group_of(key: &str) -> Option<&'static Group> {
+    GROUPS.iter().find(|g| g.key == key)
+}
+
+/// Whether names in `key` change week to week (see [`Group::weekly`]).
+pub fn is_weekly(key: &str) -> bool {
+    group_of(key).is_some_and(|g| g.weekly)
+}
 
 /// Whether `group` is one of [`GROUPS`].
 pub fn is_group(group: &str) -> bool {
-    GROUPS.iter().any(|(k, ..)| *k == group)
+    group_of(group).is_some()
 }
 
 /// The names for a service, by group (`"sick" → ["Mary", "Robert"]`).
@@ -87,6 +115,10 @@ pub struct ListedName {
     pub group: String,
     /// As it is to be read: "Mary", "the Williams family", "Fr. Thomas".
     pub name: String,
+    /// The bishops', clergy's and leaders' title, read after the name:
+    /// "Rector", "Archbishop of Canterbury". Empty: the group's usual one.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub title: String,
     /// When it was put on the list (or kept again), `YYYY-MM-DD`.
     pub added: String,
     /// Who put it on the list.
@@ -95,6 +127,21 @@ pub struct ListedName {
 }
 
 impl ListedName {
+    /// The name as it is read: with its title for the groups that change
+    /// only after years ("Michael, our Presiding Bishop").
+    pub fn read_as(&self) -> String {
+        let name = self.name.trim();
+        let group = group_of(&self.group);
+        if group.is_some_and(|g| g.weekly) {
+            return name.to_string();
+        }
+        let title = Some(self.title.trim()).filter(|t| !t.is_empty()).or(group.and_then(|g| g.title));
+        match title {
+            Some(t) => format!("{name}, {t}"),
+            None => name.to_string(),
+        }
+    }
+
     /// Whole weeks on the list by `date` (0 in its first week, or before it
     /// was added).
     pub fn weeks_on(&self, date: Date) -> u32 {
@@ -142,6 +189,9 @@ impl ListSettings {
 
     /// The weeks after which a name in `group` is dropped, if it is.
     pub fn drop_after(&self, group: &str) -> Option<u32> {
+        if !is_weekly(group) {
+            return None;
+        }
         match self.drop_after_by_group.get(group) {
             Some(rule) => *rule,
             None => self.drop_after_weeks,
@@ -174,7 +224,7 @@ impl PrayerList {
         let mut out = Names::new();
         for n in self.list_for(settings, regular) {
             if !n.name.trim().is_empty() && !settings.is_dropped(n, date) {
-                out.entry(n.group.clone()).or_default().push(n.name.trim().to_string());
+                out.entry(n.group.clone()).or_default().push(n.read_as());
             }
         }
         out
@@ -209,28 +259,11 @@ pub fn join_names(names: &[String]) -> String {
     }
 }
 
-/// The names that go in `place`, read aloud; empty when there are none.
+/// The names that go in `place`, read aloud, its groups' together in
+/// order; empty when there are none.
 pub fn names_for(place: &NamePlace, names: &Names) -> String {
-    let groups: Vec<(&String, &Vec<String>)> = place
-        .groups
-        .iter()
-        .filter_map(|g| names.get(g).map(|n| (g, n)))
-        .filter(|(_, n)| n.iter().any(|n| !n.trim().is_empty()))
-        .collect();
-    if place.groups.len() == 1 {
-        return groups.first().map(|(_, n)| join_names(n)).unwrap_or_default();
-    }
-    // Several groups share the place: each group's names with its title.
-    let mut items = Vec::new();
-    for (g, n) in groups {
-        let title = GROUPS.iter().find(|(k, ..)| *k == g.as_str()).and_then(|(.., t)| *t);
-        let n: Vec<String> = n.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
-        match title {
-            Some((one, many)) => items.push(format!("{}, {}", join_names(&n), if n.len() > 1 { many } else { one })),
-            None => items.extend(n),
-        }
-    }
-    join_names(&items)
+    let all: Vec<String> = place.groups.iter().filter_map(|g| names.get(g)).flatten().cloned().collect();
+    join_names(&all)
 }
 
 /// `doc` with `names` in its places for names. A place with no names keeps
@@ -319,7 +352,7 @@ pub fn places(doc: &LiturgyDocument) -> Vec<NamePlace> {
 /// The prayer-list groups `doc` has places for, in [`GROUPS`] order.
 pub fn groups_in(doc: &LiturgyDocument) -> Vec<&'static str> {
     let used: Vec<String> = places(doc).into_iter().flat_map(|p| p.groups).collect();
-    GROUPS.iter().map(|(k, ..)| *k).filter(|k| used.iter().any(|u| u == k)).collect()
+    GROUPS.iter().map(|g| g.key).filter(|k| used.iter().any(|u| u == k)).collect()
 }
 
 /// Whether `doc` has any place for names.
@@ -344,27 +377,29 @@ pub fn from_weaver(json: &str, added: &str, added_by: &str) -> Result<Vec<Listed
     let mut out = Vec::new();
     for (field, group) in fields {
         let Some(text) = data.get(field).and_then(|t| t.as_str()) else { continue };
-        for name in split_names(text) {
-            let (group, name) = match group {
-                "bishop" => bishop_of(&name),
-                _ => (group, name),
+        for item in split_names(text) {
+            let group = if group == "bishop" { bishop_of(&item) } else { group };
+            // The groups that change only after years keep a title apart:
+            // "Fr. Thomas, Rector".
+            let (name, title) = match item.split_once(',') {
+                Some((n, t)) if !is_weekly(group) => (n.trim().to_string(), t.trim().to_string()),
+                _ => (item.clone(), String::new()),
             };
-            out.push(ListedName { group: group.into(), name, added: added.into(), added_by: added_by.into() });
+            out.push(ListedName { group: group.into(), name, title, added: added.into(), added_by: added_by.into() });
         }
     }
     Ok(out)
 }
 
-/// "Michael, our Presiding Bishop" → the Presiding Bishop, "Michael".
-fn bishop_of(item: &str) -> (&'static str, String) {
-    let first = || item.split(',').next().unwrap_or(item).trim().to_string();
+/// Which bishop "Michael, our Presiding Bishop" is: the Presiding Bishop.
+fn bishop_of(item: &str) -> &'static str {
     let lower = item.to_lowercase();
     if lower.contains("presiding bishop") {
-        ("presiding_bishop", first())
-    } else if lower.contains("our bishop") {
-        ("bishop", first())
+        "presiding_bishop"
+    } else if lower.contains("archbishop") || lower.contains("primate") {
+        "archbishop"
     } else {
-        ("bishop", item.trim().to_string())
+        "bishop"
     }
 }
 
@@ -428,11 +463,35 @@ mod tests {
     fn a_place_added_to_the_prayer_book_adds_nothing_when_empty() {
         let d = doc("[Leader] We pray for all bishops, priests, and deacons{{presiding_bishop+bishop+clergy:, especially N.|}};");
         assert_eq!(weave(&d, &Names::new()), doc("[Leader] We pray for all bishops, priests, and deacons;"));
-        let n = names(&[("presiding_bishop", &["Sean"]), ("bishop", &["Douglas"]), ("clergy", &["Fr. Thomas"])]);
+        // A service's names are as read, titles and all (ListedName::read_as).
+        let n = names(&[
+            ("presiding_bishop", &["Sean, our Presiding Bishop"]),
+            ("bishop", &["Douglas, our Bishop"]),
+            ("clergy", &["Fr. Thomas, Rector"]),
+        ]);
         assert_eq!(
             text(&weave(&d, &n)),
-            "We pray for all bishops, priests, and deacons, especially Sean, our Presiding Bishop; Douglas, our Bishop; and Fr. Thomas;"
+            "We pray for all bishops, priests, and deacons, especially Sean, our Presiding Bishop; Douglas, our Bishop; and Fr. Thomas, Rector;"
         );
+    }
+
+    #[test]
+    fn standing_names_are_read_with_their_titles() {
+        let n = |group: &str, name: &str, title: &str| ListedName {
+            group: group.into(),
+            name: name.into(),
+            title: title.into(),
+            ..Default::default()
+        };
+        assert_eq!(n("presiding_bishop", "Michael", "").read_as(), "Michael, our Presiding Bishop");
+        assert_eq!(n("bishop", "Mary", "our Bishop Suffragan").read_as(), "Mary, our Bishop Suffragan");
+        assert_eq!(n("clergy", "Fr. Thomas", "Rector").read_as(), "Fr. Thomas, Rector");
+        assert_eq!(n("clergy", "Deacon John", "").read_as(), "Deacon John");
+        assert_eq!(n("sick", "Mary", "ignored").read_as(), "Mary", "weekly names have no title");
+        // Names that change only after years are never dropped.
+        let s = ListSettings { drop_after_weeks: Some(4), ..Default::default() };
+        let old = ListedName { added: "2020-01-05".into(), ..n("bishop", "Douglas", "") };
+        assert!(!s.is_dropped(&old, "2026-12-06".parse().unwrap()));
     }
 
     #[test]
@@ -454,12 +513,8 @@ mod tests {
 
     #[test]
     fn weeks_on_the_list_and_dropping() {
-        let n = ListedName {
-            group: "sick".into(),
-            name: "Mary".into(),
-            added: "2026-11-01".into(),
-            added_by: String::new(),
-        };
+        let n =
+            ListedName { group: "sick".into(), name: "Mary".into(), added: "2026-11-01".into(), ..Default::default() };
         let on = |d: &str| d.parse::<Date>().unwrap();
         assert_eq!(n.weeks_label(on("2026-11-07")), "new this week");
         assert_eq!(n.weeks_label(on("2026-11-08")), "1 week");
@@ -484,7 +539,7 @@ mod tests {
             group: "sick".into(),
             name: n.into(),
             added: "2026-11-01".into(),
-            added_by: String::new(),
+            ..Default::default()
         };
         let list =
             PrayerList { names: vec![name("Mary")], by_service: [("10:30".to_string(), vec![name("Ann")])].into() };
@@ -504,13 +559,14 @@ mod tests {
             "sick":"Mary, Robert, David, Elizabeth, and all suffering from illness",
             "departed":"James Miller, Susan Vance, and all the faithful departed",
             "thanksgivings":"the birth of Lucas, and the wedding anniversary of John and Clara"}}"#;
-        let got: Vec<(String, String)> =
-            from_weaver(json, "2026-12-04", "").unwrap().into_iter().map(|n| (n.group, n.name)).collect();
+        let names = from_weaver(json, "2026-12-04", "").unwrap();
+        let got: Vec<(String, String)> = names.iter().map(|n| (n.group.clone(), n.read_as())).collect();
         let want = |g: &str, n: &str| (g.to_string(), n.to_string());
-        assert!(got.contains(&want("presiding_bishop", "Michael")));
-        assert!(got.contains(&want("bishop", "Douglas")));
-        assert!(got.contains(&want("bishop", "Justin, Archbishop of Canterbury")));
+        assert!(got.contains(&want("archbishop", "Justin, Archbishop of Canterbury")));
+        assert!(got.contains(&want("presiding_bishop", "Michael, our Presiding Bishop")));
+        assert!(got.contains(&want("bishop", "Douglas, our Bishop")));
         assert!(got.contains(&want("clergy", "Fr. Thomas, Rector")));
+        assert!(names.iter().any(|n| n.name == "Mtr. Sarah" && n.title == "Assistant Priest"));
         assert_eq!(got.iter().filter(|(g, _)| g == "sick").count(), 4);
         assert!(got.contains(&want("departed", "Susan Vance")));
         assert!(got.iter().all(|(_, n)| !n.starts_with("all")));

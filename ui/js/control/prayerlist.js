@@ -62,48 +62,65 @@ async function openPrayerListNow(focusGroup = null) {
       ),
     );
     const rows = lists[list];
+    const section = (g) => {
+      const mine = rows.filter((n) => n.group === g.key);
+      const add = () => {
+        rows.push({ group: g.key, name: "", title: "", added: "", added_by: "" });
+        render();
+        body.querySelector(`[data-group="${g.key}"] .prayer-row:last-of-type input`)?.focus();
+      };
+      const name = (n) =>
+        el("input", {
+          value: n.name,
+          placeholder: g.weekly ? "A name, as it is to be read" : "Name, e.g. Fr. Thomas",
+          oninput: (e) => (n.name = e.target.value),
+          onkeydown: (e) => e.key === "Enter" && (e.preventDefault(), add()),
+        });
+      const remove = (n) =>
+        el("button.small.staff-remove", { title: "Take off the list", onclick: () => (rows.splice(rows.indexOf(n), 1), render()) }, "✕");
+      return el(
+        `section.prayer-group${g.weekly ? "" : ".standing"}`,
+        { dataset: { group: g.key } },
+        el("h4", {}, g.label, el("span.muted.small", {}, mine.length ? ` · ${mine.length}` : "")),
+        ...mine.map((n) =>
+          g.weekly
+            ? el(
+                "div.prayer-row",
+                {},
+                name(n),
+                el(
+                  `span.small.prayer-weeks${n._s?.due ? ".warn-text" : ".muted"}`,
+                  { title: n.added ? `Added ${n.added}${n.added_by ? ` by ${n.added_by}` : ""}` : "Added when saved" },
+                  n.added ? (n._s?.weeks ?? "") + (n._s?.due ? " · last week" : "") : "new",
+                ),
+                el(
+                  "button.small",
+                  { title: "Start this name's weeks on the list again from today", disabled: !n.added, onclick: () => ((n.added = ""), (n._s = null), render()) },
+                  "Keep again",
+                ),
+                remove(n),
+              )
+            : el(
+                "div.prayer-row.titled",
+                {},
+                name(n),
+                el("input", {
+                  value: n.title ?? "",
+                  placeholder: g.title ? `${g.title} (the usual)` : "Title, e.g. Rector",
+                  title: "Read after the name: “Fr. Thomas, Rector”",
+                  oninput: (e) => (n.title = e.target.value),
+                }),
+                remove(n),
+              ),
+        ),
+        el("button.small.link", { onclick: add }, "+ Add a name"),
+      );
+    };
     body.replaceChildren(
-      ...view.groups.map(([g, label]) => {
-        const mine = rows.filter((n) => n.group === g);
-        const add = () => {
-          rows.push({ group: g, name: "", added: "", added_by: "" });
-          render();
-          body.querySelector(`[data-group="${g}"] .prayer-row:last-of-type input`)?.focus();
-        };
-        return el(
-          "section.prayer-group",
-          { dataset: { group: g } },
-          el("h4", {}, label, el("span.muted.small", {}, mine.length ? ` · ${mine.length}` : "")),
-          ...mine.map((n) =>
-            el(
-              "div.prayer-row",
-              {},
-              el("input", {
-                value: n.name,
-                placeholder: "A name, as it is to be read",
-                oninput: (e) => (n.name = e.target.value),
-                onkeydown: (e) => e.key === "Enter" && (e.preventDefault(), add()),
-              }),
-              el(
-                `span.small.prayer-weeks${n._s?.due ? ".warn-text" : ".muted"}`,
-                { title: n.added ? `Added ${n.added}${n.added_by ? ` by ${n.added_by}` : ""}` : "Added when saved" },
-                n.added ? (n._s?.weeks ?? "") + (n._s?.due ? " · last week" : "") : "new",
-              ),
-              el(
-                "button.small",
-                {
-                  title: "Start this name's weeks on the list again from today",
-                  disabled: !n.added,
-                  onclick: () => ((n.added = ""), (n._s = null), render()),
-                },
-                "Keep again",
-              ),
-              el("button.small.staff-remove", { title: "Take off the list", onclick: () => (rows.splice(rows.indexOf(n), 1), render()) }, "✕"),
-            ),
-          ),
-          el("button.small.link", { onclick: add }, "+ Add a name"),
-        );
-      }),
+      el("h3.prayer-part", {}, "Week to week"),
+      el("div.prayer-part-groups", {}, view.groups.filter((g) => g.weekly).map(section)),
+      el("h3.prayer-part", {}, "Changes rarely", el("span.muted.small", {}, " — read with their titles: “Michael, our Presiding Bishop”")),
+      el("div.prayer-part-groups", {}, view.groups.filter((g) => !g.weekly).map(section)),
     );
   };
   const file = el("input", {
@@ -162,14 +179,17 @@ async function checkPrayerListNow() {
   }
   const boxes = {};
   const listed = (g) => v.list.filter((n) => n.group === g);
-  const groups = v.groups.map(([g, label]) => {
+  const weekly = v.groups.filter((g) => g.weekly);
+  const standing = v.groups.filter((g) => !g.weekly);
+  const groups = weekly.map((grp) => {
+    const g = grp.key;
     boxes[g] = el("textarea", { rows: Math.max(2, (v.names.names[g] ?? []).length + 1), placeholder: "Blank: the Prayer Book's words" }, (v.names.names[g] ?? []).join("\n"));
     const petitions = v.places.filter((p) => p.groups.includes(g)).map((p) => p.petition || p.with);
     const onList = listed(g);
     return el(
       "div.prayer-check",
       {},
-      field(label, boxes[g]),
+      field(grp.label, boxes[g]),
       el(
         "div.prayer-check-side",
         {},
@@ -190,10 +210,19 @@ async function checkPrayerListNow() {
       ),
     );
   });
+  // The bishops, clergy and the rest: as the prayer list has them.
+  const standingNames = standing.flatMap((g) => v.list_names[g.key] ?? []);
+  const standingNote = standing.length
+    ? el(
+        "p.small.muted",
+        {},
+        standingNames.length ? `Also read, from the prayer list: ${standingNames.join("; ")}.` : "No bishops, clergy or others on the prayer list: those petitions keep the Prayer Book's words.",
+      )
+    : null;
   const fromList = () => {
-    for (const [g] of v.groups) boxes[g].value = (v.list_names[g] ?? []).join("\n");
+    for (const g of weekly) boxes[g.key].value = (v.list_names[g.key] ?? []).join("\n");
   };
-  const names = () => Object.fromEntries(v.groups.map(([g]) => [g, linesOf(boxes[g].value)]));
+  const names = () => Object.fromEntries(weekly.map((g) => [g.key, linesOf(boxes[g.key].value)]));
   const save = async () => {
     const args = { names: names(), checked: true };
     try {
@@ -213,10 +242,11 @@ async function checkPrayerListNow() {
   const date = new Date(`${v.date}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   popup({
     title: "Check the prayer list",
-    about: `The names read in ${v.form || "the Prayers of the People"} on ${date}, one to a line. A box left blank keeps the Prayer Book's words. Beside each, the prayer list and how long each name has been on.`,
+    about: `This week's names in ${v.form || "the Prayers of the People"} on ${date}, one to a line. A box left blank keeps the Prayer Book's words. Beside each, the prayer list and how long each name has been on.`,
     body: [
       v.names.checked ? el("p.small.ok-text", {}, `Checked${v.names.checked_by ? ` by ${v.names.checked_by}` : ""}${v.names.checked_on ? ` on ${v.names.checked_on}` : ""}.`) : null,
       el("div.prayer-checks", {}, groups),
+      standingNote,
       el("div", {}, el("button.small", { onclick: fromList, title: "Put in the names on the prayer list now" }, "Use the prayer list")),
     ],
     save,
@@ -266,7 +296,7 @@ export async function prayerSettingsPane(settings) {
   const showN = (sel, n) => (n.hidden = sel.value !== "weeks");
   parishKeep.addEventListener("change", () => showN(parishKeep, parishWeeks));
   showN(parishKeep, parishWeeks);
-  const groups = view.groups.map(([g, label]) => {
+  const groups = view.groups.filter((x) => x.weekly).map(({ key: g, label }) => {
     const has = Object.hasOwn(s.drop_after_by_group, g);
     const own = s.drop_after_by_group[g];
     const sel = keepSel(!has ? "parish" : own ? "weeks" : "never", true);
@@ -286,7 +316,7 @@ export async function prayerSettingsPane(settings) {
     el("p.muted.small", {}, "The prayer list's names are read in each service's Prayers of the People. Edit the names with Prayer list… (in the Bulletin tab)."),
     field("Lists", per),
     el("p.muted.small", {}, view.services.length ? "With a list for each, a service uses its regular service's list (by its day and time), else the list for any other service." : "A list for each needs the regular services (Services tab)."),
-    el("div.field", {}, el("span", {}, "Names stay on the list"), el("div.prayer-rule", {}, parishKeep, parishWeeks)),
+    el("div.field", {}, el("span", {}, "The sick, the departed, thanksgivings and saints stay on the list"), el("div.prayer-rule", {}, parishKeep, parishWeeks)),
     el("details", {}, el("summary.small", {}, "A rule for each group"), el("div.prayer-rules", {}, groups.map((x) => x.node))),
     el("label.field.check", {}, sick, el("span", {}, "Leave the names of the sick off the website bulletin (the printed bulletin and the script keep them)")),
   );

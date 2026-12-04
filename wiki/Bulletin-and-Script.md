@@ -215,16 +215,22 @@ posting words online; its notice from Parish details prints at the end.
 ## The prayer list
 
 **Prayer list…** (in the bar above the bulletin) holds the names read in
-the Prayers of the People: the bishops, clergy, those in authority, the
-community, the sick, the departed, thanksgivings and saints. Type a name as
-it is to be read (*Mary*, *the Williams family*, *Fr. Thomas*). Each name
-shows how many weeks it has been on the list; **Keep again** starts its
-weeks again, **✕** takes it off. A list from the *Prayers of the People
+the Prayers of the People, in two parts:
+
+* **Week to week**: the sick, the departed, thanksgivings and saints. Type
+  a name as it is to be read (*Mary*, *the Williams family*). Each name
+  shows how many weeks it has been on the list; **Keep again** starts its
+  weeks again, **✕** takes it off.
+* **Changes rarely**: the Archbishop, the Presiding Bishop, your bishop(s),
+  the clergy, those in authority and the community, each with a title
+  read after the name (*Fr. Thomas*, *Rector*). Every service reads these
+  as the list has them.
+ A list from the *Prayers of the People
 Weaver* comes in with **Import Weaver list…**.
 
 A service follows the list, so its prayers change as soon as you save the
 list, until the list is checked for it: **To do → Check the prayer list**
-shows its names, which you can change for that service only, and
+shows this week's names, which you can change for that service only, and
 **Checked ✓** keeps them. After that, **Use the prayer list** brings in
 later changes. A box left blank keeps the Prayer Book's words.
 

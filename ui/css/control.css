@@ -865,7 +865,10 @@ body.library-edit .meta-form .plan-row,
 body.library-edit .hold-toggle { display: none !important; }
 
 /* The prayer list and a service's names (prayerlist.js). */
-.prayer-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px 18px; max-height: 56vh; overflow: auto; padding-right: 4px; }
+.prayer-groups { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow: auto; padding-right: 4px; }
+.prayer-part { margin: 6px 0 0; font-size: 14px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+.prayer-part-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px 18px; }
+.prayer-row.titled { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; }
 .prayer-group { display: flex; flex-direction: column; gap: 6px; }
 .prayer-group h4 { margin: 0; font-size: 13px; }
 .prayer-group > .link { align-self: flex-start; }

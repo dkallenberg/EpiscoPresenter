@@ -12,7 +12,7 @@ bulletin: full
 
 ---
 
-[Deacon] For {{presiding_bishop:N.|*N.*}} our Presiding Bishop, for {{bishop:N.|*N.* (*N.*)}} our own Bishop(s), for all bishops and other ministers, and for all the holy people of God, we pray to you, O Lord.
+[Deacon] For {{archbishop+presiding_bishop:N.|*N.* our Presiding Bishop}}, for {{bishop:N.|*N.* (*N.*) our own Bishop(s)}}, for all bishops and other ministers{{clergy:, especially N.,|,}} and for all the holy people of God, we pray to you, O Lord.
 [Deacon] For all who fear God and believe in you, Lord Christ, that our divisions may cease, and that all may be one as you and the Father are one, we pray to you, O Lord.
 
 ---

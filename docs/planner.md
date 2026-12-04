@@ -272,12 +272,21 @@ module), so they always match.
 ### Names in the Prayers of the People
 
 The **prayer list** holds the names read in the Prayers of the People:
-**Prayer list…** in the Documents bar. Its groups are *Our Presiding
-Bishop*, *Our Bishop(s)*, *Clergy*, *Those in authority*, *This
-community*, *The sick and those in need*, *The departed*,
-*Thanksgivings* and *Saints remembered*. Each name shows how long it has
-been on the list (*new this week*, *5 weeks*); **Keep again** starts its
-weeks again from today. **Import Weaver list…** adds the names from a
+**Prayer list…** in the Documents bar. It has two parts:
+
+* **Week to week**: *The sick and those in need*, *The departed*,
+  *Thanksgivings* and *Saints remembered*. Each name shows how long it has
+  been on the list (*new this week*, *5 weeks*); **Keep again** starts its
+  weeks again from today.
+* **Changes rarely**: *Archbishop*, *Our Presiding Bishop*, *Our
+  Bishop(s)*, *Clergy*, *Those in authority* and *This community*, each
+  name with a title read after it (*Fr. Thomas, Rector*; a bishop with
+  none is *our Bishop*). In Form I: *For Justin, Archbishop of Canterbury;
+  Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas,
+  Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and
+  people, let us pray to the Lord.* These are never dropped, and every
+  service reads them as the list has them.
+ **Import Weaver list…** adds the names from a
 *Prayers of the People Weaver* export (`.json`). The list is
 `prayer-list.json` in the library folder, copied between computers like
 the parish details.
@@ -297,15 +306,15 @@ the parish details.
   texts ([ewm-format.md](ewm-format.md#places-for-names)), so a parish's
   own Prayers of the People can have them too.
 * **To do** lists **Check the prayer list** until it is checked for the
-  service: each group's names, one to a line, beside its petition and the
+  service: this week's names (the four weekly groups), one to a line, beside its petition and the
   list's names with their weeks (a name in its last week is marked).
   **Use the prayer list** takes the list's names as they are now;
   **Checked ✓** saves. **⚙ Settings → Service settings → Names…** opens the
   same window.
 * **Parish details → Prayer list**: one list for every service (the
-  usual) or a list for each regular service; names kept until taken off
-  (the usual) or dropped after a number of weeks, with a rule of its own
-  for any group (the sick after 4 weeks, the clergy never); and whether to
+  usual) or a list for each regular service; the weekly names kept until
+  taken off (the usual) or dropped after a number of weeks, with a rule of
+  its own for any of the four (the sick after 4 weeks); and whether to
   leave the names of the sick off the website bulletin (the printed
   bulletin and the script keep them).
 * The Prayer Book's text still cannot be edited in a service; a parish

@@ -146,3 +146,14 @@ pages, and the format spec.
   empty place adds nothing, so with no names they read as the Prayer Book.
 * The Prayer Book's text in a service still cannot be edited; reading names
   in is the one change it takes (`Service::set_woven_document`).
+* The groups are in two parts. **Week to week**: the sick, the departed,
+  thanksgivings, saints (weeks on the list, dropping, checked each week).
+  **Changes rarely**: Archbishop (added), Presiding Bishop, our Bishop(s),
+  clergy, those in authority, community: each name has a title read after
+  it, is never dropped, and every service follows the list for them, even
+  once checked.
+* Bishop and clergy places stand in for the Prayer Book's title, so it is
+  never read twice. Form I: *For Justin, Archbishop of Canterbury; Michael,
+  our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas, Rector;
+  and Mtr. Sarah, Assistant Priest, and for all the clergy and people, let
+  us pray to the Lord.*

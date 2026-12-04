@@ -6,7 +6,7 @@ bulletin: full
 ---
 
 [Rubric] *In the course of the silence after each bidding, the People offer their own prayers, either silently or aloud.*
-[Leader] I ask your prayers for God's people throughout the world; for our Bishop(s) {{bishop:N.|*N.*}}; for this gathering; and for all ministers and people. Pray for the Church.
+[Leader] I ask your prayers for God's people throughout the world; for {{archbishop+presiding_bishop+bishop:N.|our Bishop(s) *N.*}};{{clergy: for N.;|}} for this gathering; and for all ministers and people. Pray for the Church.
 [Rubric] *Silence*
 [Leader] I ask your prayers for peace; for goodwill among nations; and for the well-being of all people. Pray for justice and peace.
 [Rubric] *Silence*

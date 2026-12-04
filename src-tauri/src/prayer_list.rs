@@ -211,12 +211,23 @@ fn follow_with(load: Loader, service: &mut Service, names: Names) -> bool {
         return false;
     }
     let current = service.prayer_names.clone().unwrap_or_default();
-    if current.checked || current.names == names {
+    // Checked: the weekly names are the service's own; the bishops, clergy
+    // and the rest still follow the list.
+    let names = if current.checked { with_standing(&current.names, &names) } else { names };
+    if current.names == names {
         return false;
     }
     service.prayer_names = Some(ServiceNames { names, ..current });
     weave_with(load, service, false);
     true
+}
+
+/// `weekly`'s weekly groups with `list`'s other groups (bishops, clergy …).
+fn with_standing(weekly: &Names, list: &Names) -> Names {
+    let mut out: Names =
+        weekly.iter().filter(|(g, _)| names::is_weekly(g)).map(|(g, v)| (g.clone(), v.clone())).collect();
+    out.extend(list.iter().filter(|(g, _)| !names::is_weekly(g)).map(|(g, v)| (g.clone(), v.clone())));
+    out
 }
 
 /// The open service follows the prayer list (after the list changes, or
@@ -268,8 +279,7 @@ pub fn for_website(app: &AppHandle, service: &Service) -> Option<Service> {
 pub struct ListView {
     pub list: PrayerList,
     pub settings: ListSettings,
-    /// key, label.
-    pub groups: Vec<(&'static str, &'static str)>,
+    pub groups: Vec<names::Group>,
     /// The regular services (key, label), for a list each.
     pub services: Vec<(String, String)>,
     pub today: String,
@@ -310,14 +320,7 @@ pub fn prayer_list_get(app: AppHandle) -> ListView {
             (key, label)
         })
         .collect();
-    ListView {
-        list,
-        settings,
-        groups: names::GROUPS.iter().map(|(k, l, _)| (*k, *l)).collect(),
-        services,
-        today: today.to_string(),
-        weeks,
-    }
+    ListView { list, settings, groups: names::GROUPS.to_vec(), services, today: today.to_string(), weeks }
 }
 
 /// Saves the prayer list. A name with no date is dated today, by whoever
@@ -420,8 +423,8 @@ pub struct ServiceView {
     /// The service has a Prayers of the People with places for names.
     pub has_places: bool,
     pub form: String,
-    /// The groups the form has places for (key, label), in list order.
-    pub groups: Vec<(&'static str, &'static str)>,
+    /// The groups the form has places for, in list order.
+    pub groups: Vec<names::Group>,
     pub places: Vec<PlaceView>,
     /// The names the service uses now.
     pub names: ServiceNames,
@@ -453,9 +456,11 @@ fn view(app: &AppHandle, service: &Service) -> ServiceView {
     let doc = prayers_at(service).and_then(|at| service.cues[at].document().cloned());
     let template = doc.as_ref().and_then(|d| template(&library(app), d)).map(|(t, _)| t);
     let places = template.as_ref().map(names::places).unwrap_or_default();
-    let label = |g: &str| names::GROUPS.iter().find(|(k, ..)| *k == g).map(|(_, l, _)| *l).unwrap_or("");
-    let groups =
-        template.as_ref().map(|t| names::groups_in(t).into_iter().map(|g| (g, label(g))).collect()).unwrap_or_default();
+    let label = |g: &str| names::group_of(g).map(|x| x.label).unwrap_or("");
+    let groups = template
+        .as_ref()
+        .map(|t| names::groups_in(t).into_iter().filter_map(names::group_of).copied().collect())
+        .unwrap_or_default();
     let used: Vec<String> = places.iter().flat_map(|p| p.groups.clone()).collect();
     ServiceView {
         has_places: !places.is_empty(),
@@ -513,6 +518,11 @@ pub fn service_set_prayer_names(
         .filter(|(_, v)| !v.is_empty())
         .collect();
     let over = over_hand_edits.unwrap_or(false);
+    // The weekly names as checked; the others as the prayer list has them.
+    let names = match engine.service() {
+        Some(open) => with_standing(&names, &list_names(&app, &settings(&app), &open)),
+        None => names,
+    };
     engine.edit_service(|s| {
         let edited = prayers_at(s).and_then(|at| s.cues[at].document()).is_some_and(edited_by_hand);
         let old = s.prayer_names.clone().unwrap_or_default();
@@ -611,15 +621,15 @@ mod tests {
     #[test]
     fn a_new_form_takes_the_same_names() {
         let mut s = service(crate::services::PrayersForm::I);
-        with_names(&mut s, &[("bishop", &["Douglas"])]);
+        with_names(&mut s, &[("bishop", &["Douglas, our Bishop"])]);
         weave_with(&bcp, &mut s, false);
-        assert!(text(&prayers(&s)).contains("For our Bishop Douglas, and"));
+        assert!(text(&prayers(&s)).contains("For Douglas, our Bishop, and for all the clergy"));
         let mut doc = bcp("prayers-of-the-people-5").unwrap();
         doc.meta.title = "The Prayers of the People (Form V)".into();
         let id = s.cues[prayers_at(&s).unwrap()].id.clone();
         s.set_woven_document(&id, doc).unwrap();
         weave_with(&bcp, &mut s, true);
-        assert!(text(&prayers(&s)).contains("for Douglas our own Bishop(s)"));
+        assert!(text(&prayers(&s)).contains("for Douglas, our Bishop, for all bishops"));
     }
 
     #[test]
@@ -634,6 +644,19 @@ mod tests {
         s.prayer_names.as_mut().unwrap().checked = true;
         assert!(!follow_with(&bcp, &mut s, list(&["Robert"])), "a checked service keeps its names");
         assert!(text(&prayers(&s)).contains("especially Mary and Ann;"));
+    }
+
+    #[test]
+    fn a_checked_service_keeps_its_weekly_names_but_takes_new_clergy() {
+        let mut s = service(crate::services::PrayersForm::III);
+        let list = |sick: &str, clergy: &str| -> Names {
+            [("sick".to_string(), vec![sick.to_string()]), ("clergy".to_string(), vec![clergy.to_string()])].into()
+        };
+        follow_with(&bcp, &mut s, list("Mary", "Fr. Thomas, Rector"));
+        s.prayer_names.as_mut().unwrap().checked = true;
+        assert!(follow_with(&bcp, &mut s, list("Robert", "Mtr. Sarah, Rector")));
+        let t = text(&prayers(&s));
+        assert!(t.contains("especially Mary;") && t.contains("especially Mtr. Sarah, Rector;"), "{t}");
     }
 
     #[test]
