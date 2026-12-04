@@ -16,6 +16,10 @@ crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# build.rs packs the app's pages once, before the two programs are built
+# (see there). Same versions as tauri-build's; `compression` as the app's.
+tauri-codegen = { version = "2", features = ["compression"] }
+quote = "1"
 
 [dependencies]
 episco-core.workspace = true
