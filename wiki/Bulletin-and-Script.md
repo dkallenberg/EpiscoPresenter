@@ -222,9 +222,10 @@ the Prayers of the People, in two parts:
   shows how many weeks it has been on the list; **Keep again** starts its
   weeks again, **✕** takes it off.
 * **Changes rarely**: the Archbishop, the Presiding Bishop, your bishop(s),
-  the clergy, those in authority and the community, each with a title
-  read after the name (*Fr. Thomas*, *Rector*). Every service reads these
-  as the list has them.
+  the clergy and those in authority, each with a title read after the
+  name (*Fr. Thomas*, *Rector*), and your town or city (*Riverton*), read
+  in Form I for "this city (town, village, *N.*)" and in Forms V and VI.
+  Every service reads these as the list has them.
  A list from the *Prayers of the People
 Weaver* comes in with **Import Weaver list…**.
 

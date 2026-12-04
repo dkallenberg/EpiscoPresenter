@@ -72,7 +72,7 @@ async function openPrayerListNow(focusGroup = null) {
       const name = (n) =>
         el("input", {
           value: n.name,
-          placeholder: g.weekly ? "A name, as it is to be read" : "Name, e.g. Fr. Thomas",
+          placeholder: g.weekly ? "A name, as it is to be read" : g.titled ? "Name, e.g. Fr. Thomas" : "e.g. Riverton",
           oninput: (e) => (n.name = e.target.value),
           onkeydown: (e) => e.key === "Enter" && (e.preventDefault(), add()),
         });
@@ -83,7 +83,15 @@ async function openPrayerListNow(focusGroup = null) {
         { dataset: { group: g.key } },
         el("h4", {}, g.label, el("span.muted.small", {}, mine.length ? ` · ${mine.length}` : "")),
         ...mine.map((n) =>
-          g.weekly
+          !g.titled && !g.weekly
+            ? el(
+                "div.prayer-row.titled",
+                {},
+                name(n),
+                el("span.small.muted", {}, g.key === "community" ? "“For Riverton, for every city …”" : ""),
+                remove(n),
+              )
+            : g.weekly
             ? el(
                 "div.prayer-row",
                 {},

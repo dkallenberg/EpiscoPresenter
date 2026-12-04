@@ -188,7 +188,8 @@ read in (see [prayer-names-plan.md](prayer-names-plan.md)):
 * **groups**: the prayer-list groups whose names go here, joined with `+`,
   read together in that order: the weekly `sick`, `departed`,
   `thanksgivings`, `saints`, and the standing `archbishop`,
-  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community`. Standing
+  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community` (the
+  town or city, read without a title). Other standing
   names are read with their titles (*Justin, Archbishop of Canterbury;
   Michael, our Presiding Bishop; and Douglas, our Bishop*), so a place for
   them stands in for the Prayer Book's title too (`{{bishop:N.|our

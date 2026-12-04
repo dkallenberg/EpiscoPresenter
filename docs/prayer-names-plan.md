@@ -149,9 +149,10 @@ pages, and the format spec.
 * The groups are in two parts. **Week to week**: the sick, the departed,
   thanksgivings, saints (weeks on the list, dropping, checked each week).
   **Changes rarely**: Archbishop (added), Presiding Bishop, our Bishop(s),
-  clergy, those in authority, community: each name has a title read after
-  it, is never dropped, and every service follows the list for them, even
-  once checked.
+  clergy, those in authority, each name with a title read after it, and
+  the town or city (Forms I, V and VI: *For Riverton, for every city and
+  community, …*). These are never dropped, and every service follows the
+  list for them, even once checked.
 * Bishop and clergy places stand in for the Prayer Book's title, so it is
   never read twice. Form I: *For Justin, Archbishop of Canterbury; Michael,
   our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas, Rector;

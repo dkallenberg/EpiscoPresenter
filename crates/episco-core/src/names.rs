@@ -34,10 +34,12 @@ pub struct Group {
     /// Bishop"); a name may have its own ("Mtr. Sarah, Assistant Priest").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub title: Option<&'static str>,
+    /// Its names can have a title (not the weekly groups, nor the town).
+    pub titled: bool,
 }
 
 const fn group(key: &'static str, label: &'static str, weekly: bool, title: Option<&'static str>) -> Group {
-    Group { key, label, weekly, title }
+    Group { key, label, weekly, title, titled: !weekly }
 }
 
 /// The prayer-list groups, in the order they are listed.
@@ -51,7 +53,8 @@ pub const GROUPS: [Group; 10] = [
     group("bishop", "Our Bishop(s)", false, Some("our Bishop")),
     group("clergy", "Clergy", false, None),
     group("leaders", "Those in authority", false, None),
-    group("community", "This community", false, None),
+    // The town or city's name: "For Riverton, for every city and community".
+    Group { titled: false, ..group("community", "Our town or city", false, None) },
 ];
 
 /// The group `key`, if there is one.
@@ -132,7 +135,7 @@ impl ListedName {
     pub fn read_as(&self) -> String {
         let name = self.name.trim();
         let group = group_of(&self.group);
-        if group.is_some_and(|g| g.weekly) {
+        if !group.is_some_and(|g| g.titled) {
             return name.to_string();
         }
         let title = Some(self.title.trim()).filter(|t| !t.is_empty()).or(group.and_then(|g| g.title));

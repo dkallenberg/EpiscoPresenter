@@ -15,7 +15,7 @@ bulletin: full
 
 ---
 
-[Deacon] For this city (town, village, *N.*), for every city and community, and for those who live in them, let us pray to the Lord.
+[Deacon] For {{community:N.|this city (town, village, *N.*)}}, for every city and community, and for those who live in them, let us pray to the Lord.
 [People] **Lord, have mercy.**
 [Deacon] For the good earth which God has given us, and for the wisdom and will to conserve it, let us pray to the Lord.
 [People] **Lord, have mercy.**

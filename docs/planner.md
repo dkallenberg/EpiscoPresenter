@@ -279,9 +279,12 @@ The **prayer list** holds the names read in the Prayers of the People:
   been on the list (*new this week*, *5 weeks*); **Keep again** starts its
   weeks again from today.
 * **Changes rarely**: *Archbishop*, *Our Presiding Bishop*, *Our
-  Bishop(s)*, *Clergy*, *Those in authority* and *This community*, each
-  name with a title read after it (*Fr. Thomas, Rector*; a bishop with
-  none is *our Bishop*). In Form I: *For Justin, Archbishop of Canterbury;
+  Bishop(s)*, *Clergy* and *Those in authority*, each name with a title
+  read after it (*Fr. Thomas, Rector*; a bishop with none is *our
+  Bishop*), and *Our town or city* (*Riverton*), read in Form I (*For
+  Riverton, for every city and community, …*, for "this city (town,
+  village, *N.*)"), Form V (*all who live and work in Riverton*) and
+  Form VI (*For Riverton, the nation, and the world*). In Form I: *For Justin, Archbishop of Canterbury;
   Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas,
   Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and
   people, let us pray to the Lord.* These are never dropped, and every
