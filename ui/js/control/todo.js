@@ -16,7 +16,7 @@ import { openParish, openReadings } from "/js/control/bulletin.js";
  * Cancel / Save. `save` resolves true to close. `more` is [label, action]
  * for the full screen behind it.
  */
-function popup({ title, about, body, save, saveLabel = "Save", more = null, wide = false }) {
+export function popup({ title, about, body, save, saveLabel = "Save", more = null, wide = false }) {
   const close = () => {
     overlay.remove();
     document.removeEventListener("keydown", keys, true);

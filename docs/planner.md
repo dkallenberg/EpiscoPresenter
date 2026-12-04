@@ -269,6 +269,47 @@ The preview and the Word files are built from one description of the
 document (`episco-core`'s `bulletin` module, written out by its `docx`
 module), so they always match.
 
+### Names in the Prayers of the People
+
+The **prayer list** holds the names read in the Prayers of the People:
+**Prayer list…** in the Documents bar. Its groups are *Our Presiding
+Bishop*, *Our Bishop(s)*, *Clergy*, *Those in authority*, *This
+community*, *The sick and those in need*, *The departed*,
+*Thanksgivings* and *Saints remembered*. Each name shows how long it has
+been on the list (*new this week*, *5 weeks*); **Keep again** starts its
+weeks again from today. **Import Weaver list…** adds the names from a
+*Prayers of the People Weaver* export (`.json`). The list is
+`prayer-list.json` in the library folder, copied between computers like
+the parish details.
+
+* **Each service keeps its own names** (`[prayer_names]` in
+  `service.toml`): the list's names when the service is made, read into
+  its Prayers of the People. Changing the form keeps them.
+* **A box left blank keeps the Prayer Book's words**, exactly as they are
+  (*N.*, *[especially N.]* and all). Only a place with names changes.
+* **Where the names go**: the Prayer Book's own places for names in
+  Forms I–VI and the Rite I prayer, and places for the sick and the
+  departed where it has none (and the Church, the nation and thanksgivings
+  in Forms III and IV), as BCP 383 allows ("Adaptations or insertions
+  suited to the occasion may be made"). The places are written into the
+  texts ([ewm-format.md](ewm-format.md#places-for-names)), so a parish's
+  own Prayers of the People can have them too.
+* **To do** lists **Check the prayer list** until it is checked for the
+  service: each group's names, one to a line, beside its petition and the
+  list's names with their weeks (a name in its last week is marked).
+  **Use the prayer list** takes the list's names as they are now;
+  **Checked ✓** saves. **⚙ Settings → Service settings → Names…** opens the
+  same window.
+* **Parish details → Prayer list**: one list for every service (the
+  usual) or a list for each regular service; names kept until taken off
+  (the usual) or dropped after a number of weeks, with a rule of its own
+  for any group (the sick after 4 weeks, the clergy never); and whether to
+  leave the names of the sick off the website bulletin (the printed
+  bulletin and the script keep them).
+* The Prayer Book's text still cannot be edited in a service; a parish
+  version can. One edited by hand is not changed when the names change
+  unless you say so.
+
 ### The website bulletin
 
 The **Website** tab is the bulletin for the parish website (a Squarespace

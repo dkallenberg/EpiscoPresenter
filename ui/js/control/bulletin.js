@@ -15,6 +15,7 @@ import { editMusic, musicStyle, musicText, needsNaming } from "/js/control/prelu
 import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
 import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
+import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -85,6 +86,7 @@ function makeView(kind) {
     ...undoButtons(),
     el("span.spacer"),
     el("button.reading-texts", { onclick: () => openReadings(), title: "Paste the scripture text of each reading (NRSV or NRSVue)" }, "Reading texts…"),
+    el("button", { onclick: () => openPrayerList(), title: "The names read in the Prayers of the People" }, "Prayer list…"),
     el("button", { onclick: openParish, title: "Name, logo, address, welcome and licence notice for the cover and back page" }, "Parish details…"),
     el(
       "button.primary",
@@ -211,6 +213,9 @@ async function renderTodo(v) {
     ]);
   }
   if (needsNaming("postlude")) items.push(["Name the postlude", () => editMusic("postlude")]);
+  // The names read in the Prayers of the People (prayerlist.js).
+  const prayers = await prayerTodo();
+  if (prayers) items.push(prayers);
   v.todo.replaceChildren(
     el("h4", {}, items.length ? `To do (${items.length})` : "To do"),
     items.length
@@ -730,7 +735,9 @@ export async function openParish(pane = "main") {
   renderStaff();
   // Tabs: the parish and its bulletin, the people.
   const tabs = el("div.seg.parish-tabs");
-  const PANES = [["main", "Parish & bulletin"], ["services", "Services"], ["staff", "Staff & preachers"]];
+  const PANES = [["main", "Parish & bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
+  // The prayer list's settings (prayerlist.js).
+  const prayerPane = await prayerSettingsPane(info.prayer_list);
   const showPane = (k) => {
     tabs.replaceChildren(...PANES.map(([key, label]) => el(`button${key === k ? ".active" : ""}`, { onclick: () => showPane(key) }, label)));
     for (const [key] of PANES) {
@@ -797,6 +804,7 @@ export async function openParish(pane = "main") {
         staffList,
         el("button.small", { onclick: () => (staff.push({ honorific: "", name: "", title: "", preaches: true }), renderStaff(), staffList.querySelector(".staff-row:last-of-type input:nth-child(2)")?.focus()) }, "+ Add a person"),
       ),
+      prayerPane.node,
       el(
         "div.modal-actions",
         {},
@@ -805,7 +813,7 @@ export async function openParish(pane = "main") {
           "button.primary",
           {
             onclick: async () => {
-              const out = { logo };
+              const out = { logo, prayer_list: prayerPane.value() };
               for (const [k, n] of Object.entries(f)) out[k] = n.value;
               out.services = services
                 .filter((r) => /^\d{2}:\d{2}$/.test(r.time ?? ""))

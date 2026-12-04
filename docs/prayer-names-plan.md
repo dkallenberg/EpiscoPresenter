@@ -1,6 +1,6 @@
 # Plan: names in the Prayers of the People
 
-Status: **planned, not started.** Based on a friend's *Prayers of the People
+Status: **built** (the places for names, the prayer list, weaving, the screens). What changed from the plan is noted below. Based on a friend's *Prayers of the People
 Weaver* (a one-page web tool): the Planner takes its idea of a parish prayer
 list whose names are worked into the prayers, but keeps its own Prayer Book
 texts. The Weaver's prayer texts, except Form III, are not the Prayer Book's
@@ -22,10 +22,10 @@ outside QR service. Neither is carried over.
 | Form | Places (Prayer Book) | Places added |
 | --- | --- | --- |
 | I (BCP 383) | our Bishop; our President; this city; a saint | the sick; the departed |
-| II (BCP 385) | Bishop(s); the departed; prayers and thanksgivings asked for; a saint | — |
+| II (BCP 385) | Bishop(s); the departed; prayers asked for (the sick); thanksgivings; a saint | — |
 | III (BCP 387) | none | bishops and clergy; those in authority; the sick; the departed; thanksgivings |
 | IV (BCP 388) | none | the Church's ministers; the nation; the sick; the departed |
-| V (BCP 390) | Presiding Bishop; our Bishop(s); public office; this community; a saint | — |
+| V (BCP 390) | Presiding Bishop; our Bishop(s); public office; this community; a saint | the sick; the departed |
 | VI (BCP 392) | Presiding Bishop; our Bishop(s) | the sick; the departed |
 | Rite I (BCP 328) | clergy; government; the sick and troubled; the departed; saints | — |
 
@@ -133,3 +133,16 @@ current library text, character for character.
 
 `docs/planner.md`, the wiki's *Bulletin and Script* and *Planning Services*
 pages, and the format spec.
+
+## As built
+
+* The placeholder is `{{groups:with names|without}}`: the words read with
+  names (`N.` for them, `N..` for them and a full stop) and the Prayer
+  Book's wording without (see `docs/ewm-format.md`).
+* Form V also has places for the sick and the departed, so every form
+  names both.
+* Form I's "all the clergy" has no place (it read badly); its Bishop has.
+* The setting for the places added to Forms III and IV was not needed: an
+  empty place adds nothing, so with no names they read as the Prayer Book.
+* The Prayer Book's text in a service still cannot be edited; reading names
+  in is the one change it takes (`Service::set_woven_document`).

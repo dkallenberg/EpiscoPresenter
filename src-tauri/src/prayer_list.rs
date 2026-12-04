@@ -325,9 +325,42 @@ pub struct PlaceView {
     pub groups: Vec<String>,
     /// "The sick and those in need".
     pub label: String,
-    /// The petition with "…" for the names: "Give to the departed eternal
-    /// rest, especially …".
+    /// The words read with the names, "…" for them: ", especially …".
     pub with: String,
+    /// The petition it is in, with those words: "Give to the departed
+    /// eternal rest, especially …."
+    pub petition: String,
+}
+
+/// The petition a place is in, with its words for names ("…" for them).
+fn petition_of(doc: &LiturgyDocument, place: &episco_core::NamePlace) -> String {
+    let with = place.with.replace("N..", "….").replace("N.", "…");
+    for block in &doc.blocks {
+        let episco_core::Block::Paragraph { lines, .. } = block else { continue };
+        for line in lines {
+            if !line.iter().any(|s| s.place.as_deref() == Some(place)) {
+                continue;
+            }
+            let mut text = String::new();
+            let mut in_place = false;
+            for s in line {
+                match s.place.as_deref() {
+                    Some(p) if p == place => {
+                        if !in_place {
+                            text.push_str(&with);
+                        }
+                        in_place = true;
+                    }
+                    _ => {
+                        in_place = false;
+                        text.push_str(&s.text);
+                    }
+                }
+            }
+            return text.trim().trim_start_matches('\t').to_string();
+        }
+    }
+    with
 }
 
 /// The open service's names and where they go.
@@ -383,6 +416,7 @@ fn view(app: &AppHandle, service: &Service) -> ServiceView {
                 groups: p.groups.clone(),
                 label: p.groups.iter().map(|g| label(g)).collect::<Vec<_>>().join(", "),
                 with: p.with.replace("N..", "….").replace("N.", "…").trim().to_string(),
+                petition: template.as_ref().map(|t| petition_of(t, p)).unwrap_or_default(),
             })
             .collect(),
         names: service.prayer_names.clone().unwrap_or_default(),
@@ -535,6 +569,19 @@ mod tests {
         s.set_woven_document(&id, doc).unwrap();
         weave_with(&bcp, &mut s, true);
         assert!(text(&prayers(&s)).contains("for Douglas our own Bishop(s)"));
+    }
+
+    #[test]
+    fn each_place_shows_its_petition() {
+        let doc = bcp("prayers-of-the-people-3").unwrap();
+        let petitions: Vec<String> = names::places(&doc).iter().map(|p| petition_of(&doc, p)).collect();
+        assert!(petitions.contains(&"Give to the departed eternal rest, especially ….".to_string()), "{petitions:?}");
+        assert!(
+            petitions
+                .contains(&"We give thanks for ….  Let us pray for our own needs and those of others.".to_string())
+                || petitions.iter().any(|p| p.starts_with("We give thanks for …. Let us pray")),
+            "{petitions:?}"
+        );
     }
 
     #[test]

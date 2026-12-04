@@ -863,3 +863,26 @@ body.library-edit .postlude-row,
 body.library-edit .meta-form .verses-sung,
 body.library-edit .meta-form .plan-row,
 body.library-edit .hold-toggle { display: none !important; }
+
+/* The prayer list and a service's names (prayerlist.js). */
+.prayer-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px 18px; max-height: 56vh; overflow: auto; padding-right: 4px; }
+.prayer-group { display: flex; flex-direction: column; gap: 6px; }
+.prayer-group h4 { margin: 0; font-size: 13px; }
+.prayer-group > .link { align-self: flex-start; }
+.prayer-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 32px; gap: 6px; align-items: center; }
+.prayer-row input { min-width: 0; }
+.prayer-weeks { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prayer-checks { display: flex; flex-direction: column; gap: 12px; max-height: 58vh; overflow: auto; padding-right: 4px; }
+.prayer-check { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.prayer-check textarea { width: 100%; resize: vertical; }
+.prayer-check-side p { margin: 18px 0 4px; }
+.prayer-check-side p + p { margin-top: 2px; }
+.prayer-petition { font-style: italic; }
+.prayer-weeks-list { margin: 0; padding-left: 16px; }
+.prayer-rule { display: flex; gap: 8px; align-items: center; }
+.prayer-rule > span:first-child { min-width: 180px; }
+.prayer-rules { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.prayer-weeks-box { display: inline-flex; gap: 6px; align-items: center; flex: none; }
+.prayer-weeks-box .prayer-n { width: 64px !important; flex: none; }
+.prayer-rule select { width: auto; flex: none; }
+.parish-prayers { display: flex; flex-direction: column; gap: 10px; }
