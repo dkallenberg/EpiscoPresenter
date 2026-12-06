@@ -299,6 +299,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             drive::drive_status,
             drive::drive_pending,
             closing::app_close,
+            closing::close_pending,
             drive::drive_import_client,
             drive::drive_sign_in,
             drive::drive_sign_out,

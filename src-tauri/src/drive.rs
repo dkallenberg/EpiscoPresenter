@@ -1348,9 +1348,12 @@ pub fn mark_changed() -> bool {
     true
 }
 
-/// What has not reached Google Drive yet, looked at now.
+/// What has not reached the library's online home (Google Drive, or
+/// GitHub: github.rs) yet, looked at now.
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Pending {
+    /// Where the changes go: "Google Drive" or "GitHub".
+    pub to: &'static str,
     /// Files changed or removed here that Drive does not have yet.
     pub unsent: usize,
     /// A sync is running now (its uploads may not be finished).
@@ -1379,11 +1382,11 @@ pub fn pending(app: &AppHandle) -> Option<Pending> {
         STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
     };
     let Ok(dir) = mirror_dir(app, &link.id) else {
-        return Some(Pending { unsent: 0, busy: false, error });
+        return Some(Pending { to: "Google Drive", unsent: 0, busy: false, error });
     };
     // A sync running now holds the mirror's state; it is still uploading.
     let Ok(_one) = RUNNING.try_lock() else {
-        return Some(Pending { unsent: 1, busy: true, error });
+        return Some(Pending { to: "Google Drive", unsent: 1, busy: true, error });
     };
     let unsent = std::fs::read_to_string(state_path(&dir))
         .ok()
@@ -1395,7 +1398,7 @@ pub fn pending(app: &AppHandle) -> Option<Pending> {
     if unsent > 0 {
         soon();
     }
-    Some(Pending { unsent, busy: false, error })
+    Some(Pending { to: "Google Drive", unsent, busy: false, error })
 }
 
 /// How often Drive is asked for changes.

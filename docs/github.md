@@ -63,8 +63,10 @@ computers whole, or not at all:
 The first computer fills the empty repository with its library; the others
 copy it down (*Copying…* in the Parish library status until done). From then
 on each computer checks GitHub every 15 seconds and sends a save a few
-seconds after it is finished. Quitting EpiscoPlanner sends anything still
-waiting.
+seconds after it is finished. Closing (or quitting) EpiscoPlanner while
+something saved here has not reached GitHub yet asks first, as with Google
+Drive: **Close when uploaded** (it closes by itself once everything is
+sent), **Close anyway**, or **Keep open**.
 
 ### Moving from Google Drive
 

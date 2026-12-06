@@ -814,6 +814,40 @@ pub fn spawn(app: AppHandle) {
     });
 }
 
+/// Whether everything saved on this computer is on GitHub (`None` when the
+/// library is not a GitHub repository). Brings the library copy into the
+/// repository's copy first, so its changes count.
+pub fn pending(app: &AppHandle) -> Option<crate::drive::Pending> {
+    let link = crate::storage::settings().github?;
+    if let Err(e) = crate::sync::run(app) {
+        tracing::warn!("library sync: {e}");
+    }
+    let error = if load_key(app).is_none() {
+        Some("No GitHub key is saved on this computer.".to_string())
+    } else {
+        STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
+    };
+    let none = |unsent, busy, error| Some(crate::drive::Pending { to: "GitHub", unsent, busy, error });
+    let Ok(dir) = mirror_dir(app, &link) else {
+        return none(0, false, error);
+    };
+    // A sync running now is still sending.
+    let Ok(_one) = RUNNING.try_lock() else {
+        return none(1, true, error);
+    };
+    let id = format!("{}@{}", link.name(), link.branch);
+    let m: Mirror = std::fs::read_to_string(state_path(&dir))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .filter(|m: &Mirror| m.repo == id)
+        .unwrap_or_else(|| Mirror::new(&id));
+    let (_, unsent) = m.unsent(&dir);
+    if unsent > 0 {
+        soon();
+    }
+    none(unsent, false, error)
+}
+
 /// On quitting: send what is waiting, without waiting for it to settle.
 pub fn flush(app: &AppHandle) {
     let waiting = STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().is_some_and(|s| s.unsent_files > 0);
