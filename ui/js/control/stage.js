@@ -16,6 +16,9 @@ export function initStage() {
     send({ type: "lock_blackout", on: !app.state.blackout_locked }).catch(console.error),
   );
 
+  initPreviewSize();
+  initStageBox();
+
   const form = document.getElementById("stage-form");
   const input = document.getElementById("stage-text");
   form.addEventListener("submit", (e) => {
@@ -29,6 +32,8 @@ export function initStage() {
   );
 
   app.on((what) => {
+    // The live-stream computer is only known once the link is.
+    applyPreviewSize();
     if (what === "link" || what === "selection") return;
     // EpiscoPlanner has no output previews.
     if (app.mode === "planner") return;
@@ -37,6 +42,65 @@ export function initStage() {
     renderStream(stream, app.snap, active);
     renderNowNext(active);
     renderArmed();
+  });
+}
+
+// ---------- which preview is large ----------
+// One large and the other small (click it to swap), or both large. The
+// choice is kept on this computer; until one is made, the live-stream
+// computer shows its own screen large and every other computer the sanctuary.
+
+const PV_KEY = "presenter.previewMain";
+const storedPreview = () => {
+  try {
+    const v = localStorage.getItem(PV_KEY);
+    return ["sanctuary", "stream", "both"].includes(v) ? v : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+function applyPreviewSize() {
+  const main = storedPreview() ?? (app.snap?.link?.role === "slave" ? "stream" : "sanctuary");
+  const host = document.getElementById("previews");
+  host.dataset.main = main;
+  host.querySelectorAll(".pv").forEach((pv) => {
+    const big = main === "both" || pv.dataset.output === main;
+    pv.classList.toggle("main", big);
+    pv.title = big ? "" : `Show the ${pv.dataset.output === "stream" ? "live stream" : "sanctuary"} large`;
+  });
+  document.querySelectorAll("#pv-size [data-pv]").forEach((b) => b.classList.toggle("active", b.dataset.pv === main));
+}
+
+function setPreviewSize(main) {
+  try {
+    localStorage.setItem(PV_KEY, main);
+  } catch (e) {}
+  applyPreviewSize();
+}
+
+function initPreviewSize() {
+  document.querySelectorAll("#pv-size [data-pv]").forEach((b) => b.addEventListener("click", () => setPreviewSize(b.dataset.pv)));
+  document.querySelectorAll("#previews .pv").forEach((pv) =>
+    pv.addEventListener("click", () => {
+      if (!pv.classList.contains("main")) setPreviewSize(pv.dataset.output);
+    }),
+  );
+  applyPreviewSize();
+}
+
+// ---------- the stage message box ----------
+// Open or closed as the operator left it; an active message shows above it
+// either way.
+function initStageBox() {
+  const box = document.getElementById("stage-box");
+  try {
+    box.open = localStorage.getItem("presenter.stageOpen") === "1";
+  } catch (e) {}
+  box.addEventListener("toggle", () => {
+    try {
+      localStorage.setItem("presenter.stageOpen", box.open ? "1" : "0");
+    } catch (e) {}
   });
 }
 

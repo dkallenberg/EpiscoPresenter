@@ -111,6 +111,11 @@ pub enum Block {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         role: Option<Role>,
         lines: Vec<Line>,
+        /// A rubric's own choice of where it appears (written
+        /// `[Rubric: bulletin, script]`; `[Rubric: none]` for nowhere).
+        /// `None` keeps the usual rule (see [`crate::shows::rubric_on`]).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<Vec<crate::shows::Place>>,
     },
     /// `## Heading` — a section title; also begins a new slide.
     Heading { level: u8, text: String },
@@ -143,7 +148,11 @@ impl Block {
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        Block::Paragraph { role: Some(role), lines: lines.into_iter().map(|l| vec![Span::plain(l)]).collect() }
+        Block::Paragraph {
+            on: None,
+            role: Some(role),
+            lines: lines.into_iter().map(|l| vec![Span::plain(l)]).collect(),
+        }
     }
 
     pub fn role(&self) -> Option<&Role> {
@@ -177,7 +186,7 @@ pub fn split_indent(line: &[Span]) -> (usize, Line) {
         if leading {
             let rest = span.text.trim_start_matches(INDENT);
             level += span.text.len() - rest.len();
-            if rest.is_empty() {
+            if rest.is_empty() && span.place.is_none() {
                 continue;
             }
             leading = false;
@@ -209,6 +218,22 @@ pub struct Span {
     pub bold: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub italic: bool,
+    /// A place for names (`{{sick:, especially N.|}}`): this span is the
+    /// Prayer Book's wording there, used when no names are given. See
+    /// [`crate::names`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<Box<NamePlace>>,
+}
+
+/// A place for names in a prayer, written `{{groups:with names|without}}`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct NamePlace {
+    /// The prayer-list groups whose names go here, e.g. `["sick"]` or
+    /// `["presiding_bishop", "bishop"]` (written `presiding_bishop+bishop`).
+    pub groups: Vec<String>,
+    /// The words used when there are names, `N.` standing for them
+    /// (written exactly, spaces included, and without inline formatting).
+    pub with: String,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -217,15 +242,15 @@ fn is_false(b: &bool) -> bool {
 
 impl Span {
     pub fn plain(text: impl Into<String>) -> Span {
-        Span { text: text.into(), bold: false, italic: false }
+        Span { text: text.into(), ..Default::default() }
     }
 
     pub fn bold(text: impl Into<String>) -> Span {
-        Span { text: text.into(), bold: true, italic: false }
+        Span { text: text.into(), bold: true, ..Default::default() }
     }
 
     pub fn italic(text: impl Into<String>) -> Span {
-        Span { text: text.into(), bold: false, italic: true }
+        Span { text: text.into(), italic: true, ..Default::default() }
     }
 }
 

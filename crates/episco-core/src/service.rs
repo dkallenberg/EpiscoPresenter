@@ -101,6 +101,9 @@ pub struct Service {
     /// service, or chosen in the Bulletin tab).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paper: Option<crate::bulletin::BulletinPaper>,
+    /// The names read in its Prayers of the People (see [`crate::names`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prayer_names: Option<crate::names::ServiceNames>,
     /// The prelude: on the stream's welcome slide and the bulletin.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prelude: Option<crate::music::Music>,
@@ -190,14 +193,14 @@ fn sanctus_sung(doc: &LiturgyDocument) -> Option<LiturgyDocument> {
     let mut out = doc.clone();
     // Begun partway through a block: the Sanctus becomes a block of its own.
     if line > 0 {
-        if let Block::Paragraph { role, lines } = &mut out.blocks[at] {
+        if let Block::Paragraph { on: _, role, lines } = &mut out.blocks[at] {
             let rest = lines.split_off(line);
             let role = role.clone();
-            out.blocks.insert(at + 1, Block::Paragraph { role, lines: rest });
+            out.blocks.insert(at + 1, Block::Paragraph { on: None, role, lines: rest });
             at += 1;
         }
     }
-    if let Block::Paragraph { role, lines } = &mut out.blocks[at] {
+    if let Block::Paragraph { on: _, role, lines } = &mut out.blocks[at] {
         *role = None;
         // Sung lines stand level (no indents), as a hymn's.
         for line in lines.iter_mut() {
@@ -262,6 +265,10 @@ pub struct CueOverrides {
     /// How a hymn appears in the script; `None` for its default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub script: Option<crate::bulletin::BulletinStyle>,
+    /// How the item appears in the website bulletin; `None`: as in the
+    /// printed bulletin.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub web: Option<crate::bulletin::BulletinStyle>,
     /// A Eucharistic Prayer whose Sanctus is sung: its slide is shown as a
     /// hymn (and kept a slide of its own).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -676,6 +683,17 @@ impl Service {
 
     /// Replaces a liturgy cue's document and marks the cue modified.
     pub fn set_document(&mut self, id: &str, document: LiturgyDocument) -> Result<(), ServiceError> {
+        self.put_document(id, document, true)
+    }
+
+    /// [`Service::set_document`] for a Prayers of the People with the
+    /// service's names read into its places (see [`crate::names::weave`]):
+    /// the one change the Prayer Book's text takes in a service.
+    pub fn set_woven_document(&mut self, id: &str, document: LiturgyDocument) -> Result<(), ServiceError> {
+        self.put_document(id, document, false)
+    }
+
+    fn put_document(&mut self, id: &str, document: LiturgyDocument, guard: bool) -> Result<(), ServiceError> {
         let i = self.position(id)?;
         let ctx = BuildContext {
             color: self.color,
@@ -692,7 +710,10 @@ impl Service {
             // The Prayer Book's text stays as it is: a change becomes a
             // parish version (which carries `created`).
             CueContent::Liturgy { document: d, .. }
-                if d.meta.is_prayer_book_text() && document.meta.extra("created").is_none() && **d != document =>
+                if guard
+                    && d.meta.is_prayer_book_text()
+                    && document.meta.extra("created").is_none()
+                    && **d != document =>
             {
                 return Err(ServiceError::Edit(format!(
                     "“{}” is the Prayer Book's text and cannot be changed. Make a parish version to edit it.",
@@ -862,6 +883,7 @@ impl Service {
             bible: plan.bible.as_deref().and_then(crate::bible::BibleVersion::parse),
             prelude: plan.prelude.filter(|m| !m.is_unset()),
             postlude: plan.postlude.filter(|m| !m.is_unset()),
+            prayer_names: plan.prayer_names,
             preface: plan.preface.filter(|p| !p.trim().is_empty()),
             paper: plan.paper,
             ..Default::default()
@@ -881,6 +903,7 @@ impl Service {
                 looks,
                 bulletin: pc.bulletin.as_deref().and_then(crate::bulletin::BulletinStyle::parse),
                 script: pc.script.as_deref().and_then(crate::bulletin::BulletinStyle::parse),
+                web: pc.web.as_deref().and_then(crate::bulletin::BulletinStyle::parse),
                 sanctus_sung: pc.sanctus_sung,
                 verses: pc.verses,
             };
@@ -889,6 +912,9 @@ impl Service {
                 (None, None) => return Err(cue_err("a cue needs `file` or `announcements`".into())),
                 (None, Some(mode)) => Cue::announcements(service.unique_id("announcements"), mode, overrides),
                 (Some(file), None) => {
+                    // Plans saved on Windows by older versions wrote `liturgies\x.ewm`;
+                    // read either separator on every computer.
+                    let file = &plan_file_path(file);
                     let (src, resolved) = read(file).map_err(cue_err)?;
                     let parsed = ewm::parse(&src).map_err(|e| cue_err(format!("{}: {e}", file.display())))?;
                     warnings.extend(
@@ -987,9 +1013,14 @@ impl Service {
             .iter()
             .map(|cue| {
                 let (file, announcements) = match &cue.content {
-                    CueContent::Liturgy { source: Some(src), .. } => {
-                        (Some(src.strip_prefix(base).map(Path::to_path_buf).unwrap_or_else(|_| src.clone())), None)
-                    }
+                    CueContent::Liturgy { source: Some(src), .. } => match src.strip_prefix(base) {
+                        // Relative paths are written with `/` so the plan opens on any computer.
+                        Ok(rel) => {
+                            let parts: Vec<_> = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect();
+                            (Some(PathBuf::from(parts.join("/"))), None)
+                        }
+                        Err(_) => (Some(src.clone()), None),
+                    },
                     CueContent::Liturgy { source: None, .. } => {
                         return Err(ServiceError::Edit(format!(
                             "save “{}” to an .ewm file before saving the service",
@@ -1006,6 +1037,7 @@ impl Service {
                     announcements,
                     bulletin: cue.overrides.bulletin.map(|b| b.key().to_string()),
                     script: cue.overrides.script.map(|b| b.key().to_string()),
+                    web: cue.overrides.web.map(|b| b.key().to_string()),
                     sanctus_sung: cue.overrides.sanctus_sung,
                     verses: cue.overrides.verses.clone(),
                     sanctuary: cue.overrides.looks.sanctuary.clone(),
@@ -1032,6 +1064,7 @@ impl Service {
             bible: self.bible.map(|b| b.initials().into()),
             prelude: self.prelude.clone().filter(|m| !m.is_unset()),
             postlude: self.postlude.clone().filter(|m| !m.is_unset()),
+            prayer_names: self.prayer_names.clone(),
             preface: self.preface.clone(),
             paper: self.paper,
             looks: self.looks.clone(),
@@ -1105,10 +1138,22 @@ struct ServicePlan {
     prelude: Option<crate::music::Music>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     postlude: Option<crate::music::Music>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    prayer_names: Option<crate::names::ServiceNames>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     looks: BTreeMap<ElementCategory, CueLooks>,
     #[serde(default, rename = "cue")]
     cues: Vec<PlanCue>,
+}
+
+/// A cue's `file` from a plan, with `\` read as a folder separator: plans
+/// saved on Windows by older versions wrote `liturgies\x.ewm`, which no
+/// other computer could open. (`\` cannot be part of a file name on Windows.)
+fn plan_file_path(file: &Path) -> PathBuf {
+    match file.to_str() {
+        Some(s) if s.contains('\\') => s.split(['\\', '/']).filter(|p| !p.is_empty()).collect(),
+        _ => file.to_path_buf(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1130,6 +1175,9 @@ struct PlanCue {
     /// A hymn in the script, as `bulletin`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     script: Option<String>,
+    /// The item in the website bulletin, as `bulletin` (none: as printed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    web: Option<String>,
     /// The Sanctus within a Eucharistic Prayer is sung.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     sanctus_sung: bool,
@@ -1301,6 +1349,20 @@ mod tests {
         assert!(roles("sung").iter().all(Option::is_none), "sung: as a hymn");
         assert_eq!(s.cue("said").unwrap().sanctuary.layout, crate::look::Layout::Centered);
         assert_eq!(s.cue("sung").unwrap().sanctuary.layout, crate::look::Layout::Lyrics);
+    }
+
+    #[test]
+    fn the_prayer_names_are_saved_with_the_service() {
+        let dir = fixture("prayernames");
+        let mut s = Service::load_plan(dir.join("service.toml")).unwrap().service;
+        let mut names = crate::names::ServiceNames { checked: true, checked_by: "Rector".into(), ..Default::default() };
+        names.names.insert("sick".into(), vec!["Mary".into(), "the Williams family".into()]);
+        s.prayer_names = Some(names);
+        let plan = dir.join("copy").join("service.toml");
+        s.save_to(&plan).unwrap();
+        assert!(std::fs::read_to_string(&plan).unwrap().contains("[prayer_names.names]"));
+        assert_eq!(Service::load_plan(&plan).unwrap().service.prayer_names, s.prayer_names);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -1646,6 +1708,37 @@ mod tests {
         assert!(matches!(err, ServiceError::Cue { cue: 1, .. }));
         let err = Service::from_plan_str("bogus = 1\n", &dir).unwrap_err();
         assert!(matches!(err, ServiceError::Plan(_)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_website_choice_is_kept_in_the_plan() {
+        let dir = tempdir("webchoice");
+        std::fs::create_dir_all(dir.join("liturgies")).unwrap();
+        std::fs::write(dir.join("liturgies/a.ewm"), "---\ntitle: A\n---\n\nHello.\n").unwrap();
+        let plan = dir.join("service.toml");
+        std::fs::write(&plan, "[[cue]]\nfile = \"liturgies/a.ewm\"\nweb = \"hidden\"\n").unwrap();
+        let mut s = Service::load_plan(&plan).unwrap().service;
+        assert_eq!(s.cues[0].overrides.web, Some(crate::bulletin::BulletinStyle::Hidden));
+        s.modified = true;
+        s.save_to(&plan).unwrap();
+        assert!(std::fs::read_to_string(&plan).unwrap().contains("web = \"hidden\""));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn plans_saved_on_windows_open_everywhere_and_save_with_forward_slashes() {
+        let dir = tempdir("winpaths");
+        std::fs::create_dir_all(dir.join("liturgies")).unwrap();
+        std::fs::write(dir.join("liturgies/new-item.ewm"), "---\ntitle: New Item\n---\n\nHello.\n").unwrap();
+        let plan = dir.join("service.toml");
+        std::fs::write(&plan, "[[cue]]\nfile = 'liturgies\\new-item.ewm'\n").unwrap();
+        let mut s = Service::load_plan(&plan).unwrap().service;
+        assert_eq!(s.cues.len(), 1);
+        s.save_to(&plan).unwrap();
+        let text = std::fs::read_to_string(&plan).unwrap();
+        assert!(text.contains("liturgies/new-item.ewm") && !text.contains('\\'), "{text}");
+        assert_eq!(plan_file_path(Path::new("liturgies\\a.ewm")), Path::new("liturgies").join("a.ewm"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -29,6 +29,7 @@ use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -711,6 +712,9 @@ pub struct Outcome {
     pub received: usize,
     /// Files sent to Drive (or removed there).
     pub sent: usize,
+    /// Files changed or removed here that Drive does not have yet (still
+    /// being written, or their upload failed).
+    pub unsent: usize,
     /// Files that could not be sent or fetched this time (tried again later).
     pub failed: usize,
 }
@@ -1176,7 +1180,23 @@ impl Mirror {
                 out.sent += 1;
             }
         }
+        out.unsent = self.unsent_of(&ours);
         Ok(())
+    }
+
+    /// Files changed or removed here (`ours` is the mirror as walked) that
+    /// Drive does not have yet.
+    fn unsent_of(&self, ours: &BTreeMap<String, Stamp>) -> usize {
+        let changed = ours.iter().filter(|(r, s)| self.files.get(*r).is_none_or(|k| k.local != Some(**s))).count();
+        let removed =
+            self.files.iter().filter(|(r, k)| k.local.is_some() && !k.id.is_empty() && !ours.contains_key(*r)).count();
+        changed + removed
+    }
+
+    /// Files changed or removed in the mirror at `dir` that Drive does not
+    /// have yet.
+    pub fn unsent(&self, dir: &Path) -> usize {
+        self.unsent_of(&walk(dir))
     }
 }
 
@@ -1219,10 +1239,16 @@ pub struct DriveStatus {
     pub last: Outcome,
     /// A sync is running now.
     pub busy: bool,
+    /// Something was saved here since the last sync started: it is not in
+    /// Drive yet.
+    pub dirty: bool,
 }
 
 static STATUS: Mutex<Option<DriveStatus>> = Mutex::new(None);
 static RUNNING: Mutex<()> = Mutex::new(());
+/// Counts saves here (see [`changed`]), so a sync knows whether one came
+/// while it ran.
+static CHANGES: AtomicU64 = AtomicU64::new(0);
 
 fn set_status(app: &AppHandle, f: impl FnOnce(&mut DriveStatus)) {
     {
@@ -1252,6 +1278,7 @@ pub fn run(app: &AppHandle) -> CmdResult<Option<Outcome>> {
         .and_then(|s| serde_json::from_str(&s).ok())
         .filter(|m: &Mirror| m.root == link.id)
         .unwrap_or_else(|| Mirror::new(&link.id));
+    let started = CHANGES.load(Ordering::SeqCst);
     set_status(app, |s| s.busy = true);
     let remote = Http::new(app);
     let result = m.sync(&remote, &dir);
@@ -1261,6 +1288,7 @@ pub fn run(app: &AppHandle) -> CmdResult<Option<Outcome>> {
     set_status(app, |s| {
         s.busy = false;
         s.ready = s.ready || ready;
+        s.dirty = CHANGES.load(Ordering::SeqCst) != started;
         match &result {
             Ok(o) => {
                 s.at = Some(now());
@@ -1274,7 +1302,11 @@ pub fn run(app: &AppHandle) -> CmdResult<Option<Outcome>> {
                     )
                 });
             }
-            Err(e) => s.error = Some(e.clone()),
+            Err(e) => {
+                s.error = Some(e.clone());
+                // Nothing is known to have reached Drive.
+                s.dirty = true;
+            }
         }
     });
     let outcome = result?;
@@ -1296,6 +1328,76 @@ pub fn soon() {
     wake.notify_one();
 }
 
+/// Something was saved in the parish library folder here: it is not in
+/// Drive until the next sync, which starts in a moment.
+pub fn changed(app: &AppHandle) {
+    if mark_changed() {
+        let _ = app.emit(EVENT, ());
+    }
+}
+
+/// [`changed`] without telling the windows (they hear at the sync). Returns
+/// whether the library is a Google Drive folder.
+pub fn mark_changed() -> bool {
+    if crate::storage::settings().drive.is_none() {
+        return false;
+    }
+    CHANGES.fetch_add(1, Ordering::SeqCst);
+    STATUS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).dirty = true;
+    soon();
+    true
+}
+
+/// What has not reached Google Drive yet, looked at now.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Pending {
+    /// Files changed or removed here that Drive does not have yet.
+    pub unsent: usize,
+    /// A sync is running now (its uploads may not be finished).
+    pub busy: bool,
+    /// Why uploads are not going through (signed out, offline…).
+    pub error: Option<String>,
+}
+
+impl Pending {
+    pub fn is_clear(&self) -> bool {
+        self.unsent == 0 && !self.busy
+    }
+}
+
+/// Whether everything saved on this computer is in Google Drive (`None`
+/// when the library is not a Google Drive folder reached by the app).
+/// Brings the library copy into the folder first, so its changes count.
+pub fn pending(app: &AppHandle) -> Option<Pending> {
+    let link = crate::storage::settings().drive?;
+    if let Err(e) = crate::sync::run(app) {
+        tracing::warn!("library sync: {e}");
+    }
+    let error = if load_account(app).is_none() {
+        Some("Not signed in to Google on this computer.".to_string())
+    } else {
+        STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
+    };
+    let Ok(dir) = mirror_dir(app, &link.id) else {
+        return Some(Pending { unsent: 0, busy: false, error });
+    };
+    // A sync running now holds the mirror's state; it is still uploading.
+    let Ok(_one) = RUNNING.try_lock() else {
+        return Some(Pending { unsent: 1, busy: true, error });
+    };
+    let unsent = std::fs::read_to_string(state_path(&dir))
+        .ok()
+        .and_then(|s| serde_json::from_str::<Mirror>(&s).ok())
+        .filter(|m| m.root == link.id)
+        .map(|m| m.unsent(&dir))
+        // No record of what Drive has: the first copy is not made yet.
+        .unwrap_or_else(|| walk(&dir).len());
+    if unsent > 0 {
+        soon();
+    }
+    Some(Pending { unsent, busy: false, error })
+}
+
 /// How often Drive is asked for changes.
 const EVERY: Duration = Duration::from_secs(10);
 
@@ -1314,7 +1416,8 @@ pub fn spawn(app: AppHandle) {
         *nudged = false;
         drop(nudged);
         if was {
-            std::thread::sleep(Duration::from_secs(2));
+            // Past SETTLE, so what was just saved goes in this sync.
+            std::thread::sleep(SETTLE + Duration::from_millis(500));
         }
     });
 }
@@ -1322,6 +1425,13 @@ pub fn spawn(app: AppHandle) {
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
+
+/// What has not reached Google Drive yet (`None`: the library is not a
+/// Google Drive folder reached by the app).
+#[tauri::command]
+pub async fn drive_pending(app: AppHandle) -> CmdResult<Option<Pending>> {
+    tauri::async_runtime::spawn_blocking(move || pending(&app)).await.map_err(|e| e.to_string())
+}
 
 #[tauri::command]
 pub fn drive_status(app: AppHandle) -> DriveStatus {
@@ -1685,6 +1795,35 @@ mod tests {
         drive.trash(&id).unwrap();
         m.sync(&drive, &a).unwrap();
         assert!(read_here(&a, "library/hymn-436.ewm").is_none());
+        let _ = std::fs::remove_dir_all(a);
+    }
+
+    #[test]
+    fn what_has_not_reached_drive_is_counted() {
+        let drive = Fake::with_root();
+        let a = tmp("unsent");
+        let mut m = Mirror::new("root");
+        m.sync(&drive, &a).unwrap();
+        assert_eq!(m.unsent(&a), 0);
+
+        // Saved here: not in Drive until the next sync.
+        put_here(&a, "services/2026-11-29/service.toml", "title = \"Advent I\"");
+        assert_eq!(m.unsent(&a), 1);
+        let o = m.sync(&drive, &a).unwrap();
+        assert_eq!((o.sent, o.unsent), (1, 0));
+        assert_eq!(m.unsent(&a), 0);
+
+        // Saved a moment ago (still being written): left for the next sync, and counted.
+        std::fs::write(local_path(&a, "services/2026-11-29/service.toml"), "title = \"Advent 1\"").unwrap();
+        let o = m.sync(&drive, &a).unwrap();
+        assert_eq!((o.sent, o.unsent), (0, 1));
+
+        // Removed here: counted until Drive's copy goes too.
+        put_here(&a, "services/2026-11-29/service.toml", "title = \"Advent 1\"");
+        m.sync(&drive, &a).unwrap();
+        std::fs::remove_file(local_path(&a, "services/2026-11-29/service.toml")).unwrap();
+        assert_eq!(m.unsent(&a), 1);
+        assert_eq!(m.sync(&drive, &a).unwrap().unsent, 0);
         let _ = std::fs::remove_dir_all(a);
     }
 

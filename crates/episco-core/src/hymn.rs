@@ -167,7 +167,7 @@ pub fn hymn_blocks(text: &str, opts: &HymnOptions) -> (Vec<Block>, Vec<(String, 
             };
             let lines =
                 lines.into_iter().map(|l| vec![if s.refrain { Span::italic(l) } else { Span::plain(l) }]).collect();
-            blocks.push(Block::Paragraph { role, lines });
+            blocks.push(Block::Paragraph { on: None, role, lines });
         }
     }
     (blocks, credits)

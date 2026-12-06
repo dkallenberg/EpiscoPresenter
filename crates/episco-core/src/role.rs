@@ -90,6 +90,20 @@ impl Role {
         matches!(self, Role::People | Role::All)
     }
 
+    /// True for the parts said by the clergy or a leader (the Celebrant,
+    /// Priest, Bishop, Deacon, Reader, Leader …). Only the people's parts
+    /// are bold, so these never are (ui/js/render.js, `isLeaderRole`).
+    pub fn is_leader(&self) -> bool {
+        match self {
+            Role::Celebrant | Role::Priest | Role::Bishop | Role::Deacon | Role::Reader => true,
+            Role::Custom(n) => matches!(
+                n.trim().to_ascii_lowercase().as_str(),
+                "bishops" | "bishop-elect" | "leader" | "new bishop" | "new priest" | "new deacon"
+            ),
+            _ => false,
+        }
+    }
+
     /// True for roles whose text is not spoken (rubrics).
     pub fn is_rubric(&self) -> bool {
         matches!(self, Role::Rubric)

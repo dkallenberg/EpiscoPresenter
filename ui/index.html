@@ -31,6 +31,7 @@
       <span id="service-title" class="service-title"></span>
       <span id="service-when" class="service-when"></span>
       <button id="save-status" class="save-status" hidden></button>
+      <button id="drive-status" class="save-status" hidden></button>
       <span id="lib-edit-bar" class="lib-edit-bar" hidden>
         <button id="lib-edit-save" class="primary small" title="Save the item in the Library">Save to Library</button>
         <button id="lib-edit-done" class="small" title="Back to the Library">Done</button>
@@ -40,7 +41,10 @@
       <span class="spacer"></span>
       <span id="update-note" class="update-note" hidden></span>
       <span id="stage-banner" class="stage-banner" hidden></span>
-      <span id="link" class="link">…</span>
+      <div class="menu-wrap status-wrap">
+        <button id="link" class="status-pill" aria-haspopup="true" aria-expanded="false" title="This computer's connection, tablets and parish library: click for details"><span class="status-dot" aria-hidden="true"></span><span class="status-text">…</span></button>
+        <div id="status-pop" class="status-pop" hidden></div>
+      </div>
       <span id="screen-icons" class="screen-icons">
         <button id="btn-screens" class="icon-btn screen-icon" data-output="sanctuary" aria-label="Sanctuary screen" title="The sanctuary screen: open, close or move it"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
         <button id="btn-stream-screen" class="icon-btn screen-icon" data-output="stream" aria-label="Live stream output" title="The live stream output: open, close or move it" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49M7.76 16.24a6 6 0 0 1 0-8.49M19.07 4.93a10 10 0 0 1 0 14.14M4.93 19.07a10 10 0 0 1 0-14.14"/></svg></button>
@@ -58,6 +62,7 @@
             <button id="btn-outputs" title="Open the sanctuary and stream screens">Output screens…</button>
             <button id="btn-layouts" title="Where text, titles and music go on each kind of slide, their fonts, and how much text a slide holds">Slide layouts…</button>
             <button id="btn-connection" title="Connect the sanctuary and live-stream computers">Connection to the other computer…</button>
+            <button id="btn-remote" title="Step through the service from a tablet or phone: its address and QR code">Tablet remote…</button>
           </div>
           <div class="menu-group">
             <div class="menu-head">Parish</div>
@@ -79,6 +84,8 @@
       <section class="pane timeline">
         <div class="pane-head">
           <h2>Service</h2>
+          <span class="spacer"></span>
+          <button id="btn-compact" class="small icon-toggle" aria-pressed="false" aria-label="Compact list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
           <div class="menu-wrap">
             <button id="btn-add" class="small">+ Add</button>
             <div id="add-menu" class="menu" hidden></div>
@@ -96,12 +103,16 @@
       <!-- Center: slide grid + block editor -->
       <section class="pane center">
         <nav class="tabs">
-          <button data-tab="bulletin" class="planner-only">Bulletin</button>
-          <button data-tab="script" class="planner-only">Script</button>
+          <button id="btn-docs" class="planner-only" title="The bulletin, the officiant's script and the bulletin for the website">Documents</button>
           <button data-tab="slides" class="active">Slides</button>
           <button data-tab="editor">Editor</button>
           <button data-tab="source" class="advanced-tab">Source</button>
           <button data-tab="library">Library</button>
+          <div class="seg planner-only doc-seg" id="doc-seg" title="Which document">
+            <button data-tab="bulletin">Bulletin</button>
+            <button data-tab="script" title="The officiant's script">Script</button>
+            <button data-tab="web" title="The bulletin for the parish website (Squarespace)">Website</button>
+          </div>
           <div class="seg" id="thumb-toggle" title="Which output the slide thumbnails show">
             <button data-thumbs="sanctuary" class="active">Sanctuary</button>
             <button data-thumbs="stream">Live Stream</button>
@@ -109,8 +120,14 @@
         </nav>
         <div id="tab-bulletin" class="tab"><div id="bulletin-view" class="doc-view"></div></div>
         <div id="tab-script" class="tab"><div id="script-view" class="doc-view"></div></div>
+        <div id="tab-web" class="tab"><div id="web-view" class="doc-view"></div></div>
         <div id="tab-slides" class="tab active">
           <div id="slide-grid" class="slide-grid"></div>
+          <div class="slide-size" title="How many slides fit across">
+            <label for="slides-across">Slides across</label>
+            <input id="slides-across" type="range" min="1" max="5" step="1" value="3" />
+            <output id="slides-across-n" for="slides-across">3</output>
+          </div>
         </div>
         <div id="tab-editor" class="tab">
           <div id="editor" class="editor"></div>
@@ -132,10 +149,24 @@
 
       <!-- Right: live previews + stage controls -->
       <section class="pane right">
-        <h2>Sanctuary</h2>
-        <div id="preview-sanctuary" class="preview"></div>
-        <h2>Live Stream</h2>
-        <div id="preview-stream" class="preview checker"></div>
+        <div class="pv-head">
+          <h2>Screens</h2>
+          <div class="seg" id="pv-size" title="Which preview is shown large">
+            <button data-pv="sanctuary">Sanctuary</button>
+            <button data-pv="stream">Live Stream</button>
+            <button data-pv="both">Both</button>
+          </div>
+        </div>
+        <div id="previews" class="previews" data-main="sanctuary">
+          <figure class="pv" data-output="sanctuary">
+            <figcaption>Sanctuary</figcaption>
+            <div id="preview-sanctuary" class="preview"></div>
+          </figure>
+          <figure class="pv" data-output="stream">
+            <figcaption>Live Stream</figcaption>
+            <div id="preview-stream" class="preview checker"></div>
+          </figure>
+        </div>
 
         <div id="now-next" class="now-next"></div>
 
@@ -143,31 +174,33 @@
           <button data-cmd="prev" title="← / ↑ / PageUp">◀ Prev</button>
           <button data-cmd="next" class="primary" title="→ / ↓ / Space / PageDown">Next ▶</button>
         </div>
+        <div class="blackout-pair">
+          <button data-cmd="toggle_blackout" class="blackout" title="Black on the sanctuary screen; the live stream carries on (B)">Blackout</button>
+          <button id="blackout-lock" class="blackout-lock" title="Lock Blackout as it is, so it cannot be turned on or off by accident">🔓</button>
+        </div>
         <div class="actions">
-          <button data-cmd="clear_text" title="Esc">Clear Text</button>
-          <div class="blackout-pair">
-            <button data-cmd="toggle_blackout" class="blackout" title="Black on the sanctuary screen; the live stream carries on (B)">Blackout</button>
-            <button id="blackout-lock" class="blackout-lock" title="Lock Blackout as it is, so it cannot be turned on or off by accident">🔓</button>
-          </div>
-          <button data-cmd="clear_media" title="M">Clear Media</button>
+          <button data-cmd="clear_text" title="Hide the words, keep the background (Esc)">Clear Text</button>
+          <button data-cmd="clear_media" title="Stop a picture or video (M)">Clear Media</button>
           <button data-cmd="reset" title="Back to the announcements shown before the service">Before the service</button>
         </div>
 
-        <h2>Stage message</h2>
-        <form id="stage-form" class="stage-msg">
-          <input id="stage-text" placeholder="Message to the clergy…" autocomplete="off" />
-          <button type="submit">Send</button>
-        </form>
-        <div class="presets">
-          <button data-stage-preset="Slow down">Slow down</button>
-          <button data-stage-preset="Speed up">Speed up</button>
-          <button data-stage-preset="Mic is off">Mic is off</button>
-          <button data-stage-preset="Stream is live">Stream is live</button>
-        </div>
         <div id="stage-current" class="stage-current" hidden>
           <span class="msg"></span>
           <button data-cmd="clear_stage_message" class="small">Clear</button>
         </div>
+        <details id="stage-box" class="stage-box">
+          <summary>Stage message</summary>
+          <form id="stage-form" class="stage-msg">
+            <input id="stage-text" placeholder="Message to the clergy…" autocomplete="off" />
+            <button type="submit">Send</button>
+          </form>
+          <div class="presets">
+            <button data-stage-preset="Slow down">Slow down</button>
+            <button data-stage-preset="Speed up">Speed up</button>
+            <button data-stage-preset="Mic is off">Mic is off</button>
+            <button data-stage-preset="Stream is live">Stream is live</button>
+          </div>
+        </details>
       </section>
     </main>
 

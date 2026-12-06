@@ -12,6 +12,11 @@ let builtFor = null; // service object the grid was built from
 let output = "sanctuary"; // which output the thumbnails show
 let liveAt = null; // the live slide last scrolled to ("cue/slide")
 
+/** The outputs drawn side by side: the planner shows a column of the
+ *  sanctuary next to a column of the live stream; the presenter shows the
+ *  one chosen above the grid. */
+const outputs = () => (app.mode === "planner" ? ["sanctuary", "stream"] : [output]);
+
 export function initSlides() {
   grid = document.getElementById("slide-grid");
   document.querySelectorAll("[data-thumbs]").forEach((b) =>
@@ -43,12 +48,36 @@ export function initSlides() {
     }
   });
   setInterval(() => highlightLoop(), 1000);
+  initSize();
 }
 
-/** Cards for a looping deck: every slide, clicking any goes to `go`. */
+/** The slider under the grid: 1 to 5 slides across (the presenter only;
+ *  the planner always shows its two columns). Remembered on this computer. */
+function initSize() {
+  const range = document.getElementById("slides-across");
+  const shown = document.getElementById("slides-across-n");
+  if (!range) return;
+  const apply = (n) => {
+    range.value = String(n);
+    shown.textContent = String(n);
+    grid.style.setProperty("--across", String(n));
+  };
+  let saved = 3;
+  try { saved = Number(localStorage.getItem("slides.across")) || 3; } catch {}
+  apply(Math.min(5, Math.max(1, saved)));
+  range.addEventListener("input", () => {
+    apply(Number(range.value));
+    try { localStorage.setItem("slides.across", range.value); } catch {}
+    // Keep the live slide in view at the new size.
+    grid.querySelector(".slide-card.on-air")?.scrollIntoView({ block: "nearest" });
+  });
+}
+
+/** Cards for a looping deck: every slide (on each output shown), clicking
+ *  any goes to `go`. */
 function deckCards(cue, ci, pages, go, jobs, label) {
   const n = Math.max(1, pages ?? 1);
-  return Array.from({ length: n }, (_, k) => {
+  return Array.from({ length: n }, (_, k) => outputs().map((out) => {
     const thumb = el("div.thumb");
     const card = el(
       "button.slide-card.deck-card-btn",
@@ -61,10 +90,10 @@ function deckCards(cue, ci, pages, go, jobs, label) {
       const snap = { service: app.service, state: { revision: 0 } };
       // A still of slide k+1 (a single pass of one slide shows it still).
       const still = { ...(cue ?? {}), content: { kind: "announcements", mode: "single_pass", slides: n } };
-      renderOutput(stage, snap, cue || pages ? { cue: { ...(cue ?? preCue()), ...still }, slide: null, pos: { cue: ci, slide: k } } : null, "sanctuary");
+      renderOutput(stage, snap, cue || pages ? { cue: { ...(cue ?? preCue()), ...still }, slide: null, pos: { cue: ci, slide: k } } : null, out);
     });
     return card;
-  });
+  })).flat();
 }
 
 /** A stand-in cue to render Pre-Service slides like an announcements item. */
@@ -85,8 +114,13 @@ function preServiceSection(jobs) {
     "section.slide-group.pre-group",
     {},
     el("h3.group-head", { onclick: back, title: "Go back to the announcements shown before the service" }, el("span.cue-num", {}, "–"), "Before the service", el("span.muted", {}, " · the announcements, repeating every 9 seconds")),
-    el("div.slide-cards", {}, cards),
+    cardsBox(cards),
   );
+}
+
+/** The cards' grid: two columns (sanctuary, live stream) in the planner. */
+function cardsBox(cards) {
+  return el(`div.slide-cards${outputs().length > 1 ? ".two-up" : ""}`, {}, cards);
 }
 
 /** Highlights the slide a looping deck is showing now. */
@@ -124,14 +158,14 @@ function build() {
     const at = cue.content.stream_at ?? [];
     // A step where this screen keeps the slide before while the other one
     // moves on (the stream runs text together or splits it differently).
-    const held = (si) =>
+    const held = (si, output) =>
       si > 0 && at.length > 0 && (output === "stream" ? at[si] === at[si - 1] : JSON.stringify(slides[si]?.blocks) === JSON.stringify(slides[si - 1]?.blocks));
-    const cards = slides.map((slide, si) => {
+    const cards = slides.flatMap((slide, si) => outputs().map((output) => {
       const thumb = el("div.thumb");
       // The operator's step at the end of a reading: both screens keep the
       // slide before; the card shows the words to listen for.
       const operator = slide?.operator;
-      const holds = !operator && held(si);
+      const holds = !operator && held(si, output);
       const card = el(
         `button.slide-card${holds ? ".held" : ""}${operator ? ".operator-step" : ""}`,
         {
@@ -163,12 +197,16 @@ function build() {
         if (operator) thumb.append(el("div.operator-words", {}, el("span.operator-tag", {}, "Listen for"), operator));
       });
       return card;
-    });
+    }));
     return group(cue, ci, cards);
   });
   const url = app.service?.announcements_deck;
   if (url) loadDeck(url);
-  grid.replaceChildren(preServiceSection(jobs), ...sections);
+  const heads =
+    outputs().length > 1
+      ? el("div.slide-cards.two-up.column-heads", {}, el("h3", {}, "Sanctuary"), el("h3", {}, "Live Stream"))
+      : null;
+  grid.replaceChildren(...(heads ? [heads] : []), preServiceSection(jobs), ...sections);
   jobs.forEach((render) => render());
 }
 
@@ -183,7 +221,7 @@ function group(cue, ci, cards) {
         cue.title,
         el("span.muted", {}, ` · ${cue.category.replace(/_/g, " ")}`),
       ),
-      el("div.slide-cards", {}, cards),
+      cardsBox(cards),
     );
 }
 
@@ -191,8 +229,9 @@ function highlight(scrollToSelection) {
   const a = app.state.active;
   grid.querySelectorAll(".slide-card.on-air").forEach((c) => c.classList.remove("on-air"));
   grid.querySelectorAll(".slide-group.selected").forEach((g) => g.classList.remove("selected"));
-  const live = a && grid.querySelector(`.slide-card[data-cue="${a.cue}"][data-slide="${a.slide}"]`);
-  live?.classList.add("on-air");
+  const lives = a ? [...grid.querySelectorAll(`.slide-card[data-cue="${a.cue}"][data-slide="${a.slide}"]`)] : [];
+  lives.forEach((c) => c.classList.add("on-air"));
+  const live = lives[0];
   highlightLoop();
   const group = app.selectedId && grid.querySelector(`.slide-group[data-id="${CSS.escape(app.selectedId)}"]`);
   group?.classList.add("selected");

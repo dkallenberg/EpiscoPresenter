@@ -15,7 +15,8 @@
 use crate::document::{Block, FrontMatter, LiturgyDocument};
 
 /// Where an item appears.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Place {
     Bulletin,
     Script,
@@ -68,6 +69,37 @@ fn listed(meta: &FrontMatter, key: &str, place: Place) -> Option<bool> {
     Some(v.split(',').filter_map(Place::parse).any(|p| p == place))
 }
 
+/// Whether a rubric appears at `place`: where its own list says, if it has
+/// one (`[Rubric: bulletin, script]`), else by the usual rule `usual`
+/// (the live stream, the bulletin and the script; not the sanctuary).
+pub fn rubric_on(on: Option<&[Place]>, place: Place, usual: bool) -> bool {
+    on.map_or(usual, |list| list.contains(&place))
+}
+
+/// The `.ewm` spelling of a rubric's places: `bulletin, script`, or `none`.
+pub fn places_text(on: &[Place]) -> String {
+    if on.is_empty() {
+        return "none".into();
+    }
+    Place::ALL.iter().filter(|p| on.contains(p)).map(|p| p.key()).collect::<Vec<_>>().join(", ")
+}
+
+/// Reads `bulletin, script` (or `none`) as places; `None` if a name is not
+/// a place.
+pub fn parse_places(text: &str) -> Option<Vec<Place>> {
+    if text.trim().eq_ignore_ascii_case("none") {
+        return Some(Vec::new());
+    }
+    let mut out = Vec::new();
+    for part in text.split([',', ' ']).filter(|s| !s.trim().is_empty()) {
+        let p = Place::parse(part)?;
+        if !out.contains(&p) {
+            out.push(p);
+        }
+    }
+    (!out.is_empty()).then_some(out)
+}
+
 /// Whether the item's music (with words) is shown at `place`.
 pub fn music_on(meta: &FrontMatter, place: Place) -> bool {
     listed(meta, MUSIC_ON, place).unwrap_or_else(|| music_default(place))
@@ -99,6 +131,8 @@ pub fn shown(doc: &LiturgyDocument, place: Place) -> Vec<bool> {
                 under = false;
                 true
             }
+            // A rubric with its own places: there and only there.
+            Block::Paragraph { role: Some(r), on: Some(on), .. } if r.is_rubric() => on.contains(&place),
             Block::Paragraph { role, .. } => !under || words || role.as_ref().is_some_and(|r| r.is_rubric()),
         })
         .collect()
@@ -109,6 +143,16 @@ mod tests {
     use super::*;
 
     const ACCLAMATION: &str = "---\ntitle: Opening Acclamation\ntype: acclamation\n---\n\n![](a.png){words}\n\n[Celebrant] Blessed be God: Father, Son, and Holy Spirit.\n[People] **And blessed be his kingdom, now and for ever. Amen.**\n\n---\n\n[Celebrant] The Lord be with you.\n";
+
+    #[test]
+    fn a_rubric_shows_where_it_chose() {
+        let doc: LiturgyDocument =
+            "---\ntitle: T\n---\n\n[Rubric: sanctuary, bulletin] *Stand.*\n\n[Rubric] *Sit.*\n".parse().unwrap();
+        assert_eq!(shown(&doc, Place::Sanctuary), [true, true]);
+        assert_eq!(shown(&doc, Place::Stream), [false, true]);
+        assert_eq!(shown(&doc, Place::Bulletin), [true, true]);
+        assert_eq!(shown(&doc, Place::Script), [false, true]);
+    }
 
     #[test]
     fn music_with_its_words_by_the_usual_rule() {

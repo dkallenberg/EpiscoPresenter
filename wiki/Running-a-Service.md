@@ -16,6 +16,8 @@ EpiscoPresenter's window has three parts:
 2. Open the screens with the **monitor icon** at the right end of the top
    bar, beside the **⚙** gear.
 3. Check the two previews on the right: **Sanctuary** and **Live Stream**.
+   One is large and the other small; click the small one to show it large,
+   or choose **Both** above them to see both large.
 
 Until the first item is shown, **Before the service** runs: the
 announcements slides loop on the sanctuary screen, and the live stream
@@ -38,6 +40,7 @@ lower third: the name above, and the title and composer in the bar.
 | Go back | **←**, **↑**, **Page Up** or **◀ Prev** |
 | Jump to an item | Double-click it in the service list |
 | Jump to a slide | Click it in the **Slides** tab |
+| Step through from a tablet | **⚙ Settings → Tablet remote…** ([Tablet remote](Tablet-Remote)) |
 
 A presentation clicker that sends Page Up / Page Down works too.
 
@@ -45,6 +48,11 @@ A presentation clicker that sends Page Up / Page Down works too.
 coming. In the **Slides** tab the slide on screen has a red frame and moves
 to the second row whenever it changes, so the slide before is just above it
 and the slides coming up are in view below.
+
+The **Sanctuary / Live Stream** switch above the slides chooses which
+screen's slides are shown. To make them bigger or smaller, drag **Slides
+across** at the bottom of the tab: 1 to 5 slides to a row. This computer
+remembers the setting.
 
 ### The end of a reading
 
@@ -63,11 +71,15 @@ Slides tab marks those steps *holds*.
 
 ## The buttons
 
+Under the previews: **Prev** and **Next**, then **Blackout** on its own
+row, then a quieter row with **Clear Text**, **Clear Media** and **Before the
+service**.
+
 | Button | Key | Does |
 | --- | --- | --- |
-| **Clear Text** | Esc | Hides the words and leaves the background. Undone when you move to another slide. |
 | **Blackout** | B | Blacks out the **sanctuary screen only**. The live stream carries on. Stays on until pressed again. |
 | **🔓 / 🔒** | | Locks Blackout as it is, on or off, so it can't be changed by accident (below). |
+| **Clear Text** | Esc | Hides the words and leaves the background. Undone when you move to another slide. |
 | **Clear Media** | M | Stops a picture or video. |
 | **Before the service** | | Goes back to the announcements loop. |
 
@@ -84,10 +96,12 @@ dark through the sermon and the Peace. Click **🔒** to unlock.
 
 ## Stage messages
 
-Type a message under **Stage message** and press **Enter**, or click a
+Click **Stage message** under the buttons to open the box (it stays open
+or closed as you leave it). Type a message and press **Enter**, or click a
 preset (*Slow down*, *Speed up*, *Mic is off*, *Stream is live*). It appears
 on the control screens of every computer, never on the sanctuary screen or
-the stream. **Clear** removes it.
+the stream. While it's showing, it's above the box with **Clear**, which
+removes it.
 
 ## Announcements
 

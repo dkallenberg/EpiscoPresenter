@@ -10,8 +10,13 @@ second after you stop typing, and the service saves itself.
 * **Click** an item to select it. **Drag** it up or down to move it (a gold
   line shows where it will go). Hover it for ↑ ↓ ✕.
 * **+ Add** puts something new after the selected item: an item from the
-  **Library**, the **Propers**, a **Blank (sanctuary only)**, made slides,
-  a presentation, a web video, or a new empty item of any kind.
+  **Library**, the **Propers**, a **Choir anthem**, a **Blank (sanctuary
+  only)** or made slides. **More… ▸** at the bottom of the menu has the
+  rest: a presentation, a web video, `.ewm` files, or a new empty item of
+  any kind.
+* **≡** beside **+ Add** makes the list compact, one short line for each
+  item (no pictures), so a long service fits without scrolling. Click it
+  again to go back.
 * **●** marks an item with changes not yet saved.
 
 ## The Editor
@@ -27,9 +32,17 @@ From top to bottom:
    Sanctus and Preface, or the preacher; and **Where it shows** for music
    that includes its words (below).
 4. **The words.** Each row is a block of text with its speaker
-   (Celebrant, People, Deacon, Reader, All, Rubric…). The speaker sets the
-   colour and style: the People's parts are bold, and rubrics are red
-   italics and never shown on the screens.
+   (Celebrant, People, Deacon, Reader, All, Rubric…), shown as a plain label
+   until you point at the row or click into it. The speaker sets the
+   colour and style: the People's and All's parts are bold (the priest's
+   never are), and rubrics are red italics.
+   * **Where a rubric appears:** under a Rubric row's speaker are four tick
+     boxes, **Sanctuary**, **Live stream**, **Bulletin** and **Script**.
+     Untouched, a rubric shows in the usual places: on the live stream and
+     in the bulletin and script, not on the sanctuary screen (a psalm's
+     rubrics are left out of the bulletin). Tick or untick a box to choose
+     for that rubric alone; **Usual** puts it back. The website bulletin
+     follows the Bulletin box.
    In a **hymn** the rows are the song's parts instead: **Verse 1, 2 …**
    (one past the last verse is offered, and **+ ADD BLOCK** starts the next
    verse), **Refrain**, **Chorus**, **Bridge**, **Intro**, **Outro**, and for
@@ -41,7 +54,14 @@ From top to bottom:
      line; **Tab** and **⇧Tab** indent and outdent it.
    * Hover between rows for **+ ADD BLOCK**, **§ Heading** (starts a new
      slide with a title), **⎯ Slide break** and **♪ Music** (a picture of a
-     music line).
+     music line). The **Words** bar above the rows has the same buttons:
+     they add after the row you were last in, and the bar stays in view
+     while you scroll.
+   * **Fold long texts:** click **▾** beside a heading to fold the rows
+     under it (up to the next heading) into one line, which says how many
+     are folded; **▸** opens it again. **▸ Fold all** and **▾ Show all** in
+     the Words bar fold or open every section. It changes only what you see
+     in the Editor, not the slides or the bulletin.
    * A slide break can apply to **Both screens**, the **Sanctuary only** or
      the **Live stream only**.
    * **⌘B / ⌘I** (Ctrl on Windows) for bold and italic.

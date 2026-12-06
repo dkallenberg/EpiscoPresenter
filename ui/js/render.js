@@ -120,10 +120,16 @@ function paintBackground(stage, service, cue, look, opts = {}) {
 
 const isVerseNumber = (role) => /^\d+[a-z]?$/i.test(role ?? "");
 
-function renderLine(spans, forceBold) {
+/** The parts said by the clergy or a leader. Only the people's parts
+ *  (People, All) are bold, so these never are, whatever their text says or
+ *  the layout does (crates/episco-core/src/role.rs, `is_leader`). */
+const LEADER_ROLE = /^(celebrant|officiant|priest|presider|bishops?|bishop-elect|deacon|reader|lector|leader|new (bishop|priest|deacon))$/i;
+export const isLeaderRole = (role) => LEADER_ROLE.test((role ?? "").trim());
+
+function renderLine(spans, forceBold, plain) {
   const line = el("span", "line");
   for (const s of spans) {
-    const node = el(s.bold || forceBold ? "strong" : "span", null, s.text);
+    const node = el(!plain && (s.bold || forceBold) ? "strong" : "span", null, s.text);
     if (s.italic) node.style.fontStyle = "italic";
     line.append(node);
   }
@@ -148,20 +154,20 @@ export function splitIndent(spans) {
 /** Text of a paragraph block: one line each (the Prayer Book's sense
  *  lines, indented as written, too-long lines hanging under themselves),
  *  or run together. `extra(i)` adds indent steps to line i (psalms). */
-function paragraphText(b, { reflow, bold, hanging, extra }) {
+function paragraphText(b, { reflow, bold, hanging, extra, plain }) {
   const text = el("div", "text");
   b.lines.forEach((l, i) => {
     const [indent, spans] = splitIndent(l);
     if (reflow) {
       if (i > 0) text.append(" ");
-      text.append(renderLine(spans, bold));
+      text.append(renderLine(spans, bold, plain));
       return;
     }
     // Sense lines (a paragraph written line by line) hang; prose wraps.
     const line = el("div", hanging && (b.lines.length > 1 || extra) ? "ln hang" : "ln");
     const level = indent + (extra?.(i) ?? 0);
     if (level) line.style.setProperty("--in", level);
-    line.append(renderLine(spans, bold));
+    line.append(renderLine(spans, bold, plain));
     text.append(line);
   });
   return text;
@@ -193,7 +199,9 @@ function renderBlocks(blocks, cue, opts) {
     }
     if (b.kind !== "paragraph") continue;
     if (b.role === "Rubric") {
-      if (opts.rubrics) rows.append(el("div", "rubric", b.lines.map((l) => l.map((s) => s.text).join("")).join(" ")));
+      // A rubric that chose its places is on this screen's slides only if
+      // it chose this screen (the slides leave the others out).
+      if (opts.rubrics || b.on?.length) rows.append(el("div", "rubric", b.lines.map((l) => l.map((s) => s.text).join("")).join(" ")));
       continue;
     }
     if (/^antiphon$/i.test(b.role ?? "")) {
@@ -207,6 +215,8 @@ function renderBlocks(blocks, cue, opts) {
     // The people's parts and everyone's together are bold.
     const people = b.role === "People" || b.role === "All";
     if (people) row.classList.add("people");
+    const leader = isLeaderRole(b.role);
+    if (leader) row.classList.add("leader");
     if (b.role === "People" && opts.labels && opts.peopleLabel === false) {
       // No "People" label (bold shows it), but keep the text column.
       row.append(el("div", "label"));
@@ -216,7 +226,7 @@ function renderBlocks(blocks, cue, opts) {
       row.classList.add("span");
     }
     const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(b.role, opts.alternate) : null;
-    row.append(paragraphText(b, { ...opts, extra }));
+    row.append(paragraphText(b, { ...opts, extra, plain: leader }));
     rows.append(row);
   }
   return rows;
@@ -461,7 +471,7 @@ function pieces(key, cue, slide) {
   }
 
   if (key === "sanctuary.hymn") {
-    p.text = slide.blocks.filter((b) => !(b.kind === "paragraph" && b.role === "Rubric"));
+    p.text = slide.blocks.filter((b) => !(b.kind === "paragraph" && b.role === "Rubric" && !b.on?.length));
     p.caption = cue.caption;
     p.title = meta.title || cue.title;
     const ref = reference(cue);
@@ -478,7 +488,7 @@ function pieces(key, cue, slide) {
   }
 
   if (key === "sanctuary.prayer" || key === "sanctuary.psalm") {
-    const words = () => slide.blocks.filter((b) => b.kind === "paragraph" && b.role !== "Rubric");
+    const words = () => slide.blocks.filter((b) => b.kind === "paragraph" && (b.role !== "Rubric" || b.on?.length));
     if (key === "sanctuary.psalm" && cue.category === "psalm" && isAntiphonSlide(slide)) {
       // A psalm's antiphon: the psalm at the top left, "Antiphon" at the
       // right, the music line and the words under it (the only place the

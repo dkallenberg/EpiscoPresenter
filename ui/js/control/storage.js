@@ -55,6 +55,8 @@ function ghLine() {
 }
 
 function render() {
+  // The status pill in the top bar shows whether the folder can be reached.
+  queueMicrotask(() => document.dispatchEvent(new Event("episco:status")));
   const b = document.getElementById("btn-library-folder");
   if (!b || !info) return;
   const shared = Boolean(info.folder) && !info.missing;

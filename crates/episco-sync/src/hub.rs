@@ -61,6 +61,10 @@ struct Inner {
     last_change: Option<(Instant, u64)>,
 }
 
+/// Finds the announcements deck (a Google Slides link) as PDF bytes on this
+/// computer, for the tablet remote's pictures. `None` when there is no copy.
+pub type DeckSource = Arc<dyn Fn(&str) -> Option<Vec<u8>> + Send + Sync>;
+
 /// How long one computer's change locks out the others' commands (a slide
 /// click and stage messages always go through).
 pub const CHANGE_LOCK: Duration = Duration::from_secs(1);
@@ -73,6 +77,7 @@ pub struct SyncHub {
     /// Who is connected now: id, name, role.
     clients: Mutex<Vec<(u64, String, ClientRole)>>,
     next_client: AtomicU64,
+    deck_source: RwLock<Option<DeckSource>>,
 }
 
 /// Removes a client from [`SyncHub::clients`] when its connection ends.
@@ -106,7 +111,21 @@ impl SyncHub {
             tx,
             clients: Mutex::new(Vec::new()),
             next_client: AtomicU64::new(1),
+            deck_source: RwLock::new(None),
         })
+    }
+
+    /// Where the tablet remote's `/deck.pdf` comes from (see [`DeckSource`]).
+    pub fn set_deck_source(&self, source: DeckSource) {
+        *self.deck_source.write().unwrap_or_else(|e| e.into_inner()) = Some(source);
+    }
+
+    /// The loaded service's announcements deck as PDF bytes, if this
+    /// computer has a copy.
+    pub fn deck_pdf(&self) -> Option<Vec<u8>> {
+        let url = self.service()?.announcements_deck.clone()?;
+        let source = self.deck_source.read().unwrap_or_else(|e| e.into_inner()).clone()?;
+        source(&url)
     }
 
     pub fn config(&self) -> &HubConfig {
@@ -199,12 +218,15 @@ impl SyncHub {
         Ok(out)
     }
 
-    /// The HTTP routes (`/ws`, `/health`). Exposed so other servers (e.g. the
-    /// tablet remote) can mount them alongside their own routes.
+    /// The HTTP routes: `/ws`, `/health` and the tablet remote's page
+    /// (`/`, see [`crate::remote`]). Exposed so other servers can mount them
+    /// alongside their own routes.
     pub fn router(self: &Arc<Self>) -> Router {
         Router::new()
             .route(WS_PATH, get(ws_handler))
             .route(HEALTH_PATH, get(health_handler))
+            .route(crate::remote::DECK_PATH, get(deck_handler))
+            .merge(crate::remote::router())
             .with_state(Arc::clone(self))
     }
 
@@ -286,6 +308,29 @@ async fn health_handler(State(hub): State<Arc<SyncHub>>) -> impl IntoResponse {
         "revision": state.revision,
         "subscribers": hub.tx.receiver_count(),
     }))
+}
+
+/// The announcements deck of the loaded service, as a PDF (for the tablet
+/// remote's pictures). Needs the access token, if there is one, as `?token=`.
+async fn deck_handler(
+    State(hub): State<Arc<SyncHub>>,
+    headers: axum::http::HeaderMap,
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
+) -> Response {
+    use axum::http::{header, StatusCode};
+    if let Some(expected) = &hub.config.access_token {
+        if query.get("token") != Some(expected) {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+    }
+    let Some(bytes) = hub.deck_pdf() else { return StatusCode::NOT_FOUND.into_response() };
+    // The remote asks now and then whether the deck was downloaded again.
+    let tag = crate::remote::etag(&bytes);
+    let cache = [(header::CACHE_CONTROL, "no-cache".to_string()), (header::ETAG, tag.clone())];
+    if headers.get(header::IF_NONE_MATCH).is_some_and(|v| v.as_bytes() == tag.as_bytes()) {
+        return (StatusCode::NOT_MODIFIED, cache).into_response();
+    }
+    (cache, [(header::CONTENT_TYPE, "application/pdf")], bytes).into_response()
 }
 
 async fn ws_handler(ws: WebSocketUpgrade, State(hub): State<Arc<SyncHub>>) -> Response {

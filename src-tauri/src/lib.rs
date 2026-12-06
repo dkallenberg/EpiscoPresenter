@@ -11,6 +11,7 @@
 mod autosave;
 mod bulletin;
 mod cache;
+mod closing;
 mod commands;
 mod deck;
 mod drive;
@@ -23,6 +24,7 @@ mod library_edit;
 mod made;
 mod media;
 mod occasions;
+mod prayer_list;
 mod scripture;
 mod services;
 mod storage;
@@ -30,6 +32,7 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
+mod webimage;
 mod windows;
 
 use std::path::{Path, PathBuf};
@@ -83,6 +86,13 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             // which may be the presenter's (see `start`).
             if let Some(w) = app.get_webview_window("control") {
                 let _ = w.set_title("EpiscoPlanner");
+                // Not while saves are still on their way to Google Drive.
+                let handle = app.handle().clone();
+                w.on_window_event(move |e| {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = e {
+                        closing::hold_close(&handle, api);
+                    }
+                });
             }
             let engine = tauri::async_runtime::block_on(Engine::start_local(app.handle().clone()));
             app.manage(engine);
@@ -99,13 +109,15 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         })
         .build(context)
         .expect("error while building EpiscoPlanner")
-        .run(|handle, event| {
-            // The open service is no longer open here.
-            if let tauri::RunEvent::Exit = event {
+        .run(|app, event| match event {
+            tauri::RunEvent::ExitRequested { api, code, .. } => closing::hold_exit(app, &api, code),
+            tauri::RunEvent::Exit => {
+                // The open service is no longer open here.
                 inuse::close();
-                // Send what is waiting (e.g. the last save) before going.
-                github::flush(handle);
+                // Send what is waiting for GitHub (e.g. the last save) before going.
+                github::flush(app);
             }
+            _ => {}
         });
 }
 
@@ -149,10 +161,15 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
                 let _ = control.set_title(&format!("EpiscoPresenter — {}", role_title(config.role)));
                 // Closing the main window closes the outputs (and so the app).
                 let handle = app.handle().clone();
-                control.on_window_event(move |e| {
-                    if matches!(e, tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed) {
-                        windows::close_outputs(&handle);
+                // Not while library changes are still on their way to Google Drive.
+                control.on_window_event(move |e| match e {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        if !closing::hold_close(&handle, api) {
+                            windows::close_outputs(&handle);
+                        }
                     }
+                    tauri::WindowEvent::Destroyed => windows::close_outputs(&handle),
+                    _ => {}
                 });
             }
             windows::open_at_start(app.handle(), &config)?;
@@ -166,8 +183,13 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
             updater::spawn(app.handle().clone(), false);
             Ok(())
         })
-        .run(context)
-        .expect("error while running EpiscoPresenter");
+        .build(context)
+        .expect("error while building EpiscoPresenter")
+        .run(|app, event| {
+            if let tauri::RunEvent::ExitRequested { api, code, .. } = event {
+                closing::hold_exit(app, &api, code);
+            }
+        });
 }
 
 /// What both programs share: plugins and commands.
@@ -181,6 +203,8 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             updater::update_check_now,
             app_mode,
             bulletin::parish_get,
+            bulletin::bulletin_web,
+            bulletin::set_cue_web,
             bulletin::parish_set,
             bulletin::parish_pick_logo,
             bulletin::bulletin_html,
@@ -238,6 +262,11 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             commands::set_prelude,
             commands::set_postlude,
             services::service_set_prayers,
+            prayer_list::prayer_list_get,
+            prayer_list::prayer_list_set,
+            prayer_list::prayer_list_import_weaver,
+            prayer_list::service_prayer_names,
+            prayer_list::service_set_prayer_names,
             services::service_set_eucharistic_prayer,
             commands::list_backgrounds,
             commands::import_backgrounds,
@@ -268,6 +297,8 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             sync::library_sync,
             sync::library_sync_status,
             drive::drive_status,
+            drive::drive_pending,
+            closing::app_close,
             drive::drive_import_client,
             drive::drive_sign_in,
             drive::drive_sign_out,
@@ -408,5 +439,45 @@ fn write_default(path: &Path, config: &NodeConfig) {
     match result {
         Ok(_) => tracing::info!("wrote default node config to {}", path.display()),
         Err(e) => tracing::warn!("could not write default config to {}: {e}", path.display()),
+    }
+}
+
+#[cfg(test)]
+mod packed_pages {
+    use std::path::Path;
+
+    fn files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                files(&p, out)
+            } else {
+                out.push(p)
+            }
+        }
+    }
+
+    /// Every file in `ui/` is in the app whole (build.rs packs them once; a
+    /// copy embedded empty left the Mac app without its PDF reader).
+    #[test]
+    fn every_page_file_is_packed_whole() {
+        let context: tauri::Context<tauri::Wry> = tauri::generate_context!("tauri.conf.json");
+        let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui");
+        let mut all = Vec::new();
+        files(&ui, &mut all);
+        assert!(all.len() > 50, "found only {} files in ui/", all.len());
+        for path in all {
+            let key = path.strip_prefix(&ui).unwrap().to_string_lossy().replace('\\', "/");
+            let packed = context.assets().get(&key.as_str().into()).unwrap_or_else(|| panic!("{key} isn't in the app"));
+            // Pages get the security policy written into them; the rest is as is.
+            if !key.ends_with(".html") {
+                assert!(
+                    packed.as_ref() == std::fs::read(&path).unwrap().as_slice(),
+                    "{key} is in the app changed or cut short"
+                );
+            } else {
+                assert!(!packed.is_empty(), "{key} is in the app empty");
+            }
+        }
     }
 }

@@ -322,6 +322,13 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
             Block::SlideBreak => {
                 let pushed = g.flush();
                 g.begins = if pushed { Begins::Break } else { g.begins.max(Begins::Break) };
+                // The music before the Gospel is a slide of its own: the
+                // slides after it (the announcement …) are not under its
+                // heading, so they keep their speakers' labels.
+                if pushed && g.heading.as_deref() == Some(crate::propers::GOSPEL_MUSIC) {
+                    g.heading = None;
+                    g.level = None;
+                }
             }
             Block::OutputBreak { output: o } if *o == output => {
                 g.flush();
@@ -331,11 +338,11 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
                 // Only right after the paragraph it breaks.
                 g.rejoin = i > 0 && g.parts.last().is_some_and(|p| p.at.0 == i - 1);
             }
-            Block::Paragraph { role, lines } if rejoin && shown[i] && (g.keep)(block) => {
+            Block::Paragraph { on, role, lines } if rejoin && shown[i] && (g.keep)(block) => {
                 g.saw = true;
                 let last = g.parts.last_mut().map(|p| &mut p.block);
                 match last {
-                    Some(Block::Paragraph { role: r, lines: before }) if r == role => {
+                    Some(Block::Paragraph { on: o, role: r, lines: before }) if r == role && o == on => {
                         before.extend(lines.iter().cloned())
                     }
                     _ => g.parts.push(Part { block: block.clone(), at: (i, 0, 0) }),
@@ -405,7 +412,10 @@ fn line_rows(line: &[Span], chars: usize) -> f32 {
 /// Lines a block takes on a slide.
 fn rows(b: &Block, cap: &Capacity) -> f32 {
     let Block::Paragraph { lines, .. } = b else { return 0.0 };
-    if is_rubric(b) && !cap.rubrics {
+    // A rubric that chose its places is on this screen (the others were
+    // left out); the rest only where the screen shows rubrics.
+    let chosen = matches!(b, Block::Paragraph { on: Some(_), .. });
+    if is_rubric(b) && !cap.rubrics && !chosen {
         return 0.0;
     }
     let chars = line_chars(b, cap);
@@ -479,7 +489,7 @@ impl Filler<'_> {
     /// A paragraph split line by line (and within a line if it must be),
     /// leaving `reserve` lines after its last line for a response.
     fn paragraph(&mut self, part: Part, reserve: f32) {
-        let Block::Paragraph { role, lines } = part.block.clone() else {
+        let Block::Paragraph { on, role, lines } = part.block.clone() else {
             return self.whole(part);
         };
         let chars = line_chars(&part.block, self.cap);
@@ -493,7 +503,10 @@ impl Filler<'_> {
         let mut room = base(self);
         let commit = |f: &mut Filler, piece: &mut Vec<Line>, at: Pos| {
             if !piece.is_empty() {
-                f.add(Part { block: Block::Paragraph { role: role.clone(), lines: std::mem::take(piece) }, at });
+                f.add(Part {
+                    block: Block::Paragraph { on: on.clone(), role: role.clone(), lines: std::mem::take(piece) },
+                    at,
+                });
             }
         };
         for (j, line) in lines.into_iter().enumerate() {
@@ -687,6 +700,17 @@ mod tests {
         let f = fit(&d, Capacity::AS_WRITTEN, Capacity::AS_WRITTEN, &|_| true);
         assert_eq!(f.steps.len(), 2);
         assert!(f.stream.is_empty() && f.stream_at.is_empty());
+    }
+
+    #[test]
+    fn the_gospel_acclamation_heading_is_its_own_slide_only() {
+        let d: LiturgyDocument = "---\ntitle: The Holy Gospel\ntype: gospel\n---\n# Gospel Acclamation\n![Alleluia](a.png)\n\n---\n\n[Deacon] The Holy Gospel of our Lord Jesus Christ according to Mark.\n[People] **Glory to you, Lord Christ.**\n"
+            .parse()
+            .unwrap();
+        let f = fit(&d, Capacity::AS_WRITTEN, Capacity::AS_WRITTEN, &|_| true);
+        assert_eq!(f.steps[0].heading.as_deref(), Some("Gospel Acclamation"));
+        assert_eq!(f.steps[1].heading, None);
+        assert!(f.stream.iter().skip(1).all(|s| s.heading.is_none()));
     }
 
     #[test]

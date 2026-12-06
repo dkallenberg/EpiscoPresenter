@@ -451,7 +451,10 @@ pub fn with_preface(doc: &crate::LiturgyDocument, text: &str) -> Option<crate::L
         matches!(b, Block::Paragraph { role: Some(Role::Rubric), .. }) && b.plain_text().contains("Proper Preface")
     })?;
     let mut out = doc.clone();
-    out.blocks.insert(at + 1, Block::Paragraph { role: Some(Role::Celebrant), lines: vec![vec![Span::plain(text)]] });
+    out.blocks.insert(
+        at + 1,
+        Block::Paragraph { on: None, role: Some(Role::Celebrant), lines: vec![vec![Span::plain(text)]] },
+    );
     Some(out)
 }
 
@@ -486,8 +489,10 @@ pub fn mark_preface_place(doc: &crate::LiturgyDocument) -> crate::LiturgyDocumen
         return doc.clone();
     };
     let mut out = doc.clone();
-    out.blocks
-        .insert(at + 1, Block::Paragraph { role: Some(Role::Rubric), lines: vec![vec![Span::italic(PREFACE_RUBRIC)]] });
+    out.blocks.insert(
+        at + 1,
+        Block::Paragraph { on: None, role: Some(Role::Rubric), lines: vec![vec![Span::italic(PREFACE_RUBRIC)]] },
+    );
     out
 }
 

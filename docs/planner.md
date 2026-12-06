@@ -6,7 +6,7 @@ presentation computer runs them. It is built from the same code as the
 presentation app, so it has the same Services screen, timeline, editor,
 library, propers, templates and slide layouts, but no output screens, live
 controls or network sync. Its main work is the **bulletin** and the
-**officiant's script**; the slides are a tab away.
+**officiant's script** (the **Documents** tab); the slides are a tab away.
 
 The cue sheet on the left is the order of service: the items, their type,
 and the unsaved-changes dot. The slide planning (background thumbnails,
@@ -102,7 +102,10 @@ folder (on macOS `~/Library/Application Support/org.episcopresenter.planner/`).
 
 ## Bulletin and script
 
-The planner opens on the **Bulletin** tab: a live preview of the printed
+The planner opens on the **Documents** tab, which holds the **Bulletin**,
+the **Script** and the **Website** bulletin: the switch at the right of the
+tabs chooses which, and Documents opens on the one used last. The
+**Bulletin** is a live preview of the printed
 bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded
@@ -270,6 +273,77 @@ again; the sanctuary shows the words, the stream both. See
 The preview and the Word files are built from one description of the
 document (`episco-core`'s `bulletin` module, written out by its `docx`
 module), so they always match.
+
+### Names in the Prayers of the People
+
+The **prayer list** holds the names read in the Prayers of the People:
+**Prayer list…** in the Documents bar. It has two parts:
+
+* **Changes rarely** (first, folded; its heading lists the names in it):
+  *Archbishop*, *Our Presiding Bishop*, *Our
+  Bishop(s)*, *Clergy* and *Those in authority*, each name with a title
+  read after it (*Fr. Thomas, Rector*; a bishop with none is *our
+  Bishop*), and *Our town or city* (*Riverton*), read in Form I (*For
+  Riverton, for every city and community, …*, for "this city (town,
+  village, *N.*)"), Form V (*all who live and work in Riverton*) and
+  Form VI (*For Riverton, the nation, and the world*), and *Saints
+  remembered* (*In the communion of Thomas and of all the saints*). In Form I: *For Justin, Archbishop of Canterbury;
+  Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas,
+  Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and
+  people, let us pray to the Lord.* These are never dropped, and every
+  service reads them as the list has them.
+* **Week to week**: *The sick and those in need*, *The departed* and
+  *Thanksgivings*. Each name shows how long it has been on the list
+  (*new this week*, *5 weeks*); **Keep again** starts its weeks again from
+  today.
+ **Import Weaver list…** adds the names from a
+*Prayers of the People Weaver* export (`.json`). The list is
+`prayer-list.json` in the library folder, copied between computers like
+the parish details.
+
+* **A service follows the list until it is checked** (`[prayer_names]`
+  in `service.toml`): it takes the list's names when it is made, when it
+  is opened, and when the list is saved while it is open, and has them
+  read into its Prayers of the People. Once the list is checked for it
+  (To do), it keeps its own names. Changing the form keeps them.
+* **A box left blank keeps the Prayer Book's words**, exactly as they are
+  (*N.*, *[especially N.]* and all). Only a place with names changes.
+* **Where the names go**: the Prayer Book's own places for names in
+  Forms I–VI and the Rite I prayer, and places for the sick and the
+  departed where it has none (and the Church, the nation and thanksgivings
+  in Forms III and IV), as BCP 383 allows ("Adaptations or insertions
+  suited to the occasion may be made"). The places are written into the
+  texts ([ewm-format.md](ewm-format.md#places-for-names)), so a parish's
+  own Prayers of the People can have them too.
+* **To do** lists **Check the prayer list** until it is checked for the
+  service: this week's names (the four weekly groups), one to a line, beside its petition and the
+  list's names with their weeks (a name in its last week is marked).
+  **Use the prayer list** takes the list's names as they are now;
+  **Checked ✓** saves. **⚙ Settings → Service settings → Names…** opens the
+  same window.
+* **Parish details → Prayer list**: one list for every service (the
+  usual) or a list for each regular service; the weekly names kept until
+  taken off (the usual) or dropped after a number of weeks, with a rule of
+  its own for any of the four (the sick after 4 weeks); and whether to
+  leave the names of the sick off the website bulletin (the printed
+  bulletin and the script keep them).
+* The Prayer Book's text still cannot be edited in a service; a parish
+  version can. One edited by hand is not changed when the names change
+  unless you say so.
+
+### The website bulletin
+
+The **Website** tab is the bulletin for the parish website (a Squarespace
+Code Block). Each item has its own **On the website:** choice (`web = "…"`
+on the cue in `service.toml`); with none it follows the printed bulletin.
+**Copy for Squarespace** copies one piece of HTML: its styles scoped under
+`.episco-bulletin`, plain `div`s (so the site's theme does not restyle
+it), pictures inside it as `data:` URLs (scaled to at most 1400 pixels
+wide, the logo 440 and only on the cover, then saved as PNG or JPEG,
+whichever is smaller; `webimage.rs`), and nothing of the preview (no
+editing marks, no gaps for readings still to be added). It is one column,
+with speaker labels above the words on a phone. See the wiki's *Bulletin
+and script* page for the steps in Squarespace.
 
 ## Ready for Sunday: sending services to the presentation computer
 

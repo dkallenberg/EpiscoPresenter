@@ -31,10 +31,10 @@ the background and text colour in **Appearance**.
 
 ## PowerPoint, Keynote and Google Slides
 
-* **+ Add → Slides from a PDF (PowerPoint, Keynote)…**: save the
+* **+ Add → More… → Slides from a PDF (PowerPoint, Keynote)…**: save the
   presentation as a PDF first (PowerPoint: File → Save As → PDF; Keynote:
   File → Export To → PDF). Each page becomes a full-screen slide.
-* **+ Add → Google Slides presentation…**: paste the presentation's link
+* **+ Add → More… → Google Slides presentation…**: paste the presentation's link
   (shared as *Anyone with the link can view*). **↻ Download again** in the
   Editor fetches it after changes.
 
@@ -43,7 +43,7 @@ your own slides among the imported ones in the Editor.
 
 ## Web video
 
-**+ Add → Web video (YouTube, Facebook, Instagram)…** adds a video by its
+**+ Add → More… → Web video (YouTube, Facebook, Instagram)…** adds a video by its
 link. On air it plays full screen, with sound from the sanctuary screen and
 muted on the live stream. Moving on stops it.
 

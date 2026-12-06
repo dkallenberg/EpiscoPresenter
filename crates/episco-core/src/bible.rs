@@ -301,7 +301,7 @@ fn text_blocks(clean: &str, version: BibleVersion, words: usize) -> (Vec<Block>,
             continues.push((i + 1).to_string());
         }
         let lines = s.parts.into_iter().map(|p| vec![Span::plain(p)]).collect();
-        out.push(Block::Paragraph { role: None, lines });
+        out.push(Block::Paragraph { on: None, role: None, lines });
         out.push(Block::SlideBreak);
     }
     (out, continues.join(","))

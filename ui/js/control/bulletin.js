@@ -1,7 +1,9 @@
-// EpiscoPlanner's Bulletin and Script tabs: a live preview of the printed
-// bulletin (half-letter pages) and the officiant's script, built by the app
-// from the open service, with Export to Word. Clicking an item in the
-// preview selects it; the bar above sets how it appears in the bulletin.
+// EpiscoPlanner's Bulletin, Script and Website tabs: a live preview of the
+// printed bulletin (half-letter pages), the officiant's script and the
+// bulletin for the parish website, built by the app from the open service,
+// with Export to Word (Copy for Squarespace for the website). Clicking an
+// item in the preview selects it; the bar above sets how it appears there
+// (each has its own choices; the website's start as the bulletin's).
 //
 // The text can be edited in place, like a word processor: each printed line
 // knows the line of the item it came from (data-src="block:line"), and an
@@ -13,6 +15,7 @@ import { editMusic, musicStyle, musicText, needsNaming } from "/js/control/prelu
 import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
 import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
+import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -21,6 +24,13 @@ const STYLES = [
   ["title", "Title only", "Just the title"],
   ["hidden", "Left out", "Not in the bulletin"],
 ];
+
+// Each document's choice for an item: where it is kept, and its words.
+const KINDS = {
+  bulletin: { style: "style", usual: "default", set: "set_cue_bulletin", where: "In the bulletin:", out: "Not in the bulletin" },
+  script: { style: "script", usual: "script_default", set: "set_cue_script", where: "In the script:", out: "Not in the script" },
+  web: { style: "web", usual: "web_default", set: "set_cue_web", where: "On the website:", out: "Not on the website" },
+};
 
 const views = {};
 let styles = new Map(); // cue id → {style, default}
@@ -38,7 +48,8 @@ function makeView(kind) {
   const page = el("div.doc-page");
   const scroll = el("div.doc-scroll", {}, page);
   const todo = el("aside.doc-todo");
-  const exportLabel = "Export to Word";
+  const web = kind === "web";
+  const exportLabel = web ? "Copy for Squarespace" : "Export to Word";
   const paper =
     kind === "bulletin"
       ? el(
@@ -59,7 +70,13 @@ function makeView(kind) {
     "div.doc-toolbar",
     {},
     el("label.field.inline", {}, el("span", {}, "Service time"), time),
-    paper ? el("label.field.inline", {}, el("span", {}, "Paper"), paper) : el("span.muted.small", {}, "Every word, with rubrics in red."),
+    paper
+      ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
+      : el(
+          "span.muted.small",
+          {},
+          web ? "For the parish website. Choices here don't change the printed bulletin." : "Every word, with rubrics in red.",
+        ),
     el(
       "div.seg.doc-format",
       { title: "Click into any text to edit it. Changes go into the item itself, so the slides change too." },
@@ -69,8 +86,13 @@ function makeView(kind) {
     ...undoButtons(),
     el("span.spacer"),
     el("button.reading-texts", { onclick: () => openReadings(), title: "Paste the scripture text of each reading (NRSV or NRSVue)" }, "Reading texts…"),
+    el("button", { onclick: () => openPrayerList(), title: "The names read in the Prayers of the People" }, "Prayer list…"),
     el("button", { onclick: openParish, title: "Name, logo, address, welcome and licence notice for the cover and back page" }, "Parish details…"),
-    el("button.primary", { onclick: () => exportDoc(kind) }, `⤓ ${exportLabel}`),
+    el(
+      "button.primary",
+      { onclick: () => (web ? copyWeb() : exportDoc(kind)), title: web ? "Copy the website bulletin, to paste into a Squarespace Code Block" : "" },
+      `${web ? "⧉" : "⤓"} ${exportLabel}`,
+    ),
   );
   page.addEventListener("click", (e) => {
     // The Prelude's or Postlude's line (or the place for it).
@@ -113,12 +135,8 @@ async function refresh(v) {
     renderItem();
     return;
   }
-  const [html, list] = await Promise.all([
-    call("bulletin_html", { kind: v.kind }),
-    v.kind === "bulletin" ? call("bulletin_styles") : Promise.resolve(null),
-  ]);
+  const [html, list] = await Promise.all([call("bulletin_html", { kind: v.kind }), call("bulletin_styles")]);
   if (list) styles = new Map(list.map((x) => [x.id, x]));
-  else if (v.kind === "script") styles = new Map(((await call("bulletin_styles")) ?? []).map((x) => [x.id, x]));
   showMissing();
   renderTodo(v);
   if (html == null) return;
@@ -195,6 +213,9 @@ async function renderTodo(v) {
     ]);
   }
   if (needsNaming("postlude")) items.push(["Name the postlude", () => editMusic("postlude")]);
+  // The names read in the Prayers of the People (prayerlist.js).
+  const prayers = await prayerTodo();
+  if (prayers) items.push(prayers);
   v.todo.replaceChildren(
     el("h4", {}, items.length ? `To do (${items.length})` : "To do"),
     items.length
@@ -505,8 +526,9 @@ export async function openReadings(focus = null) {
   start?.scrollIntoView({ block: "nearest" });
 }
 
-/** The bar for the selected item: how it appears in the bulletin (in the
- *  script, a hymn's: its words, a picture of it, its line, or left out). */
+/** The bar for the selected item: how it appears in the bulletin or on the
+ *  website (in the script, a hymn's: its words, a picture of it, its line,
+ *  or left out). */
 function renderItem() {
   for (const v of Object.values(views)) renderItemIn(v);
 }
@@ -514,16 +536,20 @@ function renderItem() {
 function renderItemIn(v) {
   if (!v) return;
   const script = v.kind === "script";
+  const k = KINDS[v.kind];
   const cue = app.selectedCue();
   const entry = cue && v.page.querySelector(`.entry[data-cue="${CSS.escape(cue.id)}"]`);
   const info = cue && styles.get(cue.id);
   // An item left out has no place on the page: its bar stays in view so it
   // can be brought back.
-  const leftOut = cue && !entry && (script ? info?.script : info?.style) === "hidden";
+  const leftOut = cue && !entry && info?.[k.style] === "hidden";
   v.item.hidden = !(entry || leftOut) || app.readonly || (script && cue?.category !== "hymn");
   if (v.item.hidden) return;
-  const current = (script ? info?.script : info?.style) ?? "full";
-  const usual = script ? info?.script_default : info?.default;
+  const current = info?.[k.style] ?? "full";
+  const usual = info?.[k.usual];
+  // The website's usual is every word (crates/episco-core/src/bulletin.rs,
+  // `web_default`).
+  const usualNote = v.kind === "web" ? " (the usual on the website: in full)" : " (the usual for this item)";
   const seg = el(
     "div.seg.doc-styles",
     {},
@@ -531,17 +557,17 @@ function renderItemIn(v) {
       el(
         "button" + (key === current ? ".active" : "") + (usual === key ? ".usual" : ""),
         {
-          title: (script ? tip.replace("Not in the bulletin", "Not in the script") : tip) + (usual === key ? " (the usual for this item)" : ""),
+          title: tip.replace("Not in the bulletin", k.out) + (usual === key ? usualNote : ""),
           onclick: async () => {
             const style = key === usual ? null : key;
-            await call(script ? "set_cue_script" : "set_cue_bulletin", { id: cue.id, style });
+            await call(k.set, { id: cue.id, style });
           },
         },
         label,
       ),
     ),
   );
-  const where = script ? "In the script:" : "In the bulletin:";
+  const where = k.where;
   v.item.replaceChildren(el("span.doc-item-name", { title: cue.title }, leftOut ? `“${cue.title}” is left out:` : where), seg);
   if (v.item.parentNode !== v.page) v.page.append(v.item);
   // Just above the item, at its right; a left-out item's at the top of the
@@ -551,6 +577,86 @@ function renderItemIn(v) {
   if (prev?.matches?.(".entry:not([data-cue])")) prev.style.marginBottom = `${v.item.offsetHeight + 8}px`;
   const top = entry ? entry.offsetTop - v.item.offsetHeight - 4 : v.scroll.scrollTop - v.page.offsetTop + 8;
   v.item.style.top = `${Math.max(0, top)}px`;
+}
+
+/** Copies the website bulletin (one piece of HTML, its styles and pictures
+ *  in it) and says how to put it on the Squarespace page. */
+async function copyWeb() {
+  if (!app.service) return toast("Open a service first.", "warn");
+  const busy = toast("Making the pictures smaller for the web…");
+  const made = await call("bulletin_web");
+  busy?.remove?.();
+  if (!made) return;
+  const { html, pictures_before: before = 0, pictures_after: after = 0, left_out: leftOut = [] } = made;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(html);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  const copied = await copy();
+  const kb = Math.round(new Blob([html]).size / 1024);
+  const size = (n) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+  // Pictures made smaller, and any that could not go in.
+  const smaller = before > after * 1.1 ? el("p.muted.small", {}, `Pictures made smaller for the web: ${size(before)} → ${size(after)}.`) : null;
+  const missing = leftOut.length
+    ? el(
+        "div.web-left-out",
+        {},
+        el("p", {}, `${leftOut.length === 1 ? "A picture was" : `${leftOut.length} pictures were`} left out:`),
+        el("ul", {}, leftOut.map((x) => el("li", {}, x))),
+      )
+    : null;
+  const box = el("textarea", { readonly: true }, html);
+  const status = el(
+    "p",
+    {},
+    copied
+      ? `The website bulletin is copied (${kb} KB, its pictures included).`
+      : `Copy the website bulletin below (${kb} KB): click in the box, select all (Ctrl/⌘ A) and copy (Ctrl/⌘ C).`,
+  );
+  const close = () => overlay.remove();
+  const overlay = el(
+    "div.modal-overlay",
+    { onmousedown: (e) => e.target === overlay && close() },
+    el(
+      "div.modal.web-steps",
+      {},
+      el("h3", {}, "Website bulletin for Squarespace"),
+      status,
+      smaller,
+      missing,
+      el(
+        "ol",
+        {},
+        el("li", {}, "In Squarespace, open the bulletin page and click Edit."),
+        el("li", {}, "Click the page's Code Block and its pencil (or add one: + → Code)."),
+        el("li", {}, "Select everything in it and paste (Ctrl/⌘ V) in place of last week's. Leave it set to HTML, with “Display source code” off."),
+        el("li", {}, "Click outside the block, then Save."),
+      ),
+      kb > 1024 ? el("p.muted.small", {}, "Its pictures make it large: the page may load slowly on phones. Smaller pictures (the logo, music) make it lighter.") : null,
+      box,
+      el(
+        "div.modal-actions",
+        {},
+        el(
+          "button",
+          {
+            onclick: async () => {
+              if (await copy()) toast("Copied again.");
+              else box.select();
+            },
+          },
+          "Copy again",
+        ),
+        el("button.primary", { onclick: close }, "Done"),
+      ),
+    ),
+  );
+  document.body.append(overlay);
+  if (!copied) box.select();
 }
 
 async function exportDoc(kind) {
@@ -629,7 +735,9 @@ export async function openParish(pane = "main") {
   renderStaff();
   // Tabs: the parish and its bulletin, the people.
   const tabs = el("div.seg.parish-tabs");
-  const PANES = [["main", "Parish & bulletin"], ["services", "Services"], ["staff", "Staff & preachers"]];
+  const PANES = [["main", "Parish & bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
+  // The prayer list's settings (prayerlist.js).
+  const prayerPane = await prayerSettingsPane(info.prayer_list);
   const showPane = (k) => {
     tabs.replaceChildren(...PANES.map(([key, label]) => el(`button${key === k ? ".active" : ""}`, { onclick: () => showPane(key) }, label)));
     for (const [key] of PANES) {
@@ -696,6 +804,7 @@ export async function openParish(pane = "main") {
         staffList,
         el("button.small", { onclick: () => (staff.push({ honorific: "", name: "", title: "", preaches: true }), renderStaff(), staffList.querySelector(".staff-row:last-of-type input:nth-child(2)")?.focus()) }, "+ Add a person"),
       ),
+      prayerPane.node,
       el(
         "div.modal-actions",
         {},
@@ -704,7 +813,7 @@ export async function openParish(pane = "main") {
           "button.primary",
           {
             onclick: async () => {
-              const out = { logo };
+              const out = { logo, prayer_list: prayerPane.value() };
               for (const [k, n] of Object.entries(f)) out[k] = n.value;
               out.services = services
                 .filter((r) => /^\d{2}:\d{2}$/.test(r.time ?? ""))
@@ -733,7 +842,7 @@ export async function openParish(pane = "main") {
 }
 
 export function initBulletin() {
-  const vs = ["bulletin", "script"].map(makeView).filter(Boolean);
+  const vs = ["bulletin", "script", "web"].map(makeView).filter(Boolean);
   if (!vs.length) return;
   const later = debounce(() => vs.forEach(refresh), 250);
   app.on((what) => {

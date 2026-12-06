@@ -92,6 +92,14 @@ until it is done, then the Services screen and the Library fill in. From then on
 * the Parish library dialog shows **✓ In step with Google Drive** and when
   it last checked, or **⚠** and what went wrong (for example a sign-in that
   needs renewing: sign in again there).
+* in EpiscoPlanner the top bar shows, next to **Saved ✓**, whether the
+  open service has reached Drive: **Uploading to Drive…**, then
+  **Uploaded to Drive ✓**, or **⚠ Not uploaded to Drive** (hover for why;
+  click for the library settings). *Saved* alone means saved on this
+  computer;
+* closing the app (or quitting) while something saved here has not reached
+  Drive yet asks first: **Close when uploaded** (it closes by itself once
+  the upload is done), **Close anyway**, or **Keep open**.
 
 The copy is kept in the app's local data folder (on macOS
 `~/Library/Application Support/org.episcopresenter.planner/google-drive/`,

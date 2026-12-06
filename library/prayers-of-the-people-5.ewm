@@ -12,21 +12,20 @@ bulletin: full
 
 ---
 
-[Deacon] For *N.* our Presiding Bishop, for *N.* (*N.*) our own Bishop(s), for all bishops and other ministers, and for all the holy people of God, we pray to you, O Lord.
+[Deacon] For {{archbishop+presiding_bishop:N.|*N.* our Presiding Bishop}}, for {{bishop:N.|*N.* (*N.*) our own Bishop(s)}}, for all bishops and other ministers{{clergy:, especially N.,|,}} and for all the holy people of God, we pray to you, O Lord.
 [Deacon] For all who fear God and believe in you, Lord Christ, that our divisions may cease, and that all may be one as you and the Father are one, we pray to you, O Lord.
 
 ---
 
 [Deacon] For the mission of the Church, that in faithful witness it may preach the Gospel to the ends of the earth, we pray to you, O Lord.
 [Deacon] For the peace of the world, that a spirit of respect and forbearance may grow among nations and peoples, we pray to you, O Lord.
-[Deacon] For those in positions of public trust [especially *N.*], that they may serve justice, and promote the dignity and freedom of every person, we pray to you, O Lord.
+[Deacon] For those in positions of public trust{{leaders:, especially N.| [especially *N.*]}}, that they may serve justice, and promote the dignity and freedom of every person, we pray to you, O Lord.
 
 ---
 
-[Deacon] For all who live and work in this community [especially
-    *N.*], we pray to you, O Lord.]
+[Deacon] For all who live and work in {{community:N.|this community [especially *N.*]}}, we pray to you, O Lord.]
 [Deacon] For a blessing upon all human labor, and for the right use of the riches of creation, that the world may be freed from poverty, famine, and disaster, we pray to you, O Lord.
-[Deacon] For the poor, the persecuted, the sick, and all who suffer; for refugees, prisoners, and all who are in danger; that they may be relieved and protected, we pray to you, O Lord.
+[Deacon] For the poor, the persecuted, the sick{{sick:, especially N.,|,}} and all who suffer; for refugees, prisoners, and all who are in danger; that they may be relieved and protected, we pray to you, O Lord.
 
 ---
 
@@ -38,11 +37,11 @@ bulletin: full
 
 [Deacon] For all who have commended themselves to our prayers; for our families, friends, and neighbors; that being freed from anxiety, they may live in joy, peace, and health, we pray to you, O Lord.
 [People] **For N., we pray to you, O Lord.**
-[Deacon] For all who have died in the communion of your Church, and those whose faith is known to you alone, that, with all the saints, they may have rest in that place where there is no pain or grief, but life eternal, we pray to you, O Lord.
+[Deacon] For all who have died in the communion of your Church{{departed:, especially N.,|,}} and those whose faith is known to you alone, that, with all the saints, they may have rest in that place where there is no pain or grief, but life eternal, we pray to you, O Lord.
 
 ---
 
-[Deacon] Rejoicing in the fellowship of [the ever-blessed Virgin Mary, (*blessed N.*) and] all the saints, let us commend ourselves, and one another, and all our life to Christ our God.
+[Deacon] Rejoicing in the fellowship of {{saints:the ever-blessed Virgin Mary, blessed N., and|[the ever-blessed Virgin Mary, (*blessed N.*) and]}} all the saints, let us commend ourselves, and one another, and all our life to Christ our God.
 [People] **To you, O Lord our God.**
 [Rubric] *Silence*
 [Rubric] *The Celebrant adds a concluding Collect, or the following Doxology*

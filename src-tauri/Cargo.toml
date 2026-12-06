@@ -16,6 +16,10 @@ crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
+# build.rs packs the app's pages once, before the two programs are built
+# (see there). Same versions as tauri-build's; `compression` as the app's.
+tauri-codegen = { version = "2", features = ["compression"] }
+quote = "1"
 
 [dependencies]
 episco-core.workspace = true
@@ -38,5 +42,8 @@ sha2 = "0.10"
 # GitHub: a file's Git object id, to tell what changed (github.rs).
 sha1 = "0.10"
 base64 = "0.22"
+# Pictures for the website bulletin, made smaller for a web page.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "tiff"] }
 getrandom = "0.2"
 md-5 = "0.10"
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }

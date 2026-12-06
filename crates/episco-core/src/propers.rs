@@ -648,7 +648,7 @@ pub fn build_document_in(item: &ProperItem, day: Option<&str>, rite: crate::bcp:
                 blocks.push(Block::Heading { level: 2, text: day.to_string() });
             }
             blocks.push(Block::speech(Role::Celebrant, [item.text.clone()]));
-            blocks.push(Block::Paragraph { role: Some(Role::People), lines: vec![bold("Amen.")] });
+            blocks.push(Block::Paragraph { on: None, role: Some(Role::People), lines: vec![bold("Amen.")] });
         }
         ProperKind::Psalm if !item.verses.is_empty() => {
             let opts = PsalmOptions {
@@ -666,6 +666,7 @@ pub fn build_document_in(item: &ProperItem, day: Option<&str>, rite: crate::bcp:
             blocks.push(Block::Heading { level: 1, text: item.citation.clone() });
             blocks.push(Block::SlideBreak);
             blocks.push(Block::Paragraph {
+                on: None,
                 role: Some(Role::Rubric),
                 lines: vec![vec![Span::italic("Psalm verses: paste or type them here, one slide per pair.")]],
             });
@@ -681,12 +682,12 @@ pub fn build_document_in(item: &ProperItem, day: Option<&str>, rite: crate::bcp:
                 Role::Deacon,
                 [format!("The Holy Gospel of our Lord Jesus Christ according to {who}.")],
             ));
-            blocks.push(Block::Paragraph { role: Some(Role::People), lines: vec![bold(glory)] });
+            blocks.push(Block::Paragraph { on: None, role: Some(Role::People), lines: vec![bold(glory)] });
             blocks.push(Block::SlideBreak);
             blocks.push(Block::Heading { level: 1, text: "The Holy Gospel".into() });
             blocks.push(Block::SlideBreak);
             blocks.push(Block::speech(Role::Deacon, ["The Gospel of the Lord."]));
-            blocks.push(Block::Paragraph { role: Some(Role::People), lines: vec![bold(praise)] });
+            blocks.push(Block::Paragraph { on: None, role: Some(Role::People), lines: vec![bold(praise)] });
         }
         ProperKind::FirstReading | ProperKind::SecondReading | ProperKind::Reading => {
             let label = match item.kind {
@@ -700,7 +701,11 @@ pub fn build_document_in(item: &ProperItem, day: Option<&str>, rite: crate::bcp:
             blocks.push(Block::Heading { level: 1, text: label.into() });
             blocks.push(Block::SlideBreak);
             blocks.push(Block::speech(Role::Reader, ["The word of the Lord."]));
-            blocks.push(Block::Paragraph { role: Some(Role::People), lines: vec![bold("Thanks be to God.")] });
+            blocks.push(Block::Paragraph {
+                on: None,
+                role: Some(Role::People),
+                lines: vec![bold("Thanks be to God.")],
+            });
         }
     }
     LiturgyDocument { meta, blocks }
@@ -817,7 +822,7 @@ pub fn antiphon_blocks(text: &str, images: &[Block]) -> Vec<Block> {
     let mut blocks = vec![Block::Heading { level: 1, text: ANTIPHON.into() }];
     blocks.extend(images.iter().cloned());
     let lines: Vec<Line> = text.split(['\n', '/']).map(str::trim).filter(|l| !l.is_empty()).map(bold).collect();
-    blocks.push(Block::Paragraph { role: Some(Role::Custom(ANTIPHON.into())), lines });
+    blocks.push(Block::Paragraph { on: None, role: Some(Role::Custom(ANTIPHON.into())), lines });
     blocks
 }
 
@@ -883,7 +888,7 @@ pub fn psalm_document(
         }
         let people = verse.people.unwrap_or(i % 2 == 1);
         let lines = verse.lines.iter().map(|l| if people { bold(l) } else { vec![Span::plain(l.clone())] }).collect();
-        blocks.push(Block::Paragraph { role: Some(Role::Custom(verse.number.clone())), lines });
+        blocks.push(Block::Paragraph { on: None, role: Some(Role::Custom(verse.number.clone())), lines });
         on_slide += 1;
     }
     if !verses.is_empty() {
@@ -911,7 +916,7 @@ pub fn psalm_verses(doc: &LiturgyDocument) -> Vec<PsalmVerse> {
     let mut verses: Vec<PsalmVerse> = Vec::new();
     for b in &doc.blocks {
         match b {
-            Block::Paragraph { role: Some(role), lines } if is_verse_number(role) => {
+            Block::Paragraph { on: _, role: Some(role), lines } if is_verse_number(role) => {
                 // The half-verse mark "*" does not count either way.
                 let spans: Vec<&Span> = lines.iter().flatten().filter(|s| !matches!(s.text.trim(), "" | "*")).collect();
                 let people = !spans.is_empty() && spans.iter().all(|s| s.bold);
@@ -939,7 +944,9 @@ pub fn first_antiphon(doc: &LiturgyDocument) -> Option<String> {
     for b in &doc.blocks {
         match b {
             Block::Heading { text, .. } => in_antiphon = text.eq_ignore_ascii_case(ANTIPHON),
-            Block::Paragraph { role, lines } if is_antiphon_role(role.as_ref()) || (in_antiphon && role.is_none()) => {
+            Block::Paragraph { on: _, role, lines }
+                if is_antiphon_role(role.as_ref()) || (in_antiphon && role.is_none()) =>
+            {
                 let text = lines.iter().map(|l| crate::document::line_plain_text(l)).collect::<Vec<_>>().join(" / ");
                 if !text.trim().is_empty() {
                     return Some(text);
@@ -1215,7 +1222,7 @@ Matthew 25:1–13
         assert_eq!(slides.len(), 3, "5 verses, two per slide");
         assert_eq!(slides[0].heading.as_deref(), Some("Psalm 123"));
         let verse = |s: usize, b: usize| match &slides[s].blocks[b] {
-            Block::Paragraph { role, lines } => (role.clone(), lines[0][0].bold),
+            Block::Paragraph { on: _, role, lines } => (role.clone(), lines[0][0].bold),
             other => panic!("{other:?}"),
         };
         // Verse numbers as labels, no Choir/Congregation roles; even verses bold.

@@ -308,7 +308,7 @@ fn write_defaults(dir: &Path, map: &BTreeMap<String, String>) -> CmdResult<()> {
 }
 
 /// The Prayer Book's text of a built-in item, marked with what it is.
-fn bcp_doc(name: &str) -> Option<LiturgyDocument> {
+pub(crate) fn bcp_doc(name: &str) -> Option<LiturgyDocument> {
     let (_, src) = BUILTIN.iter().find(|(n, _)| *n == name)?;
     let mut doc = ewm::parse(src).ok()?.document;
     doc.meta.extra.push((BASED_ON.into(), name.into()));
@@ -1017,10 +1017,10 @@ pub fn sermon_set_preacher(
             lines.push(vec![Span::plain("")]);
         }
         match doc.blocks.iter().position(|b| matches!(b, Block::Paragraph { role: None, .. })) {
-            Some(i) => doc.blocks[i] = Block::Paragraph { role: None, lines },
+            Some(i) => doc.blocks[i] = Block::Paragraph { on: None, role: None, lines },
             None => {
                 let at = doc.blocks.iter().position(|b| matches!(b, Block::Heading { .. })).map_or(0, |h| h + 1);
-                doc.blocks.insert(at, Block::Paragraph { role: None, lines });
+                doc.blocks.insert(at, Block::Paragraph { on: None, role: None, lines });
             }
         }
         s.set_document(&id, doc).map_err(|e| e.to_string())

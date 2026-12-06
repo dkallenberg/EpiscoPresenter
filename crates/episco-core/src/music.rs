@@ -85,11 +85,12 @@ pub fn set_anthem(doc: &LiturgyDocument, title: &str, composer: &str) -> Liturgy
     }
     doc.blocks = if line.is_empty() {
         vec![Block::Paragraph {
+            on: None,
             role: Some(Role::Rubric),
             lines: vec![vec![Span::italic("Name the anthem: its title and composer.")]],
         }]
     } else {
-        vec![Block::Paragraph { role: None, lines: vec![line] }]
+        vec![Block::Paragraph { on: None, role: None, lines: vec![line] }]
     };
     doc
 }

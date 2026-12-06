@@ -102,7 +102,17 @@ Role names are case-insensitive:
 | `Deacon` | | 55pt regular, `#404040` |
 | `Reader` | `Lector` | 55pt regular, `#404040` |
 | `People` | `All`, `Congregation` | 55pt **bold**, `#000000`; included in bulletins |
-| `Rubric` | | instructions; not projected |
+| `Rubric` | | instructions, red italic: on the live stream and in the bulletin and script, not on the sanctuary screen |
+
+A rubric can choose where it appears instead, naming the places after a
+colon: `sanctuary`, `stream`, `bulletin`, `script` (the website bulletin
+follows the bulletin), or `none`. Without a list it follows the usual rule
+above (a psalm's rubrics are left out of the bulletin).
+
+```text
+[Rubric: bulletin, script] *All stand.*
+[Rubric: stream] *The choir sings the anthem.*
+```
 
 A **number** in place of a role, such as `[1]`, `[2]` or `[12a]`, is a
 **verse number**. It shows in the label column, in bold and upright, on the
@@ -162,6 +172,38 @@ each start a line at the same indent, a half too long for its line carries
 on indented under itself, and every other verse can be indented a step (see
 [layouts.md](layouts.md#how-much-text-a-slide-holds)). In the Editor, **Tab** and **⇧Tab** indent and
 outdent the line the cursor is on.
+
+### Places for names
+
+The Prayers of the People mark where the parish prayer list's names are
+read in (see [prayer-names-plan.md](prayer-names-plan.md)):
+
+```markdown
+[Leader] I ask your prayers for the departed{{departed:, especially N.| [especially *N.*]}}. Pray for those who have died.
+[Leader] We pray for all bishops, priests, and deacons{{presiding_bishop+bishop+clergy:, especially N.|}};
+```
+
+`{{groups:with names|without}}`, all on one line:
+
+* **groups**: the prayer-list groups whose names go here, joined with `+`,
+  read together in that order: the weekly `sick`, `departed`,
+  `thanksgivings`, and the standing `archbishop`,
+  `presiding_bishop`, `bishop`, `clergy`, `leaders`, `community` (the
+  town or city) and `saints`, the last two read without a title. Other standing
+  names are read with their titles (*Justin, Archbishop of Canterbury;
+  Michael, our Presiding Bishop; and Douglas, our Bishop*), so a place for
+  them stands in for the Prayer Book's title too (`{{bishop:N.|our
+  Bishop}}`).
+* **with names**: the words read when there are names, exactly as written
+  (spaces and punctuation included, no formatting); `N.` stands for the
+  names (*Mary, Robert, and the Williams family*). `N..` is the names and
+  a full stop.
+* **without**: the Prayer Book's own wording, with its formatting, used
+  exactly as it is when there are no names. A place the Prayer Book does
+  not have leaves it empty (`|}}`), so it adds nothing.
+
+Formatting does not run across a place: close `**` or `*` before it and
+open them again after. A literal `{{` is written `\{{`.
 
 ### Slides
 

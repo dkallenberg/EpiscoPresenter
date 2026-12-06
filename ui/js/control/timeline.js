@@ -38,24 +38,66 @@ export function initTimeline() {
   const addBtn = document.getElementById("btn-add");
   const menu = document.getElementById("add-menu");
 
-  // Add menu
-  menu.replaceChildren(
-    el("button", { onclick: () => document.querySelector('.tabs button[data-tab="library"]').click() }, "From library…"),
-    el("button", { onclick: () => openPropers() }, "Propers (Collect, readings, psalm)…"),
-    el("button", { onclick: () => addFiles() }, "Add .ewm files…"),
-    el("button", { onclick: () => addBlank(), title: "The sanctuary screen goes black; the stream shows the camera" }, "Blank (sanctuary only)"),
-    el("button", { onclick: () => addAnthem(insertionPoint()), title: "The choir's anthem: a lower third on the stream with its title and composer" }, "Choir anthem…"),
-    el("hr"),
-    el("button", { onclick: () => addSlides(insertionPoint()), title: "Title and information slides, with text or pictures" }, "New slides (slide maker)"),
+  // Add menu: what most weeks need first; the rest under More….
+  const extra = el(
+    "div.menu-extra",
+    { hidden: true },
     el("button", { onclick: () => addPdfSlides(insertionPoint()), title: "A PowerPoint, Keynote or Google Slides presentation saved as PDF" }, "Slides from a PDF (PowerPoint, Keynote)…"),
     el("button", { onclick: () => addGoogleSlides(insertionPoint()), title: "A Google Slides presentation, by its link" }, "Google Slides presentation…"),
     el("button", { onclick: () => addWebVideo(insertionPoint()), title: "Plays full screen from YouTube, Facebook or Instagram" }, "Web video (YouTube, Facebook, Instagram)…"),
+    el("button", { onclick: () => addFiles() }, "Add .ewm files…"),
     el("hr"),
     ...NEW_ITEMS.map(([key, label]) => el("button", { onclick: () => newItem(key) }, `New ${label}`)),
   );
+  const more = el(
+    "button.menu-more",
+    {
+      "aria-expanded": "false",
+      onclick: (e) => {
+        e.stopPropagation();
+        extra.hidden = !extra.hidden;
+        more.textContent = extra.hidden ? "More… ▸" : "Fewer ▾";
+        more.setAttribute("aria-expanded", String(!extra.hidden));
+      },
+    },
+    "More… ▸",
+  );
+  menu.replaceChildren(
+    el("button", { onclick: () => document.querySelector('.tabs button[data-tab="library"]').click() }, "From library…"),
+    el("button", { onclick: () => openPropers() }, "Propers (Collect, readings, psalm)…"),
+    el("button", { onclick: () => addAnthem(insertionPoint()), title: "The choir's anthem: a lower third on the stream with its title and composer" }, "Choir anthem…"),
+    el("button", { onclick: () => addBlank(), title: "The sanctuary screen goes black; the stream shows the camera" }, "Blank (sanctuary only)"),
+    el("button", { onclick: () => addSlides(insertionPoint()), title: "Title and information slides, with text or pictures" }, "New slides (slide maker)"),
+    el("hr"),
+    more,
+    extra,
+  );
   addBtn.addEventListener("click", (e) => {
     e.stopPropagation();
+    // Each time it opens, the short list.
+    if (menu.hidden && !extra.hidden) more.click();
     menu.hidden = !menu.hidden;
+  });
+
+  // Compact list: one short line for each item, without the pictures.
+  const compact = document.getElementById("btn-compact");
+  const setCompact = (on) => {
+    document.body.classList.toggle("compact-cues", on);
+    compact.classList.toggle("active", on);
+    compact.setAttribute("aria-pressed", String(on));
+    compact.title = on ? "Show the list with more room (and the pictures)" : "Compact list: one short line for each item";
+  };
+  let startCompact = false;
+  try {
+    startCompact = localStorage.getItem("timeline.compact") === "1";
+  } catch (e) {}
+  setCompact(startCompact);
+  compact.addEventListener("click", () => {
+    const on = !document.body.classList.contains("compact-cues");
+    setCompact(on);
+    try {
+      localStorage.setItem("timeline.compact", on ? "1" : "0");
+    } catch (e) {}
   });
   document.addEventListener("click", () => (menu.hidden = true));
 

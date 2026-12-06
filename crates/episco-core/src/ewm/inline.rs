@@ -1,6 +1,7 @@
-//! Inline formatting: `**bold**`, `*italic*` and backslash escapes.
+//! Inline formatting: `**bold**`, `*italic*`, backslash escapes, and places
+//! for names in a prayer: `{{sick:, especially N.|}}` (see [`crate::names`]).
 
-use crate::document::Span;
+use crate::document::{NamePlace, Span};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Marker {
@@ -56,12 +57,98 @@ fn tokenize(src: &str) -> Vec<Tok> {
     toks
 }
 
-/// Parses one line of inline markup into formatted spans.
+/// A piece of a line: text, or a place for names with its Prayer Book
+/// wording (`without`, raw markup).
+enum Piece<'a> {
+    Text(&'a str),
+    Place { place: NamePlace, without: &'a str },
+}
+
+/// A place's groups: `sick`, `presiding_bishop+bishop`.
+fn groups_of(s: &str) -> Option<Vec<String>> {
+    let groups: Vec<String> = s.split('+').map(str::to_string).collect();
+    groups.iter().all(|g| !g.is_empty() && g.bytes().all(|b| b.is_ascii_lowercase() || b == b'_')).then_some(groups)
+}
+
+/// Splits a line at its places for names, `{{groups:with names|without}}`.
+/// Anything not written exactly so is text; `\{{` is a literal `{{`.
+fn pieces(src: &str) -> Vec<Piece<'_>> {
+    let mut out = Vec::new();
+    let mut start = 0; // start of the text not yet pushed
+    let mut i = 0;
+    let bytes = src.as_bytes();
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            i += 2;
+            continue;
+        }
+        if src[i..].starts_with("{{") {
+            if let Some(place) = place_at(&src[i + 2..]) {
+                let (place, without, len) = place;
+                if start < i {
+                    out.push(Piece::Text(&src[start..i]));
+                }
+                out.push(Piece::Place { place, without });
+                i += 2 + len;
+                start = i;
+                continue;
+            }
+        }
+        i += src[i..].chars().next().map_or(1, char::len_utf8);
+    }
+    if start < src.len() {
+        out.push(Piece::Text(&src[start..]));
+    }
+    out
+}
+
+/// The place written at the start of `s` (just after `{{`): the place, its
+/// wording without names, and how many bytes it takes up to and with `}}`.
+fn place_at(s: &str) -> Option<(NamePlace, &str, usize)> {
+    let end = s.find("}}")?;
+    let body = &s[..end];
+    let (groups, rest) = body.split_once(':')?;
+    let (with, without) = rest.split_once('|')?;
+    let groups = groups_of(groups)?;
+    Some((NamePlace { groups, with: with.to_string() }, without, end + 2))
+}
+
+/// Parses one line of inline markup into formatted spans. A place for names
+/// becomes the spans of its Prayer Book wording, each marked with the place
+/// (one empty span when it has none); formatting does not run across it.
+pub fn parse_inline(src: &str) -> Vec<Span> {
+    let mut spans: Vec<Span> = Vec::new();
+    for piece in pieces(src) {
+        match piece {
+            Piece::Text(t) => {
+                for span in parse_formatting(t) {
+                    match spans.last_mut() {
+                        Some(last) if last.place.is_none() && last.bold == span.bold && last.italic == span.italic => {
+                            last.text.push_str(&span.text)
+                        }
+                        _ => spans.push(span),
+                    }
+                }
+            }
+            Piece::Place { place, without } => {
+                let place = Box::new(place);
+                let mut inner = parse_formatting(without);
+                if inner.is_empty() {
+                    inner.push(Span::plain(""));
+                }
+                spans.extend(inner.into_iter().map(|s| Span { place: Some(place.clone()), ..s }));
+            }
+        }
+    }
+    spans
+}
+
+/// Parses inline formatting (no places) into formatted spans.
 ///
 /// Markers act as toggles. An opening marker with no matching closer later in
 /// the line is kept as literal text, so stray asterisks never swallow the rest
 /// of a line.
-pub fn parse_inline(src: &str) -> Vec<Span> {
+fn parse_formatting(src: &str) -> Vec<Span> {
     let toks = tokenize(src);
     let mut spans: Vec<Span> = Vec::new();
     let (mut bold, mut italic) = (false, false);
@@ -72,7 +159,7 @@ pub fn parse_inline(src: &str) -> Vec<Span> {
         }
         match spans.last_mut() {
             Some(last) if last.bold == bold && last.italic == italic => last.text.push_str(text),
-            _ => spans.push(Span { text: text.to_string(), bold, italic }),
+            _ => spans.push(Span { text: text.to_string(), bold, italic, place: None }),
         }
     };
 
@@ -97,11 +184,13 @@ pub fn parse_inline(src: &str) -> Vec<Span> {
     spans
 }
 
-/// Escapes characters that would otherwise be read as inline markup.
+/// Escapes characters that would otherwise be read as inline markup (a
+/// `{` is escaped where it could start a place for names).
 fn escape_text(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
-        if c == '*' || c == '\\' {
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '*' || c == '\\' || (c == '{' && chars.peek().is_none_or(|&n| n == '{')) {
             out.push('\\');
         }
         out.push(c);
@@ -109,9 +198,35 @@ fn escape_text(text: &str) -> String {
     out
 }
 
-/// Serialises spans back to inline markup. `parse_inline(&write_inline(x)) == x`
-/// for any spans produced by [`parse_inline`].
+/// Serialises spans back to inline markup, places for names included.
+/// `parse_inline(&write_inline(x)) == x` for any spans produced by
+/// [`parse_inline`].
 pub fn write_inline(spans: &[Span]) -> String {
+    let mut out = String::new();
+    let mut i = 0;
+    while i < spans.len() {
+        let place = spans[i].place.as_deref();
+        let n = spans[i..].iter().take_while(|s| s.place.as_deref() == place).count();
+        let run = &spans[i..i + n];
+        match place {
+            None => out.push_str(&write_formatting(run)),
+            Some(p) => {
+                out.push_str("{{");
+                out.push_str(&p.groups.join("+"));
+                out.push(':');
+                out.push_str(&p.with);
+                out.push('|');
+                out.push_str(&write_formatting(run));
+                out.push_str("}}");
+            }
+        }
+        i += n;
+    }
+    out
+}
+
+/// Serialises formatted spans (no places) back to inline markup.
+fn write_formatting(spans: &[Span]) -> String {
     // Emit formatting *transitions* rather than wrapping each span, so that
     // adjacent spans never produce ambiguous runs like `****`. Within one
     // transition the bold toggle always precedes the italic toggle, which is
@@ -175,7 +290,7 @@ mod tests {
         let spans = vec![
             Span::bold("a"),
             Span::italic("b"),
-            Span { text: "c*d".into(), bold: true, italic: true },
+            Span { text: "c*d".into(), bold: true, italic: true, place: None },
             Span::plain(r"e\f"),
         ];
         assert_eq!(parse_inline(&write_inline(&spans)), spans);
@@ -192,7 +307,7 @@ mod tests {
                         let text = format!("t{i}*");
                         match spans.last_mut() {
                             Some(l) if l.bold == bold && l.italic == italic => l.text.push_str(&text),
-                            _ => spans.push(Span { text, bold, italic }),
+                            _ => spans.push(Span { text, bold, italic, place: None }),
                         }
                     }
                     let written = write_inline(&spans);
@@ -200,5 +315,48 @@ mod tests {
                 }
             }
         }
+    }
+
+    fn place(groups: &[&str], with: &str) -> Option<Box<NamePlace>> {
+        Some(Box::new(NamePlace { groups: groups.iter().map(|g| g.to_string()).collect(), with: with.into() }))
+    }
+
+    #[test]
+    fn places_for_names() {
+        let spans = parse_inline("the departed {{departed:especially N.|[especially *N.*]}}. Pray.");
+        let p = place(&["departed"], "especially N.");
+        assert_eq!(
+            spans,
+            vec![
+                Span::plain("the departed "),
+                Span { place: p.clone(), ..Span::plain("[especially ") },
+                Span { place: p.clone(), ..Span::italic("N.") },
+                Span { place: p, ..Span::plain("]") },
+                Span::plain(". Pray."),
+            ]
+        );
+        assert_eq!(write_inline(&spans), "the departed {{departed:especially N.|[especially *N.*]}}. Pray.");
+    }
+
+    #[test]
+    fn a_place_with_no_prayer_book_words() {
+        let src = "deacons{{presiding_bishop+bishop+clergy:, especially N.|}};";
+        let spans = parse_inline(src);
+        assert_eq!(spans.len(), 3);
+        assert_eq!(spans[1].text, "");
+        assert_eq!(spans[1].place, place(&["presiding_bishop", "bishop", "clergy"], ", especially N."));
+        assert_eq!(write_inline(&spans), src);
+    }
+
+    #[test]
+    fn braces_that_are_not_a_place() {
+        for src in ["{{not a place}}", "{{Sick:x|y}}", "a {{b", "{{sick:no bar}}"] {
+            let spans = parse_inline(src);
+            assert!(spans.iter().all(|s| s.place.is_none()), "{src}");
+            assert_eq!(parse_inline(&write_inline(&spans)), spans, "{src}");
+        }
+        let literal = vec![Span::plain("{{sick:a|b}}")];
+        assert_eq!(write_inline(&literal), r"\{{sick:a|b}}");
+        assert_eq!(parse_inline(&write_inline(&literal)), literal);
     }
 }

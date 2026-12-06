@@ -8,9 +8,9 @@ service, and the other follows it, so every slide changes on both at once.
 ## Setting up
 
 1. Put both computers on the **same network**. A wired connection is best.
-2. On the **sanctuary computer**, click the connection words at the right
-   of the top bar (**One computer**), or **⚙ Settings → Connection to the
-   other computer…**. Choose **Sanctuary computer** and click **Save**. The
+2. On the **sanctuary computer**, click the status pill at the right of the
+   top bar (**One computer**), then **Connection to the other computer…**;
+   or use **⚙ Settings → Connection to the other computer…**. Choose **Sanctuary computer** and click **Save**. The
    app restarts.
 
    The window shows this computer's address, for example
@@ -43,7 +43,10 @@ service and follows it; change the service on the leader.
 | Live-stream computer | **Following … ✓** | All is well. |
 | Live-stream computer | **Not connected to the sanctuary computer** | See below. |
 
-Hover the words for the address and the delay between the computers.
+The dot beside the words is green when all is well. The pill turns gold
+when the connection is lost (or the parish library folder can't be found).
+Click it for the address, the delay between the computers, and the tablets
+connected.
 
 ## Using the live-stream computer
 

@@ -3,7 +3,8 @@
 import { doneLibraryItem, isLibraryEdit, saveLibraryItem } from "/js/control/libedit.js";
 import { connectStore, inTauri, invoke, listen, send, setPlannerMode } from "/js/bridge.js";
 import { initBulletin, openParish } from "/js/control/bulletin.js";
-import { initStorage } from "/js/control/storage.js";
+import { initStorage, openLibrarySettings } from "/js/control/storage.js";
+import { driveNote, initDriveUpload } from "/js/control/driveupload.js";
 import { initEditor } from "/js/control/editor.js";
 import { initHandoff, initHome, showHome } from "/js/control/home.js";
 import { initInUse, viewOnly } from "/js/control/inuse.js";
@@ -19,10 +20,24 @@ import { initStage } from "/js/control/stage.js";
 import { initTimeline } from "/js/control/timeline.js";
 import { app, call, friendly, reportWarnings, toast } from "/js/control/util.js";
 import { openConnection } from "/js/control/connection.js";
+import { openRemote } from "/js/control/remote.js";
+import { initStatus, renderStatus } from "/js/control/status.js";
 
 const $ = (id) => document.getElementById(id);
 
 // ---------- tabs ----------
+// EpiscoPlanner's bulletin, script and website bulletin share one tab,
+// Documents, with a switch beside the tabs for which one; it opens on the
+// one shown last.
+const DOCS = ["bulletin", "script", "web"];
+const lastDoc = () => {
+  try {
+    const v = localStorage.getItem("planner.docView");
+    return DOCS.includes(v) ? v : "bulletin";
+  } catch (e) {
+    return "bulletin";
+  }
+};
 document.body.classList.add("slides-tab");
 document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
   b.addEventListener("click", () => {
@@ -30,8 +45,17 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
     b.classList.add("active");
     $(`tab-${b.dataset.tab}`).classList.add("active");
     document.body.classList.toggle("slides-tab", b.dataset.tab === "slides");
+    const doc = DOCS.includes(b.dataset.tab);
+    document.body.classList.toggle("docs-tab", doc);
+    $("btn-docs").classList.toggle("active", doc);
+    if (doc) {
+      try {
+        localStorage.setItem("planner.docView", b.dataset.tab);
+      } catch (e) {}
+    }
   }),
 );
+$("btn-docs").addEventListener("click", () => document.querySelector(`.tabs button[data-tab="${lastDoc()}"]`)?.click());
 
 // EpiscoPlanner: day and night colours (the presenter is always dark).
 {
@@ -53,7 +77,7 @@ document.querySelectorAll(".tabs button[data-tab]").forEach((b) =>
 
 // EpiscoPlanner opens on the bulletin straight away (it says so before the
 // page loads; see run_planner).
-if (window.__EPISCO_MODE__ === "planner") document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+if (window.__EPISCO_MODE__ === "planner") $("btn-docs").click();
 
 // ---------- file actions ----------
 const hasUnsaved = () => app.service && (app.service.modified || app.service.cues.some((c) => c.modified));
@@ -74,6 +98,7 @@ $("save-status").addEventListener("click", async () => {
     toast(friendly(saveError), "error");
   }
 });
+$("drive-status").addEventListener("click", () => openLibrarySettings(false));
 listen("episco://autosave", (s) => {
   saveError = s.ok ? null : s.error;
   renderTopbar();
@@ -81,6 +106,7 @@ listen("episco://autosave", (s) => {
 $("btn-settings").addEventListener("click", () => openServiceSettings());
 $("btn-layouts").addEventListener("click", openLayouts);
 $("btn-connection").addEventListener("click", () => openConnection());
+$("btn-remote").addEventListener("click", () => openRemote());
 $("btn-parish").addEventListener("click", () => openParish());
 initOutputs();
 
@@ -213,38 +239,22 @@ function renderTopbar() {
     status.className = `save-status ${cls}`;
     status.title = title;
   }
+  // EpiscoPlanner with the library in Google Drive: whether it is uploaded.
+  const drive = $("drive-status");
+  const note = s && s.plan_path && !app.readonly && app.mode === "planner" ? driveNote(hasUnsaved()) : null;
+  drive.hidden = !note;
+  if (note) {
+    const [text, cls, title] = note;
+    drive.textContent = text;
+    drive.className = `save-status ${cls}`;
+    drive.title = title;
+  }
   // View only because it is open elsewhere still leaves the other services.
   $("btn-services").disabled = app.snap.link?.role === "slave";
   $("btn-settings").disabled = app.readonly || !s || libEdit;
   $("btn-save").disabled = app.readonly || !s;
 
-  const { text, ok, warn } = linkWords(app.snap.link ?? {});
-  const link = app.snap.link ?? {};
-  $("link").textContent = text;
-  $("link").title = [
-    link.endpoint ? `Address: ${link.endpoint}` : "",
-    link.latency_us != null ? `Delay: ${(link.latency_us / 1000).toFixed(1)} ms` : "",
-    link.error ?? "",
-    "Click to set up the connection with the other computer.",
-  ]
-    .filter(Boolean)
-    .join("\n");
-  $("link").classList.toggle("ok", ok);
-  $("link").classList.toggle("warn", Boolean(warn));
-}
-
-/** The connection, in a parish's words. */
-export function linkWords(link) {
-  if (link.role === "slave") {
-    return link.online
-      ? { text: `Following ${link.peer || "the sanctuary computer"} ✓`, ok: true }
-      : { text: "Not connected to the sanctuary computer", ok: false, warn: true };
-  }
-  if (link.role === "master") {
-    if (link.peer) return { text: "Live stream connected ✓", ok: true };
-    return link.online ? { text: "Waiting for the live-stream computer", ok: false } : { text: "Network not available", ok: false, warn: true };
-  }
-  return { text: "One computer", ok: true };
+  renderStatus();
 }
 
 /** "Sun 15 Nov · 10:30 am" from a service's date and time. */
@@ -263,8 +273,7 @@ export function when(date, time) {
 }
 
 // ---------- boot ----------
-$("link").addEventListener("click", () => openConnection());
-$("link").setAttribute("role", "button");
+initStatus();
 initTimeline();
 initSlides();
 initEditor();
@@ -275,7 +284,7 @@ initBulletin();
 app.on(renderTopbar);
 
 if (!inTauri) {
-  $("link").textContent = "Open this page inside the EpiscoPresenter app";
+  $("link").querySelector(".status-text").textContent = "Open this page inside the EpiscoPresenter app";
 } else {
   // EpiscoPlanner: the same window without the output screens and live controls.
   // The planner announces itself before the page loads; ask only otherwise.
@@ -285,10 +294,11 @@ if (!inTauri) {
     setPlannerMode(true);
     document.querySelector(".brand").textContent = "EpiscoPlanner";
     document.title = "EpiscoPlanner";
-    // The planner opens on the bulletin; the slides are a tab away.
-    document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+    // The planner opens on its documents; the slides are a tab away.
+    $("btn-docs").click();
   }
   initStorage();
+  initDriveUpload(() => renderTopbar());
   initHandoff();
   initInUse();
   initUndo();
