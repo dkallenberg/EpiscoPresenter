@@ -342,6 +342,29 @@ impl Sides<'_> {
         (changed, waiting)
     }
 
+    /// Files in the shared folder that no change log names and this
+    /// computer has never had: put there some other way (e.g. a library
+    /// pushed to the GitHub repository by hand). Only for a shared folder
+    /// that is a copy on this disk (GitHub's, or Google Drive's reached by
+    /// the app), which is quick to look through. A file this computer had
+    /// and removed is not taken back. Returns whether any file came here.
+    fn catch_up(&self, st: &mut State) -> CmdResult<bool> {
+        let ours = walk(self.local);
+        let mut changed = false;
+        for rel in walk(self.shared).into_keys() {
+            if ours.contains_key(&rel) || st.files.contains_key(&rel) {
+                continue;
+            }
+            let Some(p) = safe(&rel) else { continue };
+            copy(&self.shared.join(&p), &self.local.join(&p))?;
+            if let Some(stamp) = self.local_stamp(&rel) {
+                st.files.insert(rel, stamp);
+            }
+            changed = true;
+        }
+        Ok(changed)
+    }
+
     /// This computer's changes since last time, to the shared folder.
     /// Returns how many files it sent (or removed).
     fn push(&self, st: &mut State) -> CmdResult<usize> {
@@ -382,8 +405,10 @@ fn new_id(by: &str) -> String {
 }
 
 /// Brings this computer's library and the shared folder into step (see the
-/// module notes). Returns whether anything here changed.
-fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State) -> CmdResult<(bool, usize)> {
+/// module notes). Returns whether anything here changed. `whole`: the
+/// shared folder is a copy on this disk, looked through each time for files
+/// no log names (see [`Sides::catch_up`]).
+fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State, whole: bool) -> CmdResult<(bool, usize)> {
     if st.id.is_empty() {
         st.id = new_id(by);
     }
@@ -402,11 +427,14 @@ fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State) -> CmdRes
         let _ = std::fs::write(&marker, "");
         return Ok((changed, 0));
     }
-    let pulled = sides.pull(st);
+    let (mut changed, waiting) = sides.pull(st);
+    if whole {
+        changed |= sides.catch_up(st)?;
+    }
     if sides.push(st)? > 0 {
         sent_on();
     }
-    Ok(pulled)
+    Ok((changed, waiting))
 }
 
 /// Emitted when files of the library came from another computer (the
@@ -456,8 +484,9 @@ fn run_once(app: &AppHandle) -> CmdResult<(bool, usize)> {
     let first = !local.join(crate::storage::COPY_MADE).is_file();
     let mut st: State =
         std::fs::read_to_string(&state_file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
-    let by = crate::storage::settings().name;
-    let result = sync_folders(&local, &shared, &by, &mut st);
+    let settings = crate::storage::settings();
+    let whole = settings.github.is_some() || settings.drive.is_some();
+    let result = sync_folders(&local, &shared, &settings.name, &mut st, whole);
     if let Some(dir) = state_file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -566,9 +595,9 @@ mod tests {
         let (mut sa, mut sb) = (State::default(), State::default());
 
         // First runs: the folders are compared and brought together.
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
-        sync_folders(&b, &shared, "Tech", &mut sb).unwrap();
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
+        sync_folders(&b, &shared, "Tech", &mut sb, false).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         for side in [&a, &b] {
             assert_eq!(read(side, "library/hymn-436.ewm").as_deref(), Some("436"));
             assert_eq!(read(side, "library/hymn-450.ewm").as_deref(), Some("450"));
@@ -580,40 +609,69 @@ mod tests {
         std::thread::sleep(Duration::from_millis(20));
         put(&a, "library/hymn-436.ewm", "436, new words");
         put(&a, "layouts.json", "{}");
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         std::fs::remove_file(b.join("media/window.png")).unwrap();
-        assert!(sync_folders(&b, &shared, "Tech", &mut sb).unwrap().0, "B took A's changes");
+        assert!(sync_folders(&b, &shared, "Tech", &mut sb, false).unwrap().0, "B took A's changes");
         assert_eq!(read(&b, "library/hymn-436.ewm").as_deref(), Some("436, new words"));
         assert_eq!(read(&b, "layouts.json").as_deref(), Some("{}"));
         assert!(read(&shared, "media/window.png").is_none());
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         assert!(read(&a, "media/window.png").is_none(), "B's removal reached A");
 
         // Nothing new: nothing copied, nothing logged.
         let log = std::fs::read_to_string(shared.join(LOG_DIR).join(format!("{}.jsonl", sa.id))).unwrap();
-        assert!(!sync_folders(&a, &shared, "Rector", &mut sa).unwrap().0);
+        assert!(!sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap().0);
         assert_eq!(std::fs::read_to_string(shared.join(LOG_DIR).join(format!("{}.jsonl", sa.id))).unwrap(), log);
         assert!(log.contains("\"by\":\"Rector\""));
 
         // A file whose log line arrives before the file waits for it.
         let late = Change { t: now(), op: Op::Put, path: "library/late.ewm".into(), size: 4, by: "Music".into() };
         Sides { local: &a, shared: &shared, by: "Music" }.log("music-planner-1", &[late]).unwrap();
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         assert!(read(&a, "library/late.ewm").is_none());
         put(&shared, "library/late.ewm", "late");
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         assert_eq!(read(&a, "library/late.ewm").as_deref(), Some("late"));
 
         // A's copy removed (a new folder chosen and then the old one again):
         // compared afresh, so nothing in the shared folder is removed.
         std::fs::remove_dir_all(&a).unwrap();
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         assert_eq!(read(&shared, "library/hymn-450.ewm").as_deref(), Some("450"));
         assert_eq!(read(&a, "library/hymn-450.ewm").as_deref(), Some("450"));
 
         for d in [shared, a, b] {
             let _ = std::fs::remove_dir_all(d);
         }
+    }
+
+    #[test]
+    fn files_no_log_names_come_from_a_copy_on_this_disk() {
+        let shared = tmp("catchup-shared");
+        let a = tmp("catchup-a");
+        put(&a, "library/kept.ewm", "kept");
+        put(&a, "library/removed.ewm", "removed");
+        let mut sa = State::default();
+        sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap();
+        std::fs::remove_file(a.join("library/removed.ewm")).unwrap();
+        // The removal is not yet sent; meanwhile the library is pushed to
+        // the repository by hand: files, no log lines.
+        put(&shared, "library/hymn-436.ewm", "hymn");
+        put(&shared, "media/window.jpg", "jpg");
+        put(&shared, "library/removed.ewm", "removed");
+        // A plain shared folder (no `whole`) is not looked through.
+        let mut plain = sa.clone();
+        assert!(!Sides { local: &a, shared: &shared, by: "Rector" }.pull(&mut plain).0);
+        assert_eq!(read(&a, "library/hymn-436.ewm"), None);
+        // A copy on this disk is.
+        assert!(sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0);
+        assert_eq!(read(&a, "library/hymn-436.ewm").as_deref(), Some("hymn"));
+        assert_eq!(read(&a, "media/window.jpg").as_deref(), Some("jpg"));
+        assert_eq!(read(&a, "library/removed.ewm"), None, "removed here: not taken back");
+        assert!(!shared.join("library/removed.ewm").exists(), "and removed there");
+        assert_eq!(read(&a, "library/kept.ewm").as_deref(), Some("kept"));
+        assert!(!sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0, "nothing new the next time");
     }
 
     #[test]
@@ -634,7 +692,7 @@ mod tests {
         put(&shared, "library/hymn-436 (1).ewm", "two");
         put(&shared, "library/Psalm (23).ewm", "psalm");
         let mut sa = State::default();
-        sync_folders(&a, &shared, "Rector", &mut sa).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, false).unwrap();
         assert!(a.join("library/hymn-436.ewm").is_file());
         assert!(!a.join("library/hymn-436 (1).ewm").exists(), "Drive's conflict copy stays behind");
         assert!(a.join("library/Psalm (23).ewm").is_file(), "a name with a number of its own is kept");
