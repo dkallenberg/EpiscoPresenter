@@ -58,6 +58,11 @@ pub const EVENT: &str = "episco://github";
 /// Files larger than this are not sent (GitHub refuses files over 100 MB
 /// and warns above 50 MB).
 const MAX_FILE: u64 = 50 * 1024 * 1024;
+
+/// A key that may read the repository but not change it.
+const NO_WRITE: &str = "GitHub refused the key: it may read the repository but not change it. \
+On github.com, open the key (Settings → Developer settings → Fine-grained tokens) and set \
+Repository permissions → Contents to Read and write.";
 /// A file changed less than this long ago may still be being written, and
 /// a save writes several files: nothing is sent until all are this old.
 const SETTLE: Duration = Duration::from_secs(3);
@@ -202,6 +207,7 @@ impl Http {
         Err(match status.as_u16() {
             401 => "GitHub did not accept the key: it may have expired. Enter a new one in Parish library.".into(),
             403 if msg.contains("rate limit") => "GitHub is busy (rate limit): trying again shortly.".into(),
+            403 if msg.contains("not accessible by personal access token") => NO_WRITE.into(),
             403 | 404 => format!(
                 "GitHub: {msg} ({}). Check the repository's name and that the key may read and write its contents.",
                 status.as_u16()
@@ -665,6 +671,50 @@ fn message(who: &str, entries: &[(String, Option<String>)]) -> String {
     format!("{who}: {} ({n} file{})", what.join(", "), if n == 1 { "" } else { "s" })
 }
 
+/// Whether the key may change the repository, tried with a real write: on
+/// an empty repository its first commit (the first sync would make it), else
+/// a file's contents no commit names (GitHub drops it later). GitHub's own
+/// answer to "may this account push?" says nothing about the key.
+/// Returns whether the repository holds no parish library yet: empty, or
+/// only files GitHub can add when it is made (README, licence), never a
+/// folder.
+fn check_write(remote: &dyn Remote) -> Result<bool, String> {
+    let head = remote.head()?;
+    let empty = head.is_none();
+    let fresh = match &head {
+        None => true,
+        Some(c) => remote.tree(c)?.files.keys().all(|p| !p.contains('/')),
+    };
+    let tried = if empty {
+        remote.first_commit()
+    } else {
+        remote.put_blob(b"EpiscoPresenter: may this key write?\n").map(|_| ())
+    };
+    tried.map_err(|e| if e.contains("(403)") || e.contains("(404)") { NO_WRITE.to_string() } else { e })?;
+    Ok(fresh)
+}
+
+/// Moving to a new repository (see [`check_write`]) from another parish library folder (Google
+/// Drive's copy, or a shared folder): copies that folder's files into the
+/// repository's copy here, so the first sync sends this computer's library,
+/// services and templates. Files already there are replaced. Returns how
+/// many files were copied.
+fn seed(from: &Path, to: &Path) -> Result<usize, String> {
+    let mut n = 0;
+    for rel in walk(from).keys() {
+        if !kept(rel) || is_mark(rel) {
+            continue;
+        }
+        let dest = local_path(to, rel);
+        if let Some(parent) = dest.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| format!("could not make {}: {e}", parent.display()))?;
+        }
+        std::fs::copy(local_path(from, rel), &dest).map_err(|e| format!("could not copy {rel}: {e}"))?;
+        n += 1;
+    }
+    Ok(n)
+}
+
 // ---------------------------------------------------------------------------
 // Running it
 // ---------------------------------------------------------------------------
@@ -872,6 +922,7 @@ pub fn github_status(app: AppHandle) -> GitHubStatus {
 
 /// Uses a GitHub repository as the parish library: checks the key can
 /// write to it, saves the key (if a new one is given) and switches to it.
+/// A new repository is filled from the library folder used until now.
 #[tauri::command]
 pub async fn github_connect(
     app: AppHandle,
@@ -887,16 +938,35 @@ pub async fn github_connect(
     };
     let probe = GitHubLink { owner: owner.clone(), repo: name.clone(), branch: String::new() };
     let k = key.clone();
-    let (branch, push) = tauri::async_runtime::spawn_blocking(move || Http::new(probe, k).repository())
-        .await
-        .map_err(|e| e.to_string())??;
-    if !push {
-        return Err("This key may read the repository but not change it: give it Contents: Read and write.".into());
-    }
+    let (link, fresh) = tauri::async_runtime::spawn_blocking(move || {
+        let (branch, push) = Http::new(probe, k.clone()).repository()?;
+        if !push {
+            return Err(NO_WRITE.to_string());
+        }
+        let link = GitHubLink { owner, repo: name, branch };
+        let fresh = check_write(&Http::new(link.clone(), k))?;
+        Ok::<_, String>((link, fresh))
+    })
+    .await
+    .map_err(|e| e.to_string())??;
     save_private(&key_path(&app)?, &serde_json::to_string(&Key { key }).map_err(|e| e.to_string())?)?;
-    let link = GitHubLink { owner, repo: name, branch };
     let dir = mirror_dir(&app, &link)?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let old = crate::storage::settings().folder.filter(|f| *f != dir && f.is_dir());
+    if let (true, Some(old)) = (fresh, old) {
+        // This computer's last changes go to the old folder first, then all
+        // of it comes here.
+        let (a, d, from) = (app.clone(), dir.clone(), old.clone());
+        let n = tauri::async_runtime::spawn_blocking(move || {
+            if let Err(e) = crate::sync::run(&a) {
+                tracing::warn!("library sync before moving to GitHub: {e}");
+            }
+            seed(&from, &d)
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+        tracing::info!("moving to GitHub: {n} file(s) copied from {}", old.display());
+    }
     set_status(&app, |s| {
         s.ready = false;
         s.error = None;
@@ -944,6 +1014,8 @@ mod tests {
         head: RefCell<Option<String>>,
         /// Ids the fake refuses to send (a failed download).
         refuse: RefCell<BTreeSet<String>>,
+        /// The key may read but not write.
+        read_only: RefCell<bool>,
         n: RefCell<u64>,
     }
 
@@ -998,6 +1070,9 @@ mod tests {
             self.blobs.borrow().get(sha).cloned().ok_or("no such blob".into())
         }
         fn put_blob(&self, bytes: &[u8]) -> Result<String, String> {
+            if *self.read_only.borrow() {
+                return Err("GitHub: Resource not accessible by personal access token (403). Check …".into());
+            }
             let sha = blob_sha(bytes);
             self.blobs.borrow_mut().insert(sha.clone(), bytes.to_vec());
             Ok(sha)
@@ -1028,6 +1103,9 @@ mod tests {
             Ok(true)
         }
         fn first_commit(&self) -> Result<(), String> {
+            if *self.read_only.borrow() {
+                return Err("GitHub: Resource not accessible by personal access token (403). Check …".into());
+            }
             if self.head.borrow().is_none() {
                 self.commit(&[("README.md", Some("Parish library"))]);
             }
@@ -1057,6 +1135,50 @@ mod tests {
 
     const PLAN: &str = "services/2026-11-22-1030/service.toml";
     const TEXT: &str = "services/2026-11-22-1030/liturgies/opening-acclamation-2.ewm";
+
+    #[test]
+    fn a_key_that_cannot_write_is_turned_down() {
+        let gh = Fake::default();
+        *gh.read_only.borrow_mut() = true;
+        assert_eq!(check_write(&gh).unwrap_err(), NO_WRITE);
+        assert_eq!(gh.count(), 0);
+        // One that can: an empty repository gets its first commit, once,
+        // and is still new (only a README) until a library is in it.
+        *gh.read_only.borrow_mut() = false;
+        assert!(check_write(&gh).unwrap());
+        assert_eq!(gh.count(), 1);
+        assert!(check_write(&gh).unwrap());
+        assert_eq!(gh.count(), 1);
+        gh.commit(&[("library/hymn-436.ewm", Some("hymn"))]);
+        assert!(!check_write(&gh).unwrap());
+    }
+
+    #[test]
+    fn moving_from_google_drive_fills_the_repository() {
+        let drive = tmp("seed-from");
+        let here = tmp("seed-to");
+        put_here(&drive, PLAN, "plan");
+        put_here(&drive, TEXT, "text");
+        put_here(&drive, "library/hymn-436.ewm", "hymn");
+        put_here(&drive, "in-use/rector.json", "open");
+        put_here(&drive, ".conflicts/old.ewm", "conflict");
+        // Left from an earlier try: replaced.
+        put_here(&here, "library/hymn-436.ewm", "stale");
+        assert_eq!(seed(&drive, &here).unwrap(), 3);
+        assert_eq!(read_here(&here, PLAN).as_deref(), Some("plan"));
+        assert_eq!(read_here(&here, "library/hymn-436.ewm").as_deref(), Some("hymn"));
+        assert_eq!(read_here(&here, "in-use/rector.json"), None);
+        assert_eq!(read_here(&here, ".conflicts/old.ewm"), None);
+        // The first sync sends all of it, on top of the first commit.
+        let gh = Fake::default();
+        check_write(&gh).unwrap();
+        let mut m = Mirror::new("stjames/library@main");
+        m.sync(&gh, &here, "Rector", false).unwrap();
+        assert_eq!(gh.file(PLAN).as_deref(), Some("plan"));
+        assert_eq!(gh.file(TEXT).as_deref(), Some("text"));
+        assert_eq!(gh.file("library/hymn-436.ewm").as_deref(), Some("hymn"));
+        assert!(gh.file("README.md").is_some());
+    }
 
     #[test]
     fn object_ids_and_repository_names() {

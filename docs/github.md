@@ -71,10 +71,16 @@ sent), **Close anyway**, or **Keep open**.
 ### Moving from Google Drive
 
 On the computer with the most complete library (normally the rector's or
-administrator's), choose the GitHub tab first: its copy of the library is
-what fills the repository. Then the other computers. A computer that already
-has a file with different contents takes GitHub's, and keeps its own in
-`.conflicts/`.
+administrator's), check that the top bar says **Uploaded to Drive ✓**, then
+choose the GitHub tab and **Save**. The repository is new (empty, or only a
+README), so everything in the Google Drive folder (the library, services and
+templates) is copied into it, and the Parish library status shows it going
+up. Then the other computers: the repository is no longer new, so they copy
+it down instead. A computer that already has a file with different contents
+takes GitHub's, and keeps its own in `.conflicts/`.
+
+**Save** checks that the key may change the repository (with a real write),
+and refuses a key whose Contents permission is only *Read-only*.
 
 ## Good to know
 
