@@ -45,7 +45,7 @@ names. A service edited by hand asks first, as today.
 
 ## 2. Where the parish's wording is kept
 
-**Recommended: a wording file, not a copy of the form.**
+**A wording file, not a copy of the form** (decided).
 `prayer-wording.json` in the library folder, copied between computers like
 `prayer-list.json`. For each form, each changed place: the place as the
 Planner had it (its groups, with-names and without-names text) and the
@@ -60,9 +60,6 @@ parish's version (groups, with-names text).
 * The parish's own copies of a form (Library → Make a copy) are edited in
   the copy itself, so the screen works the same for them.
 
-*Alternative:* saving makes a parish copy of the form behind the scenes.
-Simpler to build, but the copy freezes the whole form, and every service
-would switch to "(parish copy)".
 
 ## 3. Parish-wide settings: how names are read
 
@@ -108,14 +105,17 @@ a parish chooses.
 4. **Docs**: `docs/planner.md`, the wiki's *Bulletin and Script* page,
    `docs/ewm-format.md` (the wording file).
 
+## Decisions
+
+| Question | Decision |
+| --- | --- |
+| Where the parish's wording is kept | **Its own file** (`prayer-wording.json`), not a copy of the form |
+| The "without names" wording on this screen | **Never editable**; a parish copy of the form does that |
+
 ## Questions
 
-1. Keep the parish's wording in its own file (recommended), or make a
-   parish copy of the form when it is changed?
+1. ~~Own file or a parish copy~~ (decided: own file)
 2. Which title styles should be offered? (Proposed: *Douglas, our Bishop*;
    *Douglas our Bishop*; *our Bishop Douglas*.)
-3. Should the "without names" wording ever be editable on this screen
-   (for a parish that wants, say, Form III's added places to read something
-   even with no names)? Proposed: **no**; a parish copy of the form does
-   that.
+3. ~~"Without names" wording editable~~ (decided: no)
 4. Should Step 4's *Make this a place for names* be in the first version?
