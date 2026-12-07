@@ -1,6 +1,6 @@
 # Plan: the parish edits how names are read into the prayers
 
-Status: **plan**, for review. It follows *names in the Prayers of the People*
+Status: **plan**, decided (see Decisions); not yet built. It follows *names in the Prayers of the People*
 (`docs/prayer-names-plan.md`, built).
 
 Today the words around the names are fixed in the Planner's texts, e.g.
@@ -71,15 +71,16 @@ Parish details → Prayer list, a new part **How names are read**:
   badly.
 * **Several names**: *Mary, Robert, and David* (as now) · *Mary, Robert
   and David* (no comma before "and") · *Mary; Robert; David*.
-* Names with titles keep semicolons between them in every setting
-  (*Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and
-  Douglas, our Bishop*).
+* As now, names are joined with semicolons whenever one of them has a
+  comma in it (*Justin, Archbishop of Canterbury; Michael, our Presiding
+  Bishop; and Douglas, our Bishop*), else with commas (*Michael our
+  Presiding Bishop, and Douglas our Bishop*).
 
 Stored in `parish.json` with the other prayer-list settings
 (`ListSettings`). The default is today's reading, so nothing changes until
 a parish chooses.
 
-## 4. Later, if wanted
+## 4. Later
 
 * **Make this a place for names**: select words in any petition on the
   Wording screen to add a place the Prayer Book doesn't have (e.g. a place
@@ -111,11 +112,5 @@ a parish chooses.
 | --- | --- |
 | Where the parish's wording is kept | **Its own file** (`prayer-wording.json`), not a copy of the form |
 | The "without names" wording on this screen | **Never editable**; a parish copy of the form does that |
-
-## Questions
-
-1. ~~Own file or a parish copy~~ (decided: own file)
-2. Which title styles should be offered? (Proposed: *Douglas, our Bishop*;
-   *Douglas our Bishop*; *our Bishop Douglas*.)
-3. ~~"Without names" wording editable~~ (decided: no)
-4. Should Step 4's *Make this a place for names* be in the first version?
+| Bishops' title styles | **All three offered**: *Douglas, our Bishop* (the default) · *Douglas our Bishop* · *our Bishop Douglas* |
+| Adding places for names (*Make this a place for names*) | **Later**, not in the first version |
