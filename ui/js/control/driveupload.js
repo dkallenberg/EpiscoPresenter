@@ -1,7 +1,7 @@
 // Whether what is saved here has reached Google Drive (a parish library in
 // Google Drive reached by the app, drive.rs): the top bar's "Uploaded to
-// Drive" note, and the question when closing before an upload is done
-// (closing.rs).
+// Drive" note, and the question when closing before an upload to Google
+// Drive or GitHub (github.rs) is done (closing.rs).
 
 import { invoke, listen } from "/js/bridge.js";
 import { el } from "/js/control/util.js";
@@ -43,8 +43,10 @@ const words = (n) => (n === 1 ? "1 change" : `${n} changes`);
 function ask(pending) {
   if (dialog) return dialog.update(pending);
   let waiting = false;
+  let to = pending?.to || "Google Drive"; // where the changes go
   let timer = null;
   let off = null;
+  const title = el("h3");
   const text = el("p");
   const note = el("p.muted.small");
   const waitBtn = el("button.primary", { onclick: () => wait() }, "Close when uploaded");
@@ -60,16 +62,18 @@ function ask(pending) {
   };
   const update = (p) => {
     if (waiting && p && p.unsent === 0 && !p.busy) return close();
+    if (p?.to) to = p.to;
     const n = Math.max(p?.unsent ?? 0, 1);
+    title.textContent = `Still uploading to ${to}`;
     text.textContent = waiting
-      ? `Uploading to Google Drive… ${words(n)} still to go. ${appName()} closes by itself when it is done.`
-      : `${words(n)} saved on this computer ${n === 1 ? "has" : "have"} not reached Google Drive yet. If you close now, the other computers won't get ${n === 1 ? "it" : "them"} until ${appName()} is opened here again.`;
-    note.textContent = p?.error ? `Google Drive can't be reached right now: ${p.error}` : "";
+      ? `Uploading to ${to}… ${words(n)} still to go. ${appName()} closes by itself when it is done.`
+      : `${words(n)} saved on this computer ${n === 1 ? "has" : "have"} not reached ${to} yet. If you close now, the other computers won't get ${n === 1 ? "it" : "them"} until ${appName()} is opened here again.`;
+    note.textContent = p?.error ? `${to} can't be reached right now: ${p.error}` : "";
     note.hidden = !p?.error;
     waitBtn.disabled = waiting;
     waitBtn.textContent = waiting ? "Waiting…" : "Close when uploaded";
   };
-  const check = async () => update(await invoke("drive_pending").catch(() => null));
+  const check = async () => update(await invoke("close_pending").catch(() => null));
   const wait = () => {
     waiting = true;
     update(null);
@@ -82,7 +86,7 @@ function ask(pending) {
     el(
       "div.modal",
       {},
-      el("h3", {}, "Still uploading to Google Drive"),
+      title,
       text,
       note,
       el(
@@ -94,7 +98,9 @@ function ask(pending) {
       ),
     ),
   );
-  listen("episco://drive", () => waiting && check()).then((f) => (off = f));
+  const offs = [];
+  for (const ev of ["episco://drive", "episco://github"]) listen(ev, () => waiting && check()).then((f) => offs.push(f));
+  off = () => offs.forEach((f) => f());
   document.body.append(overlay);
   waitBtn.focus();
   dialog = { update };

@@ -59,6 +59,10 @@ pub struct StorageSettings {
     /// (drive.rs); `folder` is then this computer's copy of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drive: Option<crate::drive::DriveLink>,
+    /// The parish library is a GitHub repository (github.rs); `folder` is
+    /// then this computer's copy of it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub github: Option<crate::github::GitHubLink>,
 }
 
 static SETTINGS: RwLock<Option<StorageSettings>> = RwLock::new(None);
@@ -80,6 +84,9 @@ pub fn is_presenter() -> bool {
 pub fn shared_root() -> Option<PathBuf> {
     let s = settings();
     if s.drive.is_some() && !crate::drive::mirror_ready() {
+        return None;
+    }
+    if s.github.is_some() && !crate::github::mirror_ready() {
         return None;
     }
     s.folder.filter(|f| f.is_dir())
@@ -229,7 +236,7 @@ pub fn storage_set(
         }
         prepare(f)?;
     }
-    apply(&app, engine.inner(), StorageSettings { folder, name: name.trim().to_string(), drive: None })
+    apply(&app, engine.inner(), StorageSettings { folder, name: name.trim().to_string(), drive: None, github: None })
 }
 
 /// Saves the library settings and switches to them (storage_set, and

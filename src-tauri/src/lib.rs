@@ -16,6 +16,7 @@ mod commands;
 mod deck;
 mod drive;
 mod engine;
+mod github;
 mod handoff;
 mod inuse;
 mod library;
@@ -100,6 +101,7 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             app.manage(NodeConfig::default());
             sync::spawn(app.handle().clone());
             drive::spawn(app.handle().clone());
+            github::spawn(app.handle().clone());
             undo::init(app.handle());
             inuse::spawn(app.handle().clone());
             updater::spawn(app.handle().clone(), true);
@@ -109,8 +111,12 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         .expect("error while building EpiscoPlanner")
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { api, code, .. } => closing::hold_exit(app, &api, code),
-            // The open service is no longer open here.
-            tauri::RunEvent::Exit => inuse::close(),
+            tauri::RunEvent::Exit => {
+                // The open service is no longer open here.
+                inuse::close();
+                // Send what is waiting for GitHub (e.g. the last save) before going.
+                github::flush(app);
+            }
             _ => {}
         });
 }
@@ -171,6 +177,7 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
             // Copy services marked Ready in the parish library to this computer.
             sync::spawn(app.handle().clone());
             drive::spawn(app.handle().clone());
+            github::spawn(app.handle().clone());
             undo::init(app.handle());
             handoff::spawn(app.handle().clone());
             updater::spawn(app.handle().clone(), false);
@@ -294,11 +301,15 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             drive::drive_status,
             drive::drive_pending,
             closing::app_close,
+            closing::close_pending,
             drive::drive_import_client,
             drive::drive_sign_in,
             drive::drive_sign_out,
             drive::drive_folders,
             drive::drive_use_folder,
+            github::github_status,
+            github::github_connect,
+            github::github_forget_key,
             inuse::in_use_status,
             inuse::in_use_take_over,
             undo::undo,
