@@ -418,6 +418,17 @@ pub fn library_set_default(app: AppHandle, base: String, id: Option<String>) -> 
     write_defaults(&dir, &map)
 }
 
+/// The parish's own items, as (`user:` id, text), those that read.
+pub(crate) fn user_items(app: &AppHandle) -> Vec<(String, LiturgyDocument)> {
+    user_files(app)
+        .into_iter()
+        .filter_map(|path| {
+            let name = path.file_name()?.to_string_lossy().into_owned();
+            Some((format!("user:{name}"), ewm::load_file(&path).ok()?.document))
+        })
+        .collect()
+}
+
 fn user_files(app: &AppHandle) -> Vec<PathBuf> {
     let Ok(dir) = user_dir(app) else { return Vec::new() };
     let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };

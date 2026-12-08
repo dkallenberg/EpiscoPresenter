@@ -134,7 +134,12 @@ fn petitions_read_aloud() {
     let i = t("prayers-of-the-people-1.ewm");
     // Form I, as the parish reads it.
     assert!(i.contains("For Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and people, let us pray to the Lord."), "{i}");
-    assert!(i.contains("For Riverton, for every city and community, and for those who live in them, let us pray to the Lord."), "{i}");
+    assert!(
+        i.contains(
+            "For Riverton, for every city and community, and for those who live in them, let us pray to the Lord."
+        ),
+        "{i}"
+    );
     assert!(v.contains("For all who live and work in Riverton, we pray to you, O Lord."), "{v}");
     assert!(vi.contains("For Riverton, the nation, and the world;"), "{vi}");
     let r1 = t("rite1/prayers-of-the-people.ewm");

@@ -1,6 +1,6 @@
 # Plan: the parish edits how names are read into the prayers
 
-Status: **plan**, decided (see Decisions); not yet built. It follows *names in the Prayers of the People*
+Status: **built** (see As built for what changed from the plan). It follows *names in the Prayers of the People*
 (`docs/prayer-names-plan.md`, built).
 
 Today the words around the names are fixed in the Planner's texts, e.g.
@@ -114,3 +114,22 @@ a parish chooses.
 | The "without names" wording on this screen | **Never editable**; a parish copy of the form does that |
 | Bishops' title styles | **All three offered**: *Douglas, our Bishop* (the default) · *Douglas our Bishop* · *our Bishop Douglas* |
 | Adding places for names (*Make this a place for names*) | **Later**, not in the first version |
+
+## As built
+
+* The screen is **Wording of the names**, opened with **Wording…** in
+  **Prayer list…** and in **Check the prayer list** (which **Names…** in
+  Service settings opens). It isn't in the Library yet.
+* **Whose names** is folded under each petition, listing the groups read
+  there; open it for the tick boxes.
+* The parish's own copies of a form are reworded in `prayer-wording.json`
+  like the Prayer Book's forms (keyed by their `user:` id), not in the
+  copy, so the screen works the same for every form.
+* The examples use the parish list's names, or sample names (*Mary and
+  Robert*, *Douglas*) for a group with none.
+* Services follow the wording and the *How names are read* settings when
+  they are opened, and the open service when either is saved; prayers
+  edited by hand keep their text.
+* Escape and Enter in a window opened over another (Wording… over the
+  prayer list) act on the top one only.
+

@@ -205,6 +205,37 @@ read in (see [prayer-names-plan.md](prayer-names-plan.md)):
 Formatting does not run across a place: close `**` or `*` before it and
 open them again after. A literal `{{` is written `\{{`.
 
+#### The parish's wording
+
+A parish changes a place's *groups* and *with names* without editing the
+form (the Planner's **Wording…** screen). They are kept apart, in
+`prayer-wording.json` in the library folder, and put in when a service's
+prayers are woven. For each form (its library id, as a woven prayer's
+`woven_from` names it), each reworded place:
+
+```json
+{
+  "forms": {
+    "prayers-of-the-people-3": [
+      {
+        "at": 2,
+        "planner": { "groups": ["sick"], "with": ", especially N.", "without": "" },
+        "groups": ["sick", "thanksgivings"],
+        "with": ", and we pray for N."
+      }
+    ]
+  }
+}
+```
+
+* **at**: the place's position in the form, counting every place from 0.
+* **planner**: the place as the form had it when it was reworded. The
+  parish's wording is used where the form still has that place (at `at`,
+  or, if it moved, wherever it is now, if it is there once); if the form's
+  text for it changed, it is not used, and the Wording screen says so.
+* **groups**, **with**: the parish's, as in a place. *Without* stays the
+  form's: a place with no names always reads as the Prayer Book.
+
 ### Slides
 
 The body becomes slides by splitting at every `---` break and every heading.

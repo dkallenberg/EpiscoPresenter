@@ -892,3 +892,20 @@ body.library-edit .hold-toggle { display: none !important; }
 .prayer-rarely > summary { cursor: pointer; list-style: revert; font-weight: 600; }
 .prayer-rarely[open] { margin-bottom: 6px; }
 .prayer-rarely[open] > summary { margin-bottom: 10px; }
+
+/* Wording of the names (prayerwording.js) */
+.prayer-list-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.wording-rows { display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; padding-right: 4px; }
+.wording-row { display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.wording-row p { margin: 0; }
+.wording-petition { font-size: 13px; line-height: 1.5; }
+.wording-place { border: 1px dashed var(--line); border-radius: 4px; padding: 0 6px; font-size: 12px; }
+.wording-mark { margin-left: 8px; color: var(--accent); font-weight: 600; }
+.wording-edit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+.wording-with { width: 100%; }
+.wording-groups { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.wording-group { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; }
+.wording-row > .link { align-self: flex-start; }
+.wording-stale { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.wording-whose > summary { cursor: pointer; color: var(--muted, #9a9ca5); }
+.wording-whose[open] > summary { margin-bottom: 6px; }

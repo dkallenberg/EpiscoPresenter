@@ -95,6 +95,8 @@ pub fn parish_set(app: AppHandle, engine: State<'_, Engine>, mut info: ParishInf
     if engine.service().is_some() {
         let _ = engine.edit_service(|_| Ok(()));
     }
+    // How names are read (titles, joining) may have changed.
+    crate::prayer_list::follow_open(&app, &engine);
     Ok(parish_resolved(&app))
 }
 

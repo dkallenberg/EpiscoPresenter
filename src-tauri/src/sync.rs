@@ -41,8 +41,14 @@ type CmdResult<T> = Result<T, String>;
 /// The folders kept in step.
 const DIRS: [&str; 5] = ["library", "media", "music", "backgrounds", "bible"];
 /// The files at the top of the library kept in step.
-const FILES: [&str; 5] =
-    ["layouts.json", "layouts-default.json", "parish.json", "gospel-music.json", crate::prayer_list::FILE];
+const FILES: [&str; 6] = [
+    "layouts.json",
+    "layouts-default.json",
+    "parish.json",
+    "gospel-music.json",
+    crate::prayer_list::FILE,
+    crate::prayer_list::WORDING_FILE,
+];
 /// The change logs, in the shared folder.
 const LOG_DIR: &str = "change-log";
 const STATE_FILE: &str = "library-sync.json";

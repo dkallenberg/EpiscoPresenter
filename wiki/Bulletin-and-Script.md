@@ -239,7 +239,23 @@ later changes. A box left blank keeps the Prayer Book's words.
 In **Parish details → Prayer list** choose one list for every service or a
 list for each regular service, whether names stay until taken off or are
 dropped after some weeks (for each group too), and whether to leave the
-names of the sick off the website bulletin.
+names of the sick off the website bulletin. Under **How names are read**,
+choose how bishops' titles are read (*Douglas, our Bishop*, *Douglas our
+Bishop* or *our Bishop Douglas*) and how several names are joined (*Mary,
+Robert, and David*, *Mary, Robert and David* or *Mary; Robert; David*).
+
+### The wording around the names
+
+**Wording…** (in **Prayer list…**, and beside **Use the prayer list**)
+changes the words read with the names in each petition, for each form.
+For example, Form III's *Have compassion on those who suffer from any
+grief or trouble, especially Mary;* could read *…, and we pray for Mary;*.
+Type the words with **N.** where the names go, tick **Full stop after the
+names** if the names end the sentence, and open **Whose names** to choose
+which groups are read there. Each petition shows how it reads with names
+and with none. With no names a petition always reads as the Prayer Book,
+whatever its wording. **As the Planner has it** puts a petition back.
+Saving changes every service with that form.
 
 ## Parish details
 

@@ -69,6 +69,44 @@ pub fn is_weekly(key: &str) -> bool {
     group_of(key).is_some_and(|g| g.weekly)
 }
 
+/// Whether `group` is a bishop's (the Archbishop, the Presiding Bishop,
+/// our Bishop): their titles are read as the parish chooses
+/// ([`TitleStyle`]).
+pub fn is_bishop(group: &str) -> bool {
+    matches!(group, "archbishop" | "presiding_bishop" | "bishop")
+}
+
+/// How bishops' titles are read (a parish setting). Clergy and others
+/// always read name, then title: "Fr. Thomas, Rector".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TitleStyle {
+    /// "Douglas, our Bishop".
+    #[default]
+    NameCommaTitle,
+    /// "Douglas our Bishop".
+    NameTitle,
+    /// "our Bishop Douglas".
+    TitleName,
+}
+
+/// How several names are joined (a parish setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Joining {
+    /// "Mary, Robert, and David".
+    #[default]
+    Commas,
+    /// "Mary, Robert and David".
+    NoSerialComma,
+    /// "Mary; Robert; David".
+    Semicolons,
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 /// Whether `group` is one of [`GROUPS`].
 pub fn is_group(group: &str) -> bool {
     group_of(group).is_some()
@@ -135,6 +173,12 @@ impl ListedName {
     /// The name as it is read: with its title for the groups that change
     /// only after years ("Michael, our Presiding Bishop").
     pub fn read_as(&self) -> String {
+        self.read_with(TitleStyle::default())
+    }
+
+    /// [`read_as`](Self::read_as), with bishops' titles read as `style`
+    /// says ("Douglas our Bishop", "our Bishop Douglas").
+    pub fn read_with(&self, style: TitleStyle) -> String {
         let name = self.name.trim();
         let group = group_of(&self.group);
         if !group.is_some_and(|g| g.titled) {
@@ -142,6 +186,11 @@ impl ListedName {
         }
         let title = Some(self.title.trim()).filter(|t| !t.is_empty()).or(group.and_then(|g| g.title));
         match title {
+            Some(t) if is_bishop(&self.group) => match style {
+                TitleStyle::NameCommaTitle => format!("{name}, {t}"),
+                TitleStyle::NameTitle => format!("{name} {t}"),
+                TitleStyle::TitleName => format!("{t} {name}"),
+            },
             Some(t) => format!("{name}, {t}"),
             None => name.to_string(),
         }
@@ -184,6 +233,12 @@ pub struct ListSettings {
     /// Leave the names of the sick out of the website bulletin.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub sick_off_website: bool,
+    /// How bishops' titles are read.
+    #[serde(skip_serializing_if = "is_default")]
+    pub titles: TitleStyle,
+    /// How several names are joined.
+    #[serde(skip_serializing_if = "is_default")]
+    pub joining: Joining,
 }
 
 impl ListSettings {
@@ -229,7 +284,7 @@ impl PrayerList {
         let mut out = Names::new();
         for n in self.list_for(settings, regular) {
             if !n.name.trim().is_empty() && !settings.is_dropped(n, date) {
-                out.entry(n.group.clone()).or_default().push(n.read_as());
+                out.entry(n.group.clone()).or_default().push(n.read_with(settings.titles));
             }
         }
         out
@@ -251,7 +306,15 @@ impl PrayerList {
 /// Names with commas in them ("Sean, our Presiding Bishop") are kept apart
 /// with semicolons.
 pub fn join_names(names: &[String]) -> String {
+    join_names_with(names, Joining::default())
+}
+
+/// [`join_names`], joined as `joining` says.
+pub fn join_names_with(names: &[String], joining: Joining) -> String {
     let names: Vec<&str> = names.iter().map(|n| n.trim()).filter(|n| !n.is_empty()).collect();
+    if joining == Joining::Semicolons {
+        return names.join("; ");
+    }
     let semi = names.iter().any(|n| n.contains(','));
     match names.as_slice() {
         [] => String::new(),
@@ -259,7 +322,8 @@ pub fn join_names(names: &[String]) -> String {
         [a, b] if !semi => format!("{a} and {b}"),
         [rest @ .., last] => {
             let sep = if semi { "; " } else { ", " };
-            format!("{}{sep}and {last}", rest.join(sep))
+            let before_and = if joining == Joining::NoSerialComma { " " } else { sep };
+            format!("{}{before_and}and {last}", rest.join(sep))
         }
     }
 }
@@ -267,25 +331,35 @@ pub fn join_names(names: &[String]) -> String {
 /// The names that go in `place`, read aloud, its groups' together in
 /// order; empty when there are none.
 pub fn names_for(place: &NamePlace, names: &Names) -> String {
+    names_joined(place, names, Joining::default())
+}
+
+fn names_joined(place: &NamePlace, names: &Names, joining: Joining) -> String {
     let all: Vec<String> = place.groups.iter().filter_map(|g| names.get(g)).flatten().cloned().collect();
-    join_names(&all)
+    join_names_with(&all, joining)
 }
 
 /// `doc` with `names` in its places for names. A place with no names keeps
 /// the Prayer Book's wording exactly. The result has no places left in it.
 pub fn weave(doc: &LiturgyDocument, names: &Names) -> LiturgyDocument {
+    weave_joined(doc, names, Joining::default())
+}
+
+/// [`weave`], with several names joined as `joining` says.
+pub fn weave_joined(doc: &LiturgyDocument, names: &Names, joining: Joining) -> LiturgyDocument {
     let mut out = doc.clone();
     for block in &mut out.blocks {
         if let Block::Paragraph { lines, .. } = block {
             for line in lines.iter_mut() {
-                *line = weave_line(line, names);
+                *line = weave_line(line, names, joining);
             }
         }
     }
     out
 }
 
-fn weave_line(line: &Line, names: &Names) -> Line {
+/// `line` with `names` read into its places (see [`weave`]).
+pub fn weave_line(line: &Line, names: &Names, joining: Joining) -> Line {
     // Each span, and whether it touches a place (where the text the place
     // split is joined again, as the line reads without it).
     let mut out: Vec<(Span, bool)> = Vec::new();
@@ -302,7 +376,7 @@ fn weave_line(line: &Line, names: &Names) -> Line {
                 if let Some((before, touches)) = out.last_mut() {
                     *touches |= !before.text.chars().all(|c| c == crate::document::INDENT);
                 }
-                match names_for(p, names) {
+                match names_joined(p, names, joining) {
                     woven if woven.is_empty() => {
                         out.extend(run.iter().map(|s| (Span { place: None, ..s.clone() }, true)))
                     }
@@ -363,6 +437,163 @@ pub fn groups_in(doc: &LiturgyDocument) -> Vec<&'static str> {
 /// Whether `doc` has any place for names.
 pub fn has_places(doc: &LiturgyDocument) -> bool {
     !places(doc).is_empty()
+}
+
+// ---- the parish's wording ---------------------------------------------------
+
+/// A place for names as a form's text has it: the groups read there, the
+/// words with names and the Prayer Book's words without them.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlaceText {
+    pub groups: Vec<String>,
+    pub with: String,
+    pub without: String,
+}
+
+/// A place the parish words its own way: which names are read there and
+/// the words read with them. The words without names stay the Prayer
+/// Book's.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Reworded {
+    /// The place's position in the form, counting from 0 (see
+    /// [`place_texts`]).
+    pub at: usize,
+    /// The place as the Planner's text had it when the parish reworded it:
+    /// if that text changes, the parish's wording is no longer used.
+    pub planner: PlaceText,
+    pub groups: Vec<String>,
+    pub with: String,
+}
+
+/// The parish's wording (`prayer-wording.json` in the library folder): for
+/// each form (its library id, as `woven_from` names it), its reworded
+/// places.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PrayerWording {
+    pub forms: BTreeMap<String, Vec<Reworded>>,
+}
+
+impl PrayerWording {
+    /// The parish's places for `form` (none if it has not reworded it).
+    pub fn for_form(&self, form: &str) -> &[Reworded] {
+        self.forms.get(form).map(Vec::as_slice).unwrap_or(&[])
+    }
+}
+
+/// Each run of a line that is one place, as (block, line, first span, end).
+fn place_runs(doc: &LiturgyDocument) -> Vec<(usize, usize, usize, usize)> {
+    let mut out = Vec::new();
+    for (b, block) in doc.blocks.iter().enumerate() {
+        let Block::Paragraph { lines, .. } = block else { continue };
+        for (l, line) in lines.iter().enumerate() {
+            let mut i = 0;
+            while i < line.len() {
+                let place = line[i].place.as_deref();
+                let n = line[i..].iter().take_while(|s| s.place.as_deref() == place).count();
+                if place.is_some() {
+                    out.push((b, l, i, i + n));
+                }
+                i += n;
+            }
+        }
+    }
+    out
+}
+
+fn line_at(doc: &LiturgyDocument, b: usize, l: usize) -> &Line {
+    match &doc.blocks[b] {
+        Block::Paragraph { lines, .. } => &lines[l],
+        _ => unreachable!("place_runs only finds places in paragraphs"),
+    }
+}
+
+/// Every place for names in `doc`, in order, as often as it occurs: the
+/// positions [`Reworded::at`] counts.
+pub fn place_texts(doc: &LiturgyDocument) -> Vec<PlaceText> {
+    place_runs(doc)
+        .into_iter()
+        .map(|(b, l, from, to)| {
+            let run = &line_at(doc, b, l)[from..to];
+            let place = run[0].place.as_deref().expect("a place run");
+            PlaceText {
+                groups: place.groups.clone(),
+                with: place.with.clone(),
+                without: run.iter().map(|s| s.text.as_str()).collect(),
+            }
+        })
+        .collect()
+}
+
+/// For each place in `texts`, which of `reworded` is used there; and the
+/// reworded places used nowhere (the Planner's text for them changed).
+///
+/// A reworded place is used where the Planner's text has it at its
+/// position; else, if that place has moved, where it is now (if it is in
+/// the form once).
+pub fn match_wording(texts: &[PlaceText], reworded: &[Reworded]) -> (Vec<Option<usize>>, Vec<usize>) {
+    let mut used: Vec<Option<usize>> = vec![None; texts.len()];
+    let mut stale = Vec::new();
+    // Those still in their place first, so a moved one can't take it.
+    for (j, r) in reworded.iter().enumerate() {
+        if texts.get(r.at) == Some(&r.planner) && used[r.at].is_none() {
+            used[r.at] = Some(j);
+        }
+    }
+    for (j, r) in reworded.iter().enumerate() {
+        if used.contains(&Some(j)) {
+            continue;
+        }
+        let at: Vec<usize> = texts.iter().enumerate().filter(|(_, t)| **t == r.planner).map(|(k, _)| k).collect();
+        match at.as_slice() {
+            [k] if used[*k].is_none() => used[*k] = Some(j),
+            _ => stale.push(j),
+        }
+    }
+    (used, stale)
+}
+
+/// `doc` with the parish's wording in its places (still places: weave it
+/// next), and the reworded places that could not be used (see
+/// [`match_wording`]).
+pub fn apply_wording(doc: &LiturgyDocument, reworded: &[Reworded]) -> (LiturgyDocument, Vec<usize>) {
+    if reworded.is_empty() {
+        return (doc.clone(), Vec::new());
+    }
+    let (used, stale) = match_wording(&place_texts(doc), reworded);
+    let mut out = doc.clone();
+    for ((b, l, from, to), r) in place_runs(doc).into_iter().zip(used) {
+        let Some(r) = r.map(|j| &reworded[j]) else { continue };
+        let Block::Paragraph { lines, .. } = &mut out.blocks[b] else { continue };
+        let place = Box::new(NamePlace { groups: r.groups.clone(), with: r.with.clone() });
+        for span in &mut lines[l][from..to] {
+            span.place = Some(place.clone());
+        }
+    }
+    (out, stale)
+}
+
+/// Why `groups` and `with` can't be a place's wording, if they can't: no
+/// groups, a group that isn't one, no `N.` for the names (or more than
+/// one), or the characters that mark a place in a form's text.
+pub fn check_wording(groups: &[String], with: &str) -> Result<(), String> {
+    if groups.is_empty() {
+        return Err("choose whose names are read here".into());
+    }
+    if let Some(g) = groups.iter().find(|g| !is_group(g)) {
+        return Err(format!("{g} isn't a prayer-list group"));
+    }
+    match with.matches("N.").count() {
+        0 => return Err("the wording needs N. where the names go".into()),
+        1 => {}
+        _ => return Err("the wording has N. more than once: the names are read in one place".into()),
+    }
+    if with.contains("{{") || with.contains("}}") || with.contains('|') || with.contains('\n') {
+        return Err("the wording can't have {{, }}, | or a new line in it".into());
+    }
+    Ok(())
 }
 
 /// Names from the Prayers of the People Weaver's JSON export
@@ -442,6 +673,90 @@ mod tests {
 
     fn text(doc: &LiturgyDocument) -> String {
         doc.blocks.iter().map(|b| b.plain_text()).collect::<Vec<_>>().join("\n")
+    }
+
+    #[test]
+    fn names_are_read_as_the_parish_chooses() {
+        let n = |group: &str, name: &str, title: &str| ListedName {
+            group: group.into(),
+            name: name.into(),
+            title: title.into(),
+            ..Default::default()
+        };
+        let douglas = n("bishop", "Douglas", "");
+        assert_eq!(douglas.read_with(TitleStyle::NameCommaTitle), "Douglas, our Bishop");
+        assert_eq!(douglas.read_with(TitleStyle::NameTitle), "Douglas our Bishop");
+        assert_eq!(douglas.read_with(TitleStyle::TitleName), "our Bishop Douglas");
+        // Clergy always read name, then title.
+        assert_eq!(n("clergy", "Fr. Thomas", "Rector").read_with(TitleStyle::TitleName), "Fr. Thomas, Rector");
+        // Semicolons only while a name has a comma in it.
+        let j = |n: &[&str], how| join_names_with(&n.iter().map(|s| s.to_string()).collect::<Vec<_>>(), how);
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::Commas), "Mary, Robert, and David");
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::NoSerialComma), "Mary, Robert and David");
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::Semicolons), "Mary; Robert; David");
+        assert_eq!(j(&["Mary", "Robert"], Joining::NoSerialComma), "Mary and Robert");
+        assert_eq!(
+            j(&["Michael our Presiding Bishop", "Douglas our Bishop"], Joining::Commas),
+            "Michael our Presiding Bishop and Douglas our Bishop"
+        );
+        assert_eq!(j(&["A, x", "B, y", "C, z"], Joining::NoSerialComma), "A, x; B, y and C, z");
+        // The parish's settings reach the names a service reads.
+        let list = PrayerList { names: vec![douglas.clone()], ..Default::default() };
+        let settings = ListSettings { titles: TitleStyle::TitleName, ..Default::default() };
+        assert_eq!(list.names_on(&settings, None, Date::new(2026, 12, 6))["bishop"], ["our Bishop Douglas"]);
+        // And are written to parish.json only when chosen.
+        assert!(ListSettings::default().is_default());
+        assert_eq!(serde_json::to_string(&ListSettings::default()).unwrap(), "{}");
+        let json = serde_json::to_string(&settings).unwrap();
+        assert_eq!(json, r#"{"titles":"title_name"}"#);
+        assert_eq!(serde_json::from_str::<ListSettings>(&json).unwrap(), settings);
+    }
+
+    #[test]
+    fn the_parish_rewords_a_place() {
+        let d = doc("[Leader] Give to the departed eternal rest{{departed:, especially N.|}}.\n\n\
+                     [Leader] Have compassion on those who suffer{{sick:, especially N.|}};");
+        let texts = place_texts(&d);
+        assert_eq!(texts.len(), 2);
+        assert_eq!(
+            texts[1],
+            PlaceText { groups: vec!["sick".into()], with: ", especially N.".into(), without: String::new() }
+        );
+        let mine = Reworded {
+            at: 1,
+            planner: texts[1].clone(),
+            groups: vec!["sick".into(), "thanksgivings".into()],
+            with: ", and we pray for N.".into(),
+        };
+        let (worded, stale) = apply_wording(&d, std::slice::from_ref(&mine));
+        assert!(stale.is_empty());
+        let n = names(&[("sick", &["Mary"]), ("thanksgivings", &["Ann"]), ("departed", &["James"])]);
+        assert_eq!(
+            text(&weave(&worded, &n)),
+            "Give to the departed eternal rest, especially James.\nHave compassion on those who suffer, and we pray for Mary and Ann;"
+        );
+        // Without names, the Prayer Book's words, whatever the parish's.
+        assert_eq!(weave(&worded, &Names::new()), weave(&d, &Names::new()));
+        // A place that moved is still found; one whose text changed isn't used.
+        let moved = Reworded { at: 0, ..mine.clone() };
+        assert_eq!(match_wording(&texts, &[moved]), (vec![None, Some(0)], vec![]));
+        let changed =
+            Reworded { planner: PlaceText { with: ", especially for N.".into(), ..texts[1].clone() }, ..mine };
+        let (same, stale) = apply_wording(&d, &[changed]);
+        assert_eq!((same, stale), (d.clone(), vec![0]));
+    }
+
+    #[test]
+    fn wording_is_checked() {
+        let g = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert!(check_wording(&g(&["sick"]), ", especially N.").is_ok());
+        assert!(check_wording(&g(&["sick"]), " We pray for N..").is_ok());
+        assert!(check_wording(&g(&[]), "N.").is_err());
+        assert!(check_wording(&g(&["neighbours"]), "N.").is_err());
+        assert!(check_wording(&g(&["sick"]), ", especially").is_err());
+        assert!(check_wording(&g(&["sick"]), "N. and N.").is_err());
+        assert!(check_wording(&g(&["sick"]), "N. {{").is_err());
+        assert!(check_wording(&g(&["sick"]), "N. | x").is_err());
     }
 
     #[test]
