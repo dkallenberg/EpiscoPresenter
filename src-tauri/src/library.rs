@@ -369,6 +369,9 @@ pub fn library_copy(app: AppHandle, id: String) -> CmdResult<String> {
     crate::sync::soon();
     let doc = load(&app, &id)?;
     let name = doc.meta.extra(BASED_ON).map(String::from).ok_or("only Prayer Book items have versions")?;
+    // Places for names as markers ([, especially {Sick}]), which the
+    // Editor shows and keeps as text.
+    let doc = episco_core::names::places_to_markers(&doc);
     save_version(&user_dir(&app)?, &name, doc)
 }
 
@@ -416,17 +419,6 @@ pub fn library_set_default(app: AppHandle, base: String, id: Option<String>) -> 
         }
     }
     write_defaults(&dir, &map)
-}
-
-/// The parish's own items, as (`user:` id, text), those that read.
-pub(crate) fn user_items(app: &AppHandle) -> Vec<(String, LiturgyDocument)> {
-    user_files(app)
-        .into_iter()
-        .filter_map(|path| {
-            let name = path.file_name()?.to_string_lossy().into_owned();
-            Some((format!("user:{name}"), ewm::load_file(&path).ok()?.document))
-        })
-        .collect()
 }
 
 fn user_files(app: &AppHandle) -> Vec<PathBuf> {

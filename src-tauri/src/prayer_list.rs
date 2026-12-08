@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 
 use episco_core::calendar::Date;
-use episco_core::names::{self, Joining, ListSettings, ListedName, Names, PrayerList, PrayerWording, ServiceNames};
+use episco_core::names::{self, Joining, ListSettings, ListedName, Names, PrayerList, ServiceNames};
 use episco_core::{LiturgyDocument, Service};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -23,8 +23,7 @@ type CmdResult<T> = Result<T, String>;
 
 /// The list's file, at the top of the library folder.
 pub const FILE: &str = "prayer-list.json";
-/// The parish's wording for the places for names, beside it.
-pub const WORDING_FILE: &str = "prayer-wording.json";
+
 /// Emitted when the prayer list changes.
 pub const EVENT: &str = "episco://prayer-list";
 
@@ -54,27 +53,6 @@ fn save(app: &AppHandle, list: &PrayerList) -> CmdResult<()> {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
     std::fs::write(&path, serde_json::to_string_pretty(list).map_err(|e| e.to_string())?)
-        .map_err(|e| format!("could not save {}: {e}", path.display()))?;
-    crate::sync::soon();
-    let _ = app.emit(EVENT, ());
-    Ok(())
-}
-
-/// The parish's wording (none if it has kept the Planner's).
-pub fn load_wording(app: &AppHandle) -> PrayerWording {
-    crate::storage::data_dir(app, WORDING_FILE)
-        .ok()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or_default()
-}
-
-fn save_wording(app: &AppHandle, wording: &PrayerWording) -> CmdResult<()> {
-    let path = crate::storage::data_dir(app, WORDING_FILE)?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    }
-    std::fs::write(&path, serde_json::to_string_pretty(wording).map_err(|e| e.to_string())?)
         .map_err(|e| format!("could not save {}: {e}", path.display()))?;
     crate::sync::soon();
     let _ = app.emit(EVENT, ());
@@ -145,18 +123,17 @@ fn set_extra(doc: &mut LiturgyDocument, key: &str, value: &str) {
 }
 
 /// Where a Prayers of the People's text comes from (a library item by id:
-/// a built-in name or a parish `user:` id), and how the parish has the
-/// names read in: its wording for the places, how names are joined.
+/// a built-in name or a parish `user:` id), and how the parish has several
+/// names joined.
 pub(crate) struct Lib<'a> {
     load: &'a dyn Fn(&str) -> Option<LiturgyDocument>,
-    wording: PrayerWording,
     joining: Joining,
 }
 
 impl<'a> Lib<'a> {
     #[cfg(test)]
     fn new(load: &'a dyn Fn(&str) -> Option<LiturgyDocument>) -> Self {
-        Lib { load, wording: PrayerWording::default(), joining: Joining::default() }
+        Lib { load, joining: Joining::default() }
     }
 }
 
@@ -165,7 +142,7 @@ type Loader<'a, 'b> = &'a Lib<'b>;
 /// Runs `f` with the app's library and the parish's way of reading names.
 fn with_lib<R>(app: &AppHandle, f: impl FnOnce(&Lib) -> R) -> R {
     let load = library(app);
-    f(&Lib { load: &load, wording: load_wording(app), joining: settings(app).joining })
+    f(&Lib { load: &load, joining: settings(app).joining })
 }
 
 /// The app's library.
@@ -180,15 +157,16 @@ fn library(app: &AppHandle) -> impl Fn(&str) -> Option<LiturgyDocument> + '_ {
 }
 
 /// The text a Prayers of the People is woven from: the library item it
-/// names (with the parish's wording in its places), or itself while it
-/// still has its places.
+/// names, or itself while it still has its places; with the parish's
+/// markers (`[, especially {Sick}]`) as places for names.
 fn template(lib: Loader, doc: &LiturgyDocument) -> Option<(LiturgyDocument, Option<String>)> {
     let from = extra(doc, WOVEN_FROM).or_else(|| extra(doc, "based_on")).map(String::from);
-    let loaded = from.as_deref().and_then(|f| (lib.load)(f));
-    match (loaded, &from) {
-        (Some(t), Some(f)) => Some((names::apply_wording(&t, lib.wording.for_form(f)).0, from)),
-        _ if names::has_places(doc) => Some((doc.clone(), from)),
-        _ => None,
+    let loaded = from.as_deref().and_then(|f| (lib.load)(f)).map(|t| names::markers_to_places(&t));
+    let own = || names::markers_to_places(doc);
+    match loaded {
+        Some(t) => Some((t, from)),
+        None if names::has_places(&own()) => Some((own(), from)),
+        None => None,
     }
 }
 
@@ -275,16 +253,17 @@ fn with_standing(weekly: &Names, list: &Names) -> Names {
     out
 }
 
-/// The open service follows the prayer list, and the parish's wording and
-/// way of reading names (after any of them changes, or when it is opened).
+/// The open service follows the prayer list, its form's text and the
+/// parish's way of reading names (after any of them changes, or when it is
+/// opened).
 pub fn follow_open(app: &AppHandle, engine: &Engine) {
     if crate::storage::is_presenter() {
         return;
     }
     let Some(open) = engine.service() else { return };
     let mut copy = (*open).clone();
-    // follow_list weaves new names in; with none, the wording may still
-    // have changed.
+    // follow_list weaves new names in; with none, the form's text or how
+    // names are read may still have changed.
     if !follow_list(app, &mut copy) && !weave_service(app, &mut copy, false) {
         return;
     }
@@ -421,214 +400,6 @@ pub fn prayer_list_import_weaver(
     save(&app, &list)?;
     follow_open(&app, &engine);
     Ok(added)
-}
-
-// ---- the parish's wording --------------------------------------------------
-
-/// The Prayer Book's forms, as `woven_from` names them, and their labels.
-const FORMS: [(&str, &str); 7] = [
-    ("prayers-of-the-people-1", "Form I"),
-    ("prayers-of-the-people-2", "Form II"),
-    ("prayers-of-the-people-3", "Form III"),
-    ("prayers-of-the-people-4", "Form IV"),
-    ("prayers-of-the-people-5", "Form V"),
-    ("prayers-of-the-people-6", "Form VI"),
-    ("rite1/prayers-of-the-people", "Rite I prayer (BCP 328)"),
-];
-
-/// The forms whose wording can be changed: the Prayer Book's, then the
-/// parish's own with places for names. (id, label).
-fn wording_forms(app: &AppHandle) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = FORMS.iter().map(|(id, l)| (id.to_string(), l.to_string())).collect();
-    for (id, doc) in crate::library::user_items(app) {
-        if names::has_places(&doc) {
-            out.push((id, format!("{} (parish copy)", doc.meta.title)));
-        }
-    }
-    out
-}
-
-/// One place for names on the Wording screen.
-#[derive(Debug, Serialize)]
-pub struct WordingRow {
-    /// Its position in the form ([`names::Reworded::at`]).
-    pub at: usize,
-    /// The petition's words before and after the place (as the Prayer Book
-    /// reads them).
-    pub before: String,
-    pub after: String,
-    /// The place as the Planner has it.
-    pub planner: names::PlaceText,
-    /// Whose names are read here and the words with them, as the parish
-    /// has them (the Planner's if it hasn't changed them).
-    pub groups: Vec<String>,
-    pub with: String,
-    pub reworded: bool,
-    /// The petition read with names (the list's, or examples) and without.
-    pub with_names: String,
-    pub without_names: String,
-}
-
-/// The Wording screen for a form.
-#[derive(Debug, Serialize)]
-pub struct WordingView {
-    pub form: String,
-    pub forms: Vec<(String, String)>,
-    pub groups: Vec<names::Group>,
-    pub rows: Vec<WordingRow>,
-    /// The parish's places the form's text no longer has (the Planner's
-    /// text for them changed): not used until worded again.
-    pub stale: Vec<names::Reworded>,
-    /// The open service's prayers were edited by hand: they keep that text.
-    pub open_edited_by_hand: bool,
-}
-
-/// Plain text of a line, as read.
-fn line_text(line: &[episco_core::Span]) -> String {
-    line.iter().map(|s| s.text.as_str()).collect::<String>().trim().trim_start_matches('\t').trim().to_string()
-}
-
-/// Names to show the wording with: the parish list's, or examples for a
-/// group with none on it.
-fn preview_names(app: &AppHandle, settings: &ListSettings) -> Names {
-    let mut names = load(app).names_on(settings, None, today());
-    let example = |group: &str, name: &str| ListedName { group: group.into(), name: name.into(), ..Default::default() };
-    let examples = [
-        ("sick", vec!["Mary", "Robert"]),
-        ("departed", vec!["James"]),
-        ("thanksgivings", vec!["Ann and George"]),
-        ("saints", vec!["Thomas"]),
-        ("archbishop", vec!["Justin"]),
-        ("presiding_bishop", vec!["Michael"]),
-        ("bishop", vec!["Douglas"]),
-        ("clergy", vec!["Fr. Thomas"]),
-        ("leaders", vec!["Joe, our President"]),
-        ("community", vec!["Riverton"]),
-    ];
-    for (group, list) in examples {
-        names
-            .entry(group.into())
-            .or_insert_with(|| list.iter().map(|n| example(group, n).read_with(settings.titles)).collect());
-    }
-    names
-}
-
-/// The Wording screen's rows for a form's text (`base`, as the Planner has
-/// it) with the parish's places (`reworded`), shown with `names`; and the
-/// parish's places it no longer has.
-fn wording_rows(
-    base: &LiturgyDocument,
-    reworded: &[names::Reworded],
-    names: &Names,
-    joining: Joining,
-) -> (Vec<WordingRow>, Vec<names::Reworded>) {
-    let (applied, stale) = names::apply_wording(base, reworded);
-    let (planner, now) = (names::place_texts(base), names::place_texts(&applied));
-    let empty = Names::new();
-    let read = |l: &[episco_core::Span], names: &Names| line_text(&names::weave_line(&l.to_vec(), names, joining));
-    let mut rows = Vec::new();
-    let mut at = 0;
-    for block in &applied.blocks {
-        let episco_core::Block::Paragraph { lines, .. } = block else { continue };
-        for line in lines {
-            let mut i = 0;
-            while i < line.len() {
-                let place = line[i].place.as_deref();
-                let n = line[i..].iter().take_while(|s| s.place.as_deref() == place).count();
-                if place.is_some() && at < planner.len() {
-                    rows.push(WordingRow {
-                        at,
-                        before: read(&line[..i], &empty),
-                        after: read(&line[i + n..], &empty),
-                        planner: planner[at].clone(),
-                        groups: now[at].groups.clone(),
-                        with: now[at].with.clone(),
-                        reworded: now[at] != planner[at],
-                        with_names: read(line, names),
-                        without_names: read(line, &empty),
-                    });
-                    at += 1;
-                }
-                i += n;
-            }
-        }
-    }
-    (rows, stale.into_iter().map(|j| reworded[j].clone()).collect())
-}
-
-fn wording_view(
-    app: &AppHandle,
-    engine: &Engine,
-    form: Option<String>,
-    draft: Option<Vec<names::Reworded>>,
-) -> CmdResult<WordingView> {
-    let forms = wording_forms(app);
-    let open = engine.service();
-    let open_doc = open.as_ref().and_then(|s| prayers_at(s).and_then(|at| s.cues[at].document().cloned()));
-    let form = form
-        .filter(|f| forms.iter().any(|(id, _)| id == f))
-        .or_else(|| {
-            open_doc
-                .as_ref()
-                .and_then(|d| extra(d, WOVEN_FROM))
-                .map(String::from)
-                .filter(|f| forms.iter().any(|(id, _)| id == f))
-        })
-        .unwrap_or_else(|| FORMS[0].0.to_string());
-    let base = library(app)(&form).ok_or_else(|| format!("{form} isn't in the library"))?;
-    let reworded = draft.unwrap_or_else(|| load_wording(app).for_form(&form).to_vec());
-    let settings = settings(app);
-    let (rows, stale) = wording_rows(&base, &reworded, &preview_names(app, &settings), settings.joining);
-    Ok(WordingView {
-        form,
-        forms,
-        groups: names::GROUPS.to_vec(),
-        rows,
-        stale,
-        open_edited_by_hand: open_doc.as_ref().is_some_and(edited_by_hand),
-    })
-}
-
-/// The Wording screen for `form` (a library id; the open service's form,
-/// else Form I). With `draft`, the parish's places as being edited, not
-/// saved: for the previews.
-#[tauri::command]
-pub fn prayer_wording_get(
-    app: AppHandle,
-    engine: State<'_, Engine>,
-    form: Option<String>,
-    draft: Option<Vec<names::Reworded>>,
-) -> CmdResult<WordingView> {
-    wording_view(&app, &engine, form, draft)
-}
-
-/// Saves the parish's wording for `form`: its reworded places (a place
-/// worded as the Planner has it is left out). The open service is woven
-/// again, unless its prayers were edited by hand; others when opened.
-#[tauri::command]
-pub fn prayer_wording_set(
-    app: AppHandle,
-    engine: State<'_, Engine>,
-    form: String,
-    places: Vec<names::Reworded>,
-) -> CmdResult<WordingView> {
-    let mut keep = Vec::new();
-    for mut p in places {
-        p.with = p.with.replace(['\r', '\n'], " ");
-        names::check_wording(&p.groups, &p.with)?;
-        if p.groups != p.planner.groups || p.with != p.planner.with {
-            keep.push(p);
-        }
-    }
-    let mut wording = load_wording(&app);
-    if keep.is_empty() {
-        wording.forms.remove(&form);
-    } else {
-        wording.forms.insert(form.clone(), keep);
-    }
-    save_wording(&app, &wording)?;
-    follow_open(&app, &engine);
-    wording_view(&app, &engine, Some(form), None)
 }
 
 /// One place for names in the service's Prayers of the People.
@@ -877,55 +648,30 @@ mod tests {
     }
 
     #[test]
-    fn the_parish_wording_and_joining_are_read_in() {
+    fn a_parish_copy_with_markers_reads_the_names() {
+        // The copy as Make a copy saves it, edited as text and saved again.
+        let copy = names::places_to_markers(&bcp("prayers-of-the-people-3").unwrap());
+        let mut text_of = episco_core::ewm::to_string(&copy);
+        assert!(text_of.contains("grief or trouble[, especially {Sick}];"), "{text_of}");
+        text_of = text_of.replace("[, especially {Sick}]", "[, and we pray for {Sick}]");
+        let edited = episco_core::ewm::parse(&text_of).unwrap().document;
+        let load = |id: &str| if id == "user:ours.ewm" { Some(edited.clone()) } else { bcp(id) };
+        let lib = Lib { load: &load, joining: Joining::NoSerialComma };
         let mut s = service(crate::services::PrayersForm::III);
-        with_names(&mut s, &[("sick", &["Mary", "Robert", "David"])]);
-        let base = bcp("prayers-of-the-people-3").unwrap();
-        let at = names::place_texts(&base).iter().position(|p| p.groups == ["sick"]).unwrap();
-        let planner = names::place_texts(&base)[at].clone();
-        let mut lib = Lib::new(&bcp);
-        lib.wording.forms.insert(
-            "prayers-of-the-people-3".into(),
-            vec![names::Reworded { at, planner, groups: vec!["sick".into()], with: ", and we pray for N.".into() }],
-        );
-        lib.joining = Joining::NoSerialComma;
-        assert!(weave_with(&lib, &mut s, false));
-        assert!(
-            text(&prayers(&s)).contains("from any grief or trouble, and we pray for Mary, Robert and David;"),
-            "{}",
-            text(&prayers(&s))
-        );
-        // Without names, the Prayer Book's words.
+        let at = prayers_at(&s).unwrap();
+        let mut doc = prayers(&s);
+        set_extra(&mut doc, WOVEN_FROM, "user:ours.ewm");
+        let id = s.cues[at].id.clone();
+        s.set_woven_document(&id, doc).unwrap();
+        with_names(&mut s, &[("sick", &["Mary", "Robert", "David"]), ("bishop", &["Douglas, our Bishop"])]);
+        assert!(weave_with(&lib, &mut s, true));
+        let read = text(&prayers(&s));
+        assert!(read.contains("grief or trouble, and we pray for Mary, Robert and David;"), "{read}");
+        assert!(read.contains("priests, and deacons, especially Douglas, our Bishop;"), "{read}");
+        // No names: the bracketed words are left out.
         with_names(&mut s, &[]);
         assert!(weave_with(&lib, &mut s, false));
         assert!(text(&prayers(&s)).contains("from any grief or trouble;"));
-    }
-
-    #[test]
-    fn the_wording_screen_shows_each_place() {
-        let base = bcp("prayers-of-the-people-3").unwrap();
-        let names: Names = [("sick".to_string(), vec!["Mary".to_string()])].into();
-        let (rows, stale) = wording_rows(&base, &[], &names, Joining::Commas);
-        assert!(stale.is_empty());
-        assert_eq!(rows.len(), names::place_texts(&base).len());
-        let sick = rows.iter().find(|r| r.planner.groups == ["sick"]).unwrap();
-        assert_eq!(sick.before, "Have compassion on those who suffer from any grief or trouble");
-        assert_eq!(sick.after, ";");
-        assert_eq!(sick.with_names, "Have compassion on those who suffer from any grief or trouble, especially Mary;");
-        assert_eq!(sick.without_names, "Have compassion on those who suffer from any grief or trouble;");
-        assert!(!sick.reworded);
-        let mine = names::Reworded {
-            at: sick.at,
-            planner: sick.planner.clone(),
-            groups: vec!["sick".into()],
-            with: " (N.)".into(),
-        };
-        let (rows, _) = wording_rows(&base, &[mine], &names, Joining::Commas);
-        assert!(rows[sick.at].reworded);
-        assert_eq!(rows[sick.at].with_names, "Have compassion on those who suffer from any grief or trouble (Mary);");
-        if std::env::var_os("WORDING_JSON").is_some() {
-            println!("{}", serde_json::to_string(&rows).unwrap());
-        }
     }
 
     #[test]
@@ -939,7 +685,7 @@ mod tests {
         let id = s.cues[prayers_at(&s).unwrap()].id.clone();
         s.set_woven_document(&id, doc).unwrap();
         weave_with(&Lib::new(&bcp), &mut s, true);
-        assert!(text(&prayers(&s)).contains("for Douglas, our Bishop, for all bishops"));
+        assert!(text(&prayers(&s)).contains("For Douglas, our Bishop, for all bishops"));
     }
 
     #[test]

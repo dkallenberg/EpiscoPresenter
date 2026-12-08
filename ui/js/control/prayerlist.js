@@ -7,12 +7,10 @@
 //   the prayer list", and Names… in Service settings). A box left blank
 //   keeps the Prayer Book's words.
 // * prayerSettingsPane(): Parish details → Prayer list.
-// * The wording around the names: prayerwording.js (Wording… here).
 
 import { invoke } from "/js/bridge.js";
 import { app, call, el, toast } from "/js/control/util.js";
 import { popup } from "/js/control/todo.js";
-import { openWording } from "/js/control/prayerwording.js";
 
 const field = (label, control) => el("label.field", {}, el("span", {}, label), control);
 
@@ -191,7 +189,6 @@ async function openPrayerListNow(focusGroup = null) {
         "div.prayer-list-actions",
         {},
         el("button.small", { onclick: () => file.click(), title: "Add the names from a Prayers of the People Weaver export (.json)" }, "Import Weaver list…"),
-        el("button.small", { onclick: () => openWording(), title: "The words read with the names in each petition" }, "Wording…"),
       ),
     ],
     save,
@@ -288,7 +285,6 @@ async function checkPrayerListNow() {
         "div.prayer-list-actions",
         {},
         el("button.small", { onclick: fromList, title: "Put in the names on the prayer list now" }, "Use the prayer list"),
-        el("button.small", { onclick: () => openWording(), title: "The words read with the names in each petition (saved for every service with this form)" }, "Wording…"),
       ),
     ],
     save,
@@ -384,7 +380,7 @@ export async function prayerSettingsPane(settings) {
     field("Bishops' titles", titles),
     el("p.muted.small", {}, "Clergy and others are always read name, then title: “Fr. Thomas, Rector”."),
     field("Several names", joining),
-    el("p.muted.small", {}, "Names with a comma in them (“Fr. Thomas, Rector”) are kept apart with semicolons. The words around the names in each petition: Wording… in Prayer list."),
+    el("p.muted.small", {}, "Names with a comma in them (“Fr. Thomas, Rector”) are kept apart with semicolons. To change the words around the names, make a copy of the form in the Library and edit it: Insert name puts in {Sick}, {Bishops} and the rest."),
   );
   const num = (box) => Math.max(1, Math.min(104, parseInt(box.input.value, 10) || 4));
   return {

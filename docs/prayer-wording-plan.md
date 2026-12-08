@@ -1,6 +1,6 @@
 # Plan: the parish edits how names are read into the prayers
 
-Status: **built** (see As built for what changed from the plan). It follows *names in the Prayers of the People*
+Status: **replaced by markers** (see *Changed: markers instead of the Wording screen* at the end). The *How names are read* settings were kept. It follows *names in the Prayers of the People*
 (`docs/prayer-names-plan.md`, built).
 
 Today the words around the names are fixed in the Planner's texts, e.g.
@@ -133,3 +133,23 @@ a parish chooses.
 * Escape and Enter in a window opened over another (Wording… over the
   prayer list) act on the top one only.
 
+
+## Changed: markers instead of the Wording screen
+
+The Wording screen was found too complicated and was taken out, with
+`prayer-wording.json`. A parish now edits a copy of the form, where the
+places for names are markers in braces (`docs/ewm-format.md`, *Names in a
+parish copy*):
+
+* `{Bishops}`, `{Clergy}`, `{Leaders}`, `{City}`, `{Sick}`, `{Departed}`,
+  `{Thanksgivings}`, `{Saints}`. `{Bishops}` reads the Archbishop, the
+  Presiding Bishop and our Bishop together, whichever are listed.
+* Words in square brackets with a marker are left out with no names; a
+  marker alone reads *N.*
+* **Make a copy** writes the form's places as markers; weaving reads them
+  back as places (`names::places_to_markers` / `markers_to_places`).
+* The Editor's **Insert name ▾** (in a copy of the Prayers of the People)
+  puts a marker in.
+* Form V's two places for bishops became one, so its copy has one
+  `{Bishops}`; a stray `]` in its *live and work* petition was taken out.
+* The *How names are read* settings (bishops' titles, joining names) stay.

@@ -327,20 +327,15 @@ the parish details.
   its own for any of the four (the sick after 4 weeks); and whether to
   leave the names of the sick off the website bulletin (the printed
   bulletin and the script keep them).
-* **Wording…** (in **Prayer list…** and in **Check the prayer list**):
-  the words read with the names in each petition, for each form. Each
-  place shows its petition, the words read with the names (**N.** where
-  they go; **Full stop after the names** for a place that ends the
-  sentence), whose names are read there, and the petition read with names
-  (the list's, or sample names) and with none. **As the Planner has it**
-  puts a place back. The words with no names are always the Prayer
-  Book's and can't be changed here. Saving changes every service with
-  that form: the open one at once, others when they are opened (prayers
-  edited by hand keep their text). The wording is kept in
-  `prayer-wording.json` in the library folder, copied between computers
-  like the list ([ewm-format.md](ewm-format.md#the-parishs-wording)). If
-  a later version of the Planner changes a petition the parish reworded,
-  its wording isn't used and the screen says so.
+* **The words around the names**: make a copy of the form in the
+  Library and edit it. In a copy of the Prayers of the People the
+  Editor's **Insert name ▾** puts in a marker where names are read:
+  `{Bishops}` (the Archbishop, Presiding Bishop and our Bishop together,
+  whichever are listed), `{Clergy}`, `{Leaders}`, `{City}`, `{Sick}`,
+  `{Departed}`, `{Thanksgivings}`, `{Saints}`. Words in square brackets
+  with a marker are left out when there are no names: `[, especially
+  {Sick}]`. A marker with no names reads *N.*
+  ([ewm-format.md](ewm-format.md#names-in-a-parish-copy)).
 * **Parish details → Prayer list → How names are read**: bishops' titles
   *Douglas, our Bishop* (the usual), *Douglas our Bishop* or *our Bishop
   Douglas* (clergy and others are always *Fr. Thomas, Rector*); several

@@ -1301,10 +1301,64 @@ function wordsBar() {
       el("button.small", { title: "A section heading (starts a slide) after the block you were in", onclick: () => insertBlock(addAt(), { kind: "heading", level: 2, text: "" }) }, "§ Heading"),
       el("button.small", { title: "Start a new slide after the block you were in", onclick: () => insertBlock(addAt(), { kind: "slide_break" }) }, "⎯ New slide"),
       el("button.small", { title: "A sheet-music snippet after the block you were in", onclick: () => insertBlock(addAt(), { kind: "image", alt: "", src: "" }) }, "♪ Music"),
+      isPrayersItem() ? nameMenu() : null,
     ),
     el("span.spacer"),
     el("span#fold-all.fold-all"),
   );
+}
+
+// ----- markers for the prayer list's names (Library: Prayers of the People) -----
+
+/** The markers, and what each reads (names.rs, MARKERS). */
+const NAME_MARKERS = [
+  ["Bishops", "the Archbishop, the Presiding Bishop and our Bishop(s)"],
+  ["Clergy", "the clergy"],
+  ["Leaders", "those in authority"],
+  ["City", "the town or city"],
+  ["Sick", "the sick and those in need"],
+  ["Departed", "the departed"],
+  ["Thanksgivings", "thanksgivings"],
+  ["Saints", "saints remembered"],
+];
+
+/** A Prayers of the People being edited in the Library (markers in a
+ *  service's own prayers would do nothing: they are made from the Library's). */
+function isPrayersItem() {
+  if (app.mode !== "planner" || ed.id !== "library-item") return false;
+  const extra = (k) => ed.doc?.meta.extra?.find(([x]) => x === k)?.[1] ?? "";
+  return /^(rite1\/)?prayers-of-the-people/.test(extra("based_on")) || extra("uses") === "prayers_of_the_people";
+}
+
+/** Where the caret last was in the words (a menu takes the focus). */
+let lastCaret = null;
+document.addEventListener("selectionchange", () => {
+  const sel = getSelection();
+  if (sel.rangeCount && sel.anchorNode?.parentElement?.closest?.("#blocks [contenteditable]")) lastCaret = sel.getRangeAt(0).cloneRange();
+});
+
+/** Insert name ▾: a marker at the caret ({Sick}). */
+function nameMenu() {
+  const menu = el(
+    "select.small.name-menu",
+    {
+      title: "Where the prayer list's names are read. Put [ ] around words to be left out when there are no names: [, especially {Sick}]",
+      onchange: () => {
+        const name = menu.value;
+        menu.value = "";
+        const box = lastCaret?.startContainer.parentElement?.closest?.("[contenteditable]") ?? (lastCaret?.startContainer.closest?.("[contenteditable]"));
+        if (!name || !box?.isConnected) return toast("Click in the prayer where the names go, then choose from Insert name.", "warn");
+        box.focus();
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(lastCaret);
+        document.execCommand("insertText", false, `{${name}}`);
+      },
+    },
+    el("option", { value: "" }, "Insert name ▾"),
+    NAME_MARKERS.map(([m, what]) => el("option", { value: m }, `{${m}} — ${what}`)),
+  );
+  return menu;
 }
 
 /** Fold all / Show all, when there are sections to fold. */

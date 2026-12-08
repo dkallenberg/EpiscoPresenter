@@ -205,36 +205,33 @@ read in (see [prayer-names-plan.md](prayer-names-plan.md)):
 Formatting does not run across a place: close `**` or `*` before it and
 open them again after. A literal `{{` is written `\{{`.
 
-#### The parish's wording
+#### Names in a parish copy
 
-A parish changes a place's *groups* and *with names* without editing the
-form (the Planner's **Wording…** screen). They are kept apart, in
-`prayer-wording.json` in the library folder, and put in when a service's
-prayers are woven. For each form (its library id, as a woven prayer's
-`woven_from` names it), each reworded place:
+A parish copy of a form (the Library's **Make a copy**) is easier to edit
+with markers than with places. A marker is a group's name in braces, put
+where its names are read:
 
-```json
-{
-  "forms": {
-    "prayers-of-the-people-3": [
-      {
-        "at": 2,
-        "planner": { "groups": ["sick"], "with": ", especially N.", "without": "" },
-        "groups": ["sick", "thanksgivings"],
-        "with": ", and we pray for N."
-      }
-    ]
-  }
-}
-```
+| Marker | Names |
+|---|---|
+| `{Bishops}` | the Archbishop, the Presiding Bishop and our Bishop, whichever are listed, read together |
+| `{Clergy}` | clergy |
+| `{Leaders}` | leaders |
+| `{City}` | the town or city |
+| `{Sick}` | the sick |
+| `{Departed}` | the departed |
+| `{Thanksgivings}` | thanksgivings |
+| `{Saints}` | saints |
 
-* **at**: the place's position in the form, counting every place from 0.
-* **planner**: the place as the form had it when it was reworded. The
-  parish's wording is used where the form still has that place (at `at`,
-  or, if it moved, wherever it is now, if it is there once); if the form's
-  text for it changed, it is not used, and the Wording screen says so.
-* **groups**, **with**: the parish's, as in a place. *Without* stays the
-  form's: a place with no names always reads as the Prayer Book.
+* Markers next to each other, joined only by spaces, commas, semicolons
+  or *and*, are read as one list: `{Sick}, {Thanksgivings}`.
+* Words in square brackets with a marker are left out when there are no
+  names: `[, especially {Sick}]` reads *, especially Mary* or nothing.
+* A marker on its own with no names reads *N.*, as the Prayer Book.
+
+**Make a copy** writes a form's places as markers, so `{{sick:, especially
+N.|}}` becomes `[, especially {Sick}]` and `{{bishop:N.|our Bishop}}`
+becomes `{Bishops}`. When a copy is woven its markers are read as places
+again. A brace that is not a marker is kept as it is.
 
 ### Slides
 

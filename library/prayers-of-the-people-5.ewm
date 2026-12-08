@@ -12,7 +12,7 @@ bulletin: full
 
 ---
 
-[Deacon] For {{archbishop+presiding_bishop:N.|*N.* our Presiding Bishop}}, for {{bishop:N.|*N.* (*N.*) our own Bishop(s)}}, for all bishops and other ministers{{clergy:, especially N.,|,}} and for all the holy people of God, we pray to you, O Lord.
+[Deacon] For {{archbishop+presiding_bishop+bishop:N.|*N.* our Presiding Bishop, for *N.* (*N.*) our own Bishop(s)}}, for all bishops and other ministers{{clergy:, especially N.,|,}} and for all the holy people of God, we pray to you, O Lord.
 [Deacon] For all who fear God and believe in you, Lord Christ, that our divisions may cease, and that all may be one as you and the Father are one, we pray to you, O Lord.
 
 ---
@@ -23,7 +23,7 @@ bulletin: full
 
 ---
 
-[Deacon] For all who live and work in {{community:N.|this community [especially *N.*]}}, we pray to you, O Lord.]
+[Deacon] For all who live and work in {{community:N.|this community [especially *N.*]}}, we pray to you, O Lord.
 [Deacon] For a blessing upon all human labor, and for the right use of the riches of creation, that the world may be freed from poverty, famine, and disaster, we pray to you, O Lord.
 [Deacon] For the poor, the persecuted, the sick{{sick:, especially N.,|,}} and all who suffer; for refugees, prisoners, and all who are in danger; that they may be relieved and protected, we pray to you, O Lord.
 

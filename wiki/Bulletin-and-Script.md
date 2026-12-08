@@ -246,16 +246,22 @@ Robert, and David*, *Mary, Robert and David* or *Mary; Robert; David*).
 
 ### The wording around the names
 
-**Wording…** (in **Prayer list…**, and beside **Use the prayer list**)
-changes the words read with the names in each petition, for each form.
-For example, Form III's *Have compassion on those who suffer from any
-grief or trouble, especially Mary;* could read *…, and we pray for Mary;*.
-Type the words with **N.** where the names go, tick **Full stop after the
-names** if the names end the sentence, and open **Whose names** to choose
-which groups are read there. Each petition shows how it reads with names
-and with none. With no names a petition always reads as the Prayer Book,
-whatever its wording. **As the Planner has it** puts a petition back.
-Saving changes every service with that form.
+To change the words read with the names, open the form in the
+**Library**, choose **Make a copy** and edit the copy. The names' places
+show as markers in braces: `{Bishops}`, `{Clergy}`, `{Leaders}`,
+`{City}`, `{Sick}`, `{Departed}`, `{Thanksgivings}` and `{Saints}`.
+**Insert name ▾** in the Editor puts one in where the cursor is.
+
+* `{Bishops}` reads the Archbishop, the Presiding Bishop and our Bishop
+  together, whichever are on the list.
+* Put words in square brackets with a marker to leave them out when there
+  are no names. For example, Form III's *Have compassion on those who
+  suffer from any grief or trouble[, and we pray for {Sick}];* reads
+  *…, and we pray for Mary;* this week and just *…trouble;* when no one
+  is listed.
+* A marker without brackets reads *N.* when there are no names.
+
+Services that use the copy read the names the new way.
 
 ## Parish details
 

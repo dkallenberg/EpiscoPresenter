@@ -439,161 +439,234 @@ pub fn has_places(doc: &LiturgyDocument) -> bool {
     !places(doc).is_empty()
 }
 
-// ---- the parish's wording ---------------------------------------------------
+// ---- markers ---------------------------------------------------------------
 
-/// A place for names as a form's text has it: the groups read there, the
-/// words with names and the Prayer Book's words without them.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PlaceText {
-    pub groups: Vec<String>,
-    pub with: String,
-    pub without: String,
+/// The markers a parish types where names go, and the groups each reads:
+/// `{Bishops}` is the Archbishop, the Presiding Bishop and our Bishop(s),
+/// those of them on the list.
+pub const MARKERS: [(&str, &[&str]); 8] = [
+    ("Bishops", &["archbishop", "presiding_bishop", "bishop"]),
+    ("Clergy", &["clergy"]),
+    ("Leaders", &["leaders"]),
+    ("City", &["community"]),
+    ("Sick", &["sick"]),
+    ("Departed", &["departed"]),
+    ("Thanksgivings", &["thanksgivings"]),
+    ("Saints", &["saints"]),
+];
+
+/// The groups `{name}` reads (any letter case), if it is a marker.
+fn marker_groups(name: &str) -> Option<&'static [&'static str]> {
+    MARKERS.iter().find(|(m, _)| m.eq_ignore_ascii_case(name.trim())).map(|(_, g)| *g)
 }
 
-/// A place the parish words its own way: which names are read there and
-/// the words read with them. The words without names stay the Prayer
-/// Book's.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Reworded {
-    /// The place's position in the form, counting from 0 (see
-    /// [`place_texts`]).
-    pub at: usize,
-    /// The place as the Planner's text had it when the parish reworded it:
-    /// if that text changes, the parish's wording is no longer used.
-    pub planner: PlaceText,
-    pub groups: Vec<String>,
-    pub with: String,
-}
-
-/// The parish's wording (`prayer-wording.json` in the library folder): for
-/// each form (its library id, as `woven_from` names it), its reworded
-/// places.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PrayerWording {
-    pub forms: BTreeMap<String, Vec<Reworded>>,
-}
-
-impl PrayerWording {
-    /// The parish's places for `form` (none if it has not reworded it).
-    pub fn for_form(&self, form: &str) -> &[Reworded] {
-        self.forms.get(form).map(Vec::as_slice).unwrap_or(&[])
-    }
-}
-
-/// Each run of a line that is one place, as (block, line, first span, end).
-fn place_runs(doc: &LiturgyDocument) -> Vec<(usize, usize, usize, usize)> {
+/// The markers in `text`, as (start, end, groups), by byte offset.
+fn find_markers(text: &str) -> Vec<(usize, usize, &'static [&'static str])> {
     let mut out = Vec::new();
-    for (b, block) in doc.blocks.iter().enumerate() {
-        let Block::Paragraph { lines, .. } = block else { continue };
-        for (l, line) in lines.iter().enumerate() {
-            let mut i = 0;
-            while i < line.len() {
-                let place = line[i].place.as_deref();
-                let n = line[i..].iter().take_while(|s| s.place.as_deref() == place).count();
-                if place.is_some() {
-                    out.push((b, l, i, i + n));
+    let mut from = 0;
+    while let Some(open) = text[from..].find('{').map(|i| from + i) {
+        let Some(close) = text[open..].find('}').map(|i| open + i) else { break };
+        match marker_groups(&text[open + 1..close]) {
+            Some(groups) => {
+                out.push((open, close + 1, groups));
+                from = close + 1;
+            }
+            None => from = open + 1,
+        }
+    }
+    out
+}
+
+/// Whether `between` only joins two markers into one list: spaces, commas,
+/// semicolons and "and" ("{Bishops} and {Clergy}").
+fn joins_markers(between: &str) -> bool {
+    between.split(|c: char| c.is_whitespace() || c == ',' || c == ';').all(|w| w.is_empty() || w == "and")
+}
+
+/// A place a line's markers make: the byte range it covers in the line's
+/// text, its groups, and the words read with names (`N.` for them; empty
+/// for a bare marker, read as `N.` when there are none).
+struct MarkedPlace {
+    from: usize,
+    to: usize,
+    groups: Vec<String>,
+    with: String,
+    bracketed: bool,
+}
+
+fn marked_places(text: &str) -> Vec<MarkedPlace> {
+    let found = find_markers(text);
+    // Markers next to each other are one list.
+    let mut runs: Vec<(usize, usize, Vec<String>)> = Vec::new();
+    for (from, to, groups) in found {
+        let groups = groups.iter().map(|g| g.to_string());
+        match runs.last_mut() {
+            Some(run) if joins_markers(&text[run.1..from]) => {
+                run.1 = to;
+                run.2.extend(groups);
+            }
+            _ => runs.push((from, to, groups.collect())),
+        }
+    }
+    let mut out: Vec<MarkedPlace> = Vec::new();
+    for (i, (from, to, groups)) in runs.iter().enumerate() {
+        // In square brackets: the bracket, left out when there are no names.
+        let open = text[..*from].rfind('[').filter(|&o| !text[o..*from].contains(']'));
+        let close = text[*to..].find(']').map(|c| to + c).filter(|&c| !text[*to..c].contains('['));
+        let alone = |o: usize, c: usize| {
+            runs.iter().enumerate().all(|(j, r)| j == i || r.1 <= o || r.0 > c) && out.last().is_none_or(|p| p.to <= o)
+        };
+        match (open, close) {
+            (Some(o), Some(c)) if alone(o, c) => {
+                let mut with = format!("{}N.{}", &text[o + 1..*from], &text[*to..c]);
+                let mut to = c + 1;
+                // Between two spaces ("of [{Saints} and of all the] saints"):
+                // one goes with the bracket, so none is left doubled.
+                if text[..o].ends_with(' ') && text[to..].starts_with(' ') {
+                    with.push(' ');
+                    to += 1;
                 }
-                i += n;
+                out.push(MarkedPlace { from: o, to, groups: groups.clone(), with, bracketed: true })
+            }
+            _ => out.push(MarkedPlace {
+                from: *from,
+                to: *to,
+                groups: groups.clone(),
+                with: "N.".into(),
+                bracketed: false,
+            }),
+        }
+    }
+    out
+}
+
+/// `doc` with the parish's markers made into places for names (see
+/// [`MARKERS`]): `{Sick}` reads the names of the sick, or *N.* when there
+/// are none; in square brackets, `[, especially {Sick}]`, the bracketed
+/// words are read with the names and left out when there are none.
+/// Markers next to each other (`{Bishops} and {Clergy}`) are read as one
+/// list. A text without markers is returned as it is.
+pub fn markers_to_places(doc: &LiturgyDocument) -> LiturgyDocument {
+    let mut out = doc.clone();
+    for block in &mut out.blocks {
+        if let Block::Paragraph { lines, .. } = block {
+            for line in lines.iter_mut() {
+                if line.iter().any(|s| s.place.is_none() && s.text.contains('{')) {
+                    *line = marked_line(line);
+                }
             }
         }
     }
     out
 }
 
-fn line_at(doc: &LiturgyDocument, b: usize, l: usize) -> &Line {
-    match &doc.blocks[b] {
-        Block::Paragraph { lines, .. } => &lines[l],
-        _ => unreachable!("place_runs only finds places in paragraphs"),
+fn marked_line(line: &Line) -> Line {
+    let text: String = line.iter().map(|s| s.text.as_str()).collect();
+    let places = marked_places(&text);
+    if places.is_empty() || line.iter().any(|s| s.place.is_some()) {
+        return line.clone();
     }
-}
-
-/// Every place for names in `doc`, in order, as often as it occurs: the
-/// positions [`Reworded::at`] counts.
-pub fn place_texts(doc: &LiturgyDocument) -> Vec<PlaceText> {
-    place_runs(doc)
-        .into_iter()
-        .map(|(b, l, from, to)| {
-            let run = &line_at(doc, b, l)[from..to];
-            let place = run[0].place.as_deref().expect("a place run");
-            PlaceText {
-                groups: place.groups.clone(),
-                with: place.with.clone(),
-                without: run.iter().map(|s| s.text.as_str()).collect(),
+    let mut out: Line = Vec::new();
+    let mut at = 0; // byte offset of the span's start
+    let mut next = places.iter().peekable();
+    for span in line {
+        let (start, end) = (at, at + span.text.len());
+        at = end;
+        let mut pos = start;
+        while pos < end {
+            match next.peek() {
+                Some(p) if p.from < end && p.to > pos => {
+                    if p.from > pos {
+                        out.push(Span {
+                            text: span.text[pos - start..p.from - start].to_string(),
+                            place: None,
+                            ..span.clone()
+                        });
+                    }
+                    if p.from >= pos {
+                        // The place, once, where it starts.
+                        let place = Some(Box::new(NamePlace { groups: p.groups.clone(), with: p.with.clone() }));
+                        // A bare marker with no names reads N., as the Prayer
+                        // Book prints it (N. before a full stop: "for N.").
+                        let without = match p.bracketed {
+                            true => String::new(),
+                            false if text[p.to..].starts_with('.') => "N".into(),
+                            false => "N.".into(),
+                        };
+                        out.push(Span {
+                            text: without,
+                            italic: !p.bracketed,
+                            bold: span.bold,
+                            place,
+                        });
+                    }
+                    if p.to <= end {
+                        pos = p.to;
+                        next.next();
+                    } else {
+                        pos = end;
+                    }
+                }
+                _ => {
+                    out.push(Span { text: span.text[pos - start..].to_string(), place: None, ..span.clone() });
+                    pos = end;
+                }
             }
-        })
-        .collect()
+        }
+    }
+    out
 }
 
-/// For each place in `texts`, which of `reworded` is used there; and the
-/// reworded places used nowhere (the Planner's text for them changed).
-///
-/// A reworded place is used where the Planner's text has it at its
-/// position; else, if that place has moved, where it is now (if it is in
-/// the form once).
-pub fn match_wording(texts: &[PlaceText], reworded: &[Reworded]) -> (Vec<Option<usize>>, Vec<usize>) {
-    let mut used: Vec<Option<usize>> = vec![None; texts.len()];
-    let mut stale = Vec::new();
-    // Those still in their place first, so a moved one can't take it.
-    for (j, r) in reworded.iter().enumerate() {
-        if texts.get(r.at) == Some(&r.planner) && used[r.at].is_none() {
-            used[r.at] = Some(j);
+/// The markers for `groups`: `{Bishops} and {Clergy}`.
+fn markers_for(groups: &[String]) -> String {
+    let mut names: Vec<&str> = Vec::new();
+    for g in groups {
+        if let Some((m, _)) = MARKERS.iter().find(|(_, gs)| gs.contains(&g.as_str())) {
+            if !names.contains(m) {
+                names.push(m);
+            }
         }
     }
-    for (j, r) in reworded.iter().enumerate() {
-        if used.contains(&Some(j)) {
-            continue;
-        }
-        let at: Vec<usize> = texts.iter().enumerate().filter(|(_, t)| **t == r.planner).map(|(k, _)| k).collect();
-        match at.as_slice() {
-            [k] if used[*k].is_none() => used[*k] = Some(j),
-            _ => stale.push(j),
-        }
-    }
-    (used, stale)
+    names.iter().map(|m| format!("{{{m}}}")).collect::<Vec<_>>().join(" and ")
 }
 
-/// `doc` with the parish's wording in its places (still places: weave it
-/// next), and the reworded places that could not be used (see
-/// [`match_wording`]).
-pub fn apply_wording(doc: &LiturgyDocument, reworded: &[Reworded]) -> (LiturgyDocument, Vec<usize>) {
-    if reworded.is_empty() {
-        return (doc.clone(), Vec::new());
-    }
-    let (used, stale) = match_wording(&place_texts(doc), reworded);
+/// `doc` with its places for names written as markers, for a parish copy
+/// edited as plain text: a place that is only names becomes its marker
+/// (`{Bishops}`), one with words of its own those words in brackets
+/// (`[, especially {Sick}]`), left out when there are no names.
+pub fn places_to_markers(doc: &LiturgyDocument) -> LiturgyDocument {
     let mut out = doc.clone();
-    for ((b, l, from, to), r) in place_runs(doc).into_iter().zip(used) {
-        let Some(r) = r.map(|j| &reworded[j]) else { continue };
-        let Block::Paragraph { lines, .. } = &mut out.blocks[b] else { continue };
-        let place = Box::new(NamePlace { groups: r.groups.clone(), with: r.with.clone() });
-        for span in &mut lines[l][from..to] {
-            span.place = Some(place.clone());
+    for block in &mut out.blocks {
+        if let Block::Paragraph { lines, .. } = block {
+            for line in lines.iter_mut() {
+                let mut new: Line = Vec::new();
+                let mut i = 0;
+                while i < line.len() {
+                    let place = line[i].place.clone();
+                    let n = line[i..].iter().take_while(|s| s.place == place).count();
+                    match place {
+                        None => new.extend(line[i..i + n].iter().cloned()),
+                        Some(p) => {
+                            let marked = p.with.replacen("N..", &format!("{}.", markers_for(&p.groups)), 1);
+                            let marked = if marked == p.with {
+                                p.with.replacen("N.", &markers_for(&p.groups), 1)
+                            } else {
+                                marked
+                            };
+                            // Words besides the names: in brackets, left out
+                            // with no names.
+                            let text =
+                                if marked.trim() == markers_for(&p.groups) { marked } else { format!("[{marked}]") };
+                            new.push(Span { text, bold: line[i].bold, ..Default::default() });
+                        }
+                    }
+                    i += n;
+                }
+                *line = new;
+            }
         }
     }
-    (out, stale)
-}
-
-/// Why `groups` and `with` can't be a place's wording, if they can't: no
-/// groups, a group that isn't one, no `N.` for the names (or more than
-/// one), or the characters that mark a place in a form's text.
-pub fn check_wording(groups: &[String], with: &str) -> Result<(), String> {
-    if groups.is_empty() {
-        return Err("choose whose names are read here".into());
-    }
-    if let Some(g) = groups.iter().find(|g| !is_group(g)) {
-        return Err(format!("{g} isn't a prayer-list group"));
-    }
-    match with.matches("N.").count() {
-        0 => return Err("the wording needs N. where the names go".into()),
-        1 => {}
-        _ => return Err("the wording has N. more than once: the names are read in one place".into()),
-    }
-    if with.contains("{{") || with.contains("}}") || with.contains('|') || with.contains('\n') {
-        return Err("the wording can't have {{, }}, | or a new line in it".into());
-    }
-    Ok(())
+    out
 }
 
 /// Names from the Prayers of the People Weaver's JSON export
@@ -710,53 +783,6 @@ mod tests {
         let json = serde_json::to_string(&settings).unwrap();
         assert_eq!(json, r#"{"titles":"title_name"}"#);
         assert_eq!(serde_json::from_str::<ListSettings>(&json).unwrap(), settings);
-    }
-
-    #[test]
-    fn the_parish_rewords_a_place() {
-        let d = doc("[Leader] Give to the departed eternal rest{{departed:, especially N.|}}.\n\n\
-                     [Leader] Have compassion on those who suffer{{sick:, especially N.|}};");
-        let texts = place_texts(&d);
-        assert_eq!(texts.len(), 2);
-        assert_eq!(
-            texts[1],
-            PlaceText { groups: vec!["sick".into()], with: ", especially N.".into(), without: String::new() }
-        );
-        let mine = Reworded {
-            at: 1,
-            planner: texts[1].clone(),
-            groups: vec!["sick".into(), "thanksgivings".into()],
-            with: ", and we pray for N.".into(),
-        };
-        let (worded, stale) = apply_wording(&d, std::slice::from_ref(&mine));
-        assert!(stale.is_empty());
-        let n = names(&[("sick", &["Mary"]), ("thanksgivings", &["Ann"]), ("departed", &["James"])]);
-        assert_eq!(
-            text(&weave(&worded, &n)),
-            "Give to the departed eternal rest, especially James.\nHave compassion on those who suffer, and we pray for Mary and Ann;"
-        );
-        // Without names, the Prayer Book's words, whatever the parish's.
-        assert_eq!(weave(&worded, &Names::new()), weave(&d, &Names::new()));
-        // A place that moved is still found; one whose text changed isn't used.
-        let moved = Reworded { at: 0, ..mine.clone() };
-        assert_eq!(match_wording(&texts, &[moved]), (vec![None, Some(0)], vec![]));
-        let changed =
-            Reworded { planner: PlaceText { with: ", especially for N.".into(), ..texts[1].clone() }, ..mine };
-        let (same, stale) = apply_wording(&d, &[changed]);
-        assert_eq!((same, stale), (d.clone(), vec![0]));
-    }
-
-    #[test]
-    fn wording_is_checked() {
-        let g = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
-        assert!(check_wording(&g(&["sick"]), ", especially N.").is_ok());
-        assert!(check_wording(&g(&["sick"]), " We pray for N..").is_ok());
-        assert!(check_wording(&g(&[]), "N.").is_err());
-        assert!(check_wording(&g(&["neighbours"]), "N.").is_err());
-        assert!(check_wording(&g(&["sick"]), ", especially").is_err());
-        assert!(check_wording(&g(&["sick"]), "N. and N.").is_err());
-        assert!(check_wording(&g(&["sick"]), "N. {{").is_err());
-        assert!(check_wording(&g(&["sick"]), "N. | x").is_err());
     }
 
     #[test]
