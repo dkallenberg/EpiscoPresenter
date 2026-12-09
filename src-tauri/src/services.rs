@@ -1339,8 +1339,16 @@ pub fn service_set_eucharistic_prayer(
 mod tests {
     use super::*;
 
+    /// The items by their Library titles ("The Prayers of the People (Form
+    /// I)"), or the name the service gives them ("Hymn of Praise").
     fn titles(s: &Service) -> Vec<&str> {
-        s.cues.iter().map(|c| c.title.as_str()).collect()
+        s.cues
+            .iter()
+            .map(|c| match c.document() {
+                Some(d) if c.overrides.title.is_none() && !d.meta.title.is_empty() => d.meta.title.as_str(),
+                _ => c.title.as_str(),
+            })
+            .collect()
     }
 
     fn with(o: crate::occasions::Options) -> ServiceOptions {
@@ -1482,6 +1490,9 @@ mod tests {
         };
         let two = build("2026-11-15".parse().unwrap(), None, None, ServiceOptions::default());
         assert_eq!(next(&two, "The Nicene Creed"), "The Prayers of the People (Form I)");
+        // The service shows it without the Library's description.
+        let form1 = two.cues.iter().find(|c| is_item(c, "prayers-of-the-people-1")).unwrap();
+        assert_eq!(form1.title, "The Prayers of the People");
         assert_eq!(next(&two, "The Prayers of the People (Form I)"), "Confession of Sin");
         let one = build(
             "2026-11-15".parse().unwrap(),
@@ -1778,8 +1789,8 @@ mod tests {
         assert_eq!(funeral.title, "The Burial of the Dead");
         assert_eq!(t[0], "Burial: The Anthems");
         assert!(before(&t, "Burial: The Collect", "The Holy Gospel"));
-        assert!(before(&t, "The Apostles' Creed (Burial)", "The Lord's Prayer"));
-        assert!(before(&t, "The Lord's Prayer", "Burial: The Prayers"));
+        assert!(before(&t, "The Apostles' Creed (Burial)", "The Lord's Prayer (contemporary)"));
+        assert!(before(&t, "The Lord's Prayer (contemporary)", "Burial: The Prayers"));
         assert!(before(&t, "Burial: The Prayers", "Burial: The Commendation"));
         assert!(before(&t, "Burial: The Commendation", "Burial: The Committal"));
         assert!(!t.contains(&"Offertory Hymn") && cites(&funeral, "John 14:1-6"), "{t:?}");
@@ -2017,7 +2028,7 @@ mod tests {
         assert_eq!(s.cues.len(), n - 1, "the separate Sanctus is left out");
         assert!(!s.cues.iter().any(|c| is_item(c, "sursum-corda") || is_item(c, "sanctus")));
         let cue = s.cues.iter().find(|c| c.category == ElementCategory::EucharisticPrayer).unwrap();
-        assert_eq!(cue.title, "Eucharistic Prayer 1 (EOW)");
+        assert_eq!(cue.title, "Eucharistic Prayer 1", "the description is the Library's");
         // The Proper Preface goes in on the slides (the date's, unless left out).
         let text: String = (0..cue.slide_count())
             .flat_map(|i| cue.slide(i).unwrap().blocks.iter().map(Block::plain_text).collect::<Vec<_>>())
@@ -2044,9 +2055,9 @@ mod tests {
                 .unwrap();
         pop.meta.extra.push((crate::library::USES.into(), crate::library::PRAYERS_OF_THE_PEOPLE.into()));
         assert!(use_prayers_doc(&mut s, pop));
-        assert!(s.cues.iter().any(|c| c.title == "Prayers of the People (St. James)"));
+        assert!(s.cues.iter().any(|c| c.document().unwrap().meta.title == "Prayers of the People (St. James)"));
         assert!(use_prayers_doc(&mut s, builtin_doc("prayers-of-the-people-3").unwrap()), "found again");
-        assert!(s.cues.iter().any(|c| c.title == "The Prayers of the People (Form III)"));
+        assert!(s.cues.iter().any(|c| c.document().unwrap().meta.title == "The Prayers of the People (Form III)"));
         assert_eq!(s.cues.len(), n);
     }
 }

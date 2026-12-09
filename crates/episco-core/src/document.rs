@@ -41,6 +41,15 @@ pub struct FrontMatter {
     pub extra: Vec<(String, String)>,
 }
 
+/// `title` without a description in brackets at its end.
+pub fn strip_description(title: &str) -> &str {
+    let t = title.trim_end();
+    match t.strip_suffix(')').and_then(|r| r.rfind(" (").map(|i| &t[..i])) {
+        Some(base) if !base.trim().is_empty() => base.trim_end(),
+        _ => t,
+    }
+}
+
 impl FrontMatter {
     /// Explicit colour, else the season's customary colour.
     pub fn effective_color(&self) -> Option<LiturgicalColor> {
@@ -69,6 +78,37 @@ impl FrontMatter {
             (_, _, Some(c)) => format!("{}: {c}", self.title),
             _ => self.title.clone(),
         }
+    }
+
+    /// The title as a service shows it: a Prayer Book or parish text loses
+    /// the description at the end of its Library title, in brackets, that
+    /// tells it from others of the same name ("The Lord's Prayer
+    /// (traditional)" is "The Lord's Prayer"). Hymns, readings, psalms,
+    /// anthems, sermons and slides keep their titles whole.
+    pub fn service_title(&self) -> String {
+        let whole = matches!(
+            self.effective_category(),
+            ElementCategory::Hymn
+                | ElementCategory::Reading
+                | ElementCategory::Psalm
+                | ElementCategory::Gospel
+                | ElementCategory::Anthem
+                | ElementCategory::Homily
+                | ElementCategory::Announcements
+        ) || self.screen_only();
+        if whole {
+            return self.title.clone();
+        }
+        strip_description(&self.title).to_string()
+    }
+
+    /// The description in brackets at the end of the title
+    /// ("traditional"), if there is one.
+    pub fn description(&self) -> Option<&str> {
+        let t = self.title.trim_end();
+        let rest = t.strip_suffix(')')?;
+        let open = rest.rfind(" (")?;
+        Some(rest[open + 2..].trim()).filter(|d| !d.is_empty())
     }
 
     /// Looks up an unrecognised key.
@@ -355,6 +395,28 @@ impl LiturgyDocument {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_service_shows_a_title_without_its_library_description() {
+        let meta =
+            |title: &str, category| FrontMatter { title: title.into(), category: Some(category), ..Default::default() };
+        let lp = meta("The Lord's Prayer (traditional)", ElementCategory::Prayer);
+        assert_eq!(lp.service_title(), "The Lord's Prayer");
+        assert_eq!(lp.description(), Some("traditional"));
+        assert_eq!(
+            meta("Burial: The Prayers (Rite I)", ElementCategory::Prayer).service_title(),
+            "Burial: The Prayers"
+        );
+        assert_eq!(meta("Collect for Purity", ElementCategory::Prayer).service_title(), "Collect for Purity");
+        // Hymns, readings and anthems keep their own titles whole.
+        assert_eq!(
+            meta("Hail to the Lord's Anointed (Crüger)", ElementCategory::Hymn).service_title(),
+            "Hail to the Lord's Anointed (Crüger)"
+        );
+        assert_eq!(meta("Psalm 78 (1-7)", ElementCategory::Psalm).service_title(), "Psalm 78 (1-7)");
+        // A title that is only brackets stays.
+        assert_eq!(strip_description("(Silence)"), "(Silence)");
+    }
 
     #[test]
     fn effective_color_and_background_fall_back_to_season() {

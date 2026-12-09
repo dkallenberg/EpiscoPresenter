@@ -394,11 +394,12 @@ impl Cue {
                 let meta = &document.meta;
                 self.category = o.category.unwrap_or_else(|| meta.effective_category());
                 self.color = meta.effective_color().or(ctx.color);
-                self.title = o.title.clone().filter(|t| !t.is_empty()).unwrap_or_else(|| meta.title.clone());
+                self.title = o.title.clone().filter(|t| !t.is_empty()).unwrap_or_else(|| meta.service_title());
                 file_background = meta.default_background.clone();
                 // The caption names the item itself (the hymn's real title),
                 // not the timeline label ("Processional Hymn").
                 let mut caption_meta = meta.clone();
+                caption_meta.title = meta.service_title();
                 if caption_meta.title.is_empty() {
                     caption_meta.title = self.title.clone();
                 }

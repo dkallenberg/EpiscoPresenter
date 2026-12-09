@@ -900,3 +900,7 @@ body.library-edit .hold-toggle { display: none !important; }
 
 .prayer-list-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .name-menu { max-width: 14em; }
+
+/* The Editor's Version list: the other versions of a Prayer Book text. */
+.version-panel { margin: 4px 0 8px; }
+.version-panel select { max-width: 24em; }

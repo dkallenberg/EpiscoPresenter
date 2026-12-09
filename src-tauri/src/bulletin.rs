@@ -409,7 +409,7 @@ pub fn bulletin_edit(
 pub fn bulletin_set_title(engine: State<'_, Engine>, id: String, title: String) -> CmdResult<()> {
     engine.edit_service(|s| {
         let cue = s.cue(&id).ok_or("no such item")?;
-        let own = cue.document().map(|d| d.meta.title.clone()).unwrap_or_default();
+        let own = cue.document().map(|d| d.meta.service_title()).unwrap_or_default();
         let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
         let mut overrides = cue.overrides.clone();
         overrides.title = (!title.is_empty() && title != own).then_some(title);

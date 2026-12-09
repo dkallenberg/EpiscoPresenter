@@ -200,6 +200,7 @@ function render(c) {
         header(c),
         el("div#live-banner.live-banner", { hidden: true }),
         isPrayerBook() ? prayerBookNotice(c) : null,
+        versionPanel(c),
         // The cards first: the item's look, its details and its panels;
         // then its words.
         looks,
@@ -244,6 +245,38 @@ function prayerBookNotice(c) {
           "Make a parish version to edit",
         ),
   );
+}
+
+/** Version ▾: for a Prayer Book text or a parish copy of one, the other
+ *  versions this service could use (the traditional Lord's Prayer, the
+ *  parish's "St. James" copy …). Choosing one changes this service only. */
+function versionPanel(c) {
+  if (c.content.kind !== "liturgy" || c.id === "library-item" || !extraOf(ed.doc, "based_on")) return null;
+  const slot = el("div.version-panel", { hidden: true });
+  call("cue_versions", { id: c.id }).then((versions) => {
+    if (!versions || versions.length < 2 || !slot.isConnected) return;
+    const current = versions.find((v) => v.current);
+    const select = el(
+      "select",
+      {
+        disabled: app.readonly,
+        onchange: async (e) => {
+          const v = versions.find((x) => x.id === e.target.value);
+          if (!v) return;
+          await flush(true);
+          const ok = await call("cue_use_version", { id: c.id, version: v.id });
+          if (ok !== undefined) toast(`This service now uses “${v.label}”`);
+        },
+      },
+      current ? null : el("option", { value: "", selected: true }, "This service's own text"),
+      versions.map((v) => el("option", { value: v.id, selected: v.current }, v.label)),
+    );
+    slot.replaceChildren(
+      el("label.field", { title: "The versions in the Library. Choosing one changes this service only; the Library's ★ default is what new services use." }, el("span", {}, "Version"), select),
+    );
+    slot.hidden = false;
+  });
+  return slot;
 }
 
 /** Makes the text and its details read-only (the Prayer Book's text). */
