@@ -2,7 +2,7 @@
 // the People (src-tauri/src/prayer_list.rs, episco-core names.rs).
 //
 // * openPrayerList(): the list, by group, each name with how long it has
-//   been on; Keep again, remove, add, Import Weaver list….
+//   been on; Keep again, remove, add.
 // * checkPrayerList(): the open service's names by place (To do's "Check
 //   the prayer list", and Names… in Service settings). A box left blank
 //   keeps the Prayer Book's words.
@@ -41,17 +41,14 @@ export function openPrayerList(...args) {
 }
 
 async function openPrayerListNow(focusGroup = null) {
-  let view = await call("prayer_list_get");
+  const view = await call("prayer_list_get");
   if (!view) return;
   const perService = view.settings.list_per_service && view.services.length > 0;
   let list = "";
   // Each list's names as rows, with how each stands (kept when saving).
   const lists = {};
-  const load = () => {
-    lists[""] = view.list.names.map((n, i) => ({ ...n, _s: view.weeks[""]?.[i] }));
-    for (const [k] of view.services) lists[k] = (view.list.by_service?.[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
-  };
-  load();
+  lists[""] = view.list.names.map((n, i) => ({ ...n, _s: view.weeks[""]?.[i] }));
+  for (const [k] of view.services) lists[k] = (view.list.by_service?.[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
   const tabs = el("div.seg.parish-tabs");
   const body = el("div.prayer-groups");
   // "Changes rarely" starts folded, unless asked to show one of its groups.
@@ -148,22 +145,6 @@ async function openPrayerListNow(focusGroup = null) {
       el("div.prayer-part-groups", {}, view.groups.filter((g) => g.weekly).map(section)),
     );
   };
-  const file = el("input", {
-    type: "file",
-    accept: ".json,application/json",
-    hidden: true,
-    onchange: async (e) => {
-      const f = e.target.files?.[0];
-      e.target.value = "";
-      if (!f) return;
-      const added = await call("prayer_list_import_weaver", { json: await f.text(), service: list || null });
-      if (added === undefined) return;
-      toast(added ? `${added} name${added === 1 ? "" : "s"} added from the Weaver list` : "Every name in it is already on the list");
-      view = (await call("prayer_list_get")) ?? view;
-      load();
-      render();
-    },
-  });
   const settings = view.settings;
   const rule = settings.drop_after_weeks
     ? `Names are dropped after ${settings.drop_after_weeks} week${settings.drop_after_weeks === 1 ? "" : "s"} on the list (Parish details → Prayer list).`
@@ -184,12 +165,6 @@ async function openPrayerListNow(focusGroup = null) {
     body: [
       tabs,
       body,
-      file,
-      el(
-        "div.prayer-list-actions",
-        {},
-        el("button.small", { onclick: () => file.click(), title: "Add the names from a Prayers of the People Weaver export (.json)" }, "Import Weaver list…"),
-      ),
     ],
     save,
     wide: true,

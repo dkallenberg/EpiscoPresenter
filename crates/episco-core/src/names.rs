@@ -664,68 +664,6 @@ pub fn places_to_markers(doc: &LiturgyDocument) -> LiturgyDocument {
     out
 }
 
-/// Names from the Prayers of the People Weaver's JSON export
-/// (`{"form": "form3", "data": {"bishops": "…", "sick": "…", …}}`), added
-/// on `added`.
-pub fn from_weaver(json: &str, added: &str, added_by: &str) -> Result<Vec<ListedName>, String> {
-    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("not a Weaver file: {e}"))?;
-    let data = v.get("data").and_then(|d| d.as_object()).ok_or("not a Weaver file: it has no prayer list")?;
-    let fields = [
-        ("bishops", "bishop"),
-        ("clergy", "clergy"),
-        ("leaders", "leaders"),
-        ("sick", "sick"),
-        ("departed", "departed"),
-        ("thanksgivings", "thanksgivings"),
-    ];
-    let mut out = Vec::new();
-    for (field, group) in fields {
-        let Some(text) = data.get(field).and_then(|t| t.as_str()) else { continue };
-        for item in split_names(text) {
-            let group = if group == "bishop" { bishop_of(&item) } else { group };
-            // The groups that change only after years keep a title apart:
-            // "Fr. Thomas, Rector".
-            let (name, title) = match item.split_once(',') {
-                Some((n, t)) if !is_weekly(group) => (n.trim().to_string(), t.trim().to_string()),
-                _ => (item.clone(), String::new()),
-            };
-            out.push(ListedName { group: group.into(), name, title, added: added.into(), added_by: added_by.into() });
-        }
-    }
-    Ok(out)
-}
-
-/// Which bishop "Michael, our Presiding Bishop" is: the Presiding Bishop.
-fn bishop_of(item: &str) -> &'static str {
-    let lower = item.to_lowercase();
-    if lower.contains("presiding bishop") {
-        "presiding_bishop"
-    } else if lower.contains("archbishop") || lower.contains("primate") {
-        "archbishop"
-    } else {
-        "bishop"
-    }
-}
-
-/// A list as typed ("Mary, Robert, and David"; "Joe, President; and
-/// Eric, Governor") split into names. "and all …" endings are left out.
-pub fn split_names(text: &str) -> Vec<String> {
-    let parts: Vec<&str> = if text.contains(';') {
-        text.split(';').collect()
-    } else {
-        // "and" alone is left joined: "John and Clara" are one couple.
-        text.split(',').collect()
-    };
-    parts
-        .into_iter()
-        .map(|p| {
-            let p = p.trim();
-            p.strip_prefix("and ").unwrap_or(p).trim().trim_end_matches('.').trim().to_string()
-        })
-        .filter(|p| !p.is_empty() && !p.starts_with("all ") && p != "all")
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -896,27 +834,5 @@ mod tests {
         s.list_per_service = true;
         assert_eq!(list.names_on(&s, Some("10:30"), date)["sick"], vec!["Ann"]);
         assert_eq!(list.names_on(&s, Some("08:00"), date)["sick"], vec!["Mary"]);
-    }
-
-    #[test]
-    fn reads_a_weaver_export() {
-        let json = r#"{"version":"1.0","form":"form3","data":{
-            "bishops":"Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop",
-            "clergy":"Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest",
-            "sick":"Mary, Robert, David, Elizabeth, and all suffering from illness",
-            "departed":"James Miller, Susan Vance, and all the faithful departed",
-            "thanksgivings":"the birth of Lucas, and the wedding anniversary of John and Clara"}}"#;
-        let names = from_weaver(json, "2026-12-04", "").unwrap();
-        let got: Vec<(String, String)> = names.iter().map(|n| (n.group.clone(), n.read_as())).collect();
-        let want = |g: &str, n: &str| (g.to_string(), n.to_string());
-        assert!(got.contains(&want("archbishop", "Justin, Archbishop of Canterbury")));
-        assert!(got.contains(&want("presiding_bishop", "Michael, our Presiding Bishop")));
-        assert!(got.contains(&want("bishop", "Douglas, our Bishop")));
-        assert!(got.contains(&want("clergy", "Fr. Thomas, Rector")));
-        assert!(names.iter().any(|n| n.name == "Mtr. Sarah" && n.title == "Assistant Priest"));
-        assert_eq!(got.iter().filter(|(g, _)| g == "sick").count(), 4);
-        assert!(got.contains(&want("departed", "Susan Vance")));
-        assert!(got.iter().all(|(_, n)| !n.starts_with("all")));
-        assert!(from_weaver("{}", "2026-12-04", "").is_err());
     }
 }

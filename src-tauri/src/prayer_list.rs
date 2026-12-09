@@ -374,34 +374,6 @@ pub fn prayer_list_set(app: AppHandle, engine: State<'_, Engine>, mut list: Pray
     Ok(prayer_list_get(app))
 }
 
-/// Adds the names in a Prayers of the People Weaver export (its JSON text)
-/// to the list (`service`: a regular service's list, else the parish's).
-/// Names already on the list are not added twice. Returns how many were.
-#[tauri::command]
-pub fn prayer_list_import_weaver(
-    app: AppHandle,
-    engine: State<'_, Engine>,
-    json: String,
-    service: Option<String>,
-) -> CmdResult<usize> {
-    let mut list = load(&app);
-    let found = names::from_weaver(&json, &today().to_string(), &crate::storage::settings().name)?;
-    let target = match service.filter(|s| !s.is_empty()) {
-        Some(k) => list.by_service.entry(k).or_default(),
-        None => &mut list.names,
-    };
-    let mut added = 0;
-    for n in found {
-        if !target.iter().any(|t| t.group == n.group && t.name.eq_ignore_ascii_case(&n.name)) {
-            target.push(n);
-            added += 1;
-        }
-    }
-    save(&app, &list)?;
-    follow_open(&app, &engine);
-    Ok(added)
-}
-
 /// One place for names in the service's Prayers of the People.
 #[derive(Debug, Serialize)]
 pub struct PlaceView {

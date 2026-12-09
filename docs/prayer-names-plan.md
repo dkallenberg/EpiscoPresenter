@@ -78,7 +78,7 @@ current library text, character for character.
   the service's date).
 * **Keep again** on a name restarts its count from today (for someone still
   ill when the parish drops names automatically).
-* **Import Weaver list…** reads the Weaver's JSON export (`data.bishops`,
+* **Import Weaver list…** (built, later taken out) read the Weaver's JSON export (`data.bishops`,
   `clergy`, `leaders`, `sick`, `departed`, `thanksgivings`), splitting the
   names at commas, semicolons and "and".
 

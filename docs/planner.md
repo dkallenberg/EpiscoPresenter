@@ -296,10 +296,9 @@ The **prayer list** holds the names read in the Prayers of the People:
   *Thanksgivings*. Each name shows how long it has been on the list
   (*new this week*, *5 weeks*); **Keep again** starts its weeks again from
   today.
- **Import Weaver list…** adds the names from a
-*Prayers of the People Weaver* export (`.json`). The list is
-`prayer-list.json` in the library folder, copied between computers like
-the parish details.
+
+The list is `prayer-list.json` in the library folder, copied between
+computers like the parish details.
 
 * **A service follows the list until it is checked** (`[prayer_names]`
   in `service.toml`): it takes the list's names when it is made, when it
