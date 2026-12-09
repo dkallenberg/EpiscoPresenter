@@ -2,7 +2,7 @@
 // step through the service, and the tablets connected now. The page itself
 // is served by the sync server (crates/episco-sync/remote/).
 
-import { app, call, el } from "/js/control/util.js";
+import { app, call, el, helpLink } from "/js/control/util.js";
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -62,7 +62,7 @@ export async function openRemote() {
     el(
       "div.modal.remote-modal",
       {},
-      el("h3", {}, "Tablet remote"),
+      el("h3", {}, "Tablet remote", helpLink("Tablet-Remote")),
       body,
       connected,
       el("div.modal-actions", {}, el("button.primary", { onclick: close }, "Done")),

@@ -18,7 +18,7 @@ import { openServiceSettings } from "/js/control/looks.js";
 import { initSlides } from "/js/control/slides.js";
 import { initStage } from "/js/control/stage.js";
 import { initTimeline } from "/js/control/timeline.js";
-import { app, call, friendly, reportWarnings, toast } from "/js/control/util.js";
+import { app, call, friendly, openHelp, reportWarnings, toast } from "/js/control/util.js";
 import { openConnection } from "/js/control/connection.js";
 import { openRemote } from "/js/control/remote.js";
 import { initStatus, renderStatus } from "/js/control/status.js";
@@ -108,6 +108,14 @@ $("btn-layouts").addEventListener("click", openLayouts);
 $("btn-connection").addEventListener("click", () => openConnection());
 $("btn-remote").addEventListener("click", () => openRemote());
 $("btn-parish").addEventListener("click", () => openParish());
+$("btn-help").addEventListener("click", () => openHelp());
+// F1, or ⌘? on the Mac (Ctrl+? elsewhere): the user guide.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "F1" || ((e.metaKey || e.ctrlKey) && e.key === "?")) {
+    e.preventDefault();
+    openHelp();
+  }
+});
 initOutputs();
 
 // ⚙ Settings: one menu for everything not used every week. Choosing an

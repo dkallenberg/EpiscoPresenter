@@ -3,7 +3,7 @@
 // Google Slides link …). Save fills it in and closes; the line then leaves
 // the list. Everything else stays where it was, behind an "all …" link.
 
-import { app, call, el, toast, HONORIFICS } from "/js/control/util.js";
+import { app, call, el, toast, HONORIFICS, helpLink } from "/js/control/util.js";
 import { assetUrl, invoke } from "/js/bridge.js";
 import { HYMNALS } from "/js/render.js";
 import { parseDeck } from "/js/deck.js";
@@ -14,9 +14,10 @@ import { openParish, openReadings } from "/js/control/bulletin.js";
 /**
  * A pop-up: `title`, a line saying what it is for, `body` (nodes), and
  * Cancel / Save. `save` resolves true to close. `more` is [label, action]
- * for the full screen behind it.
+ * for the full screen behind it. `help`: its page of the user guide (a ?
+ * in a circle beside the title opens it).
  */
-export function popup({ title, about, body, save, saveLabel = "Save", more = null, wide = false }) {
+export function popup({ title, about, body, save, saveLabel = "Save", more = null, wide = false, help = null }) {
   const close = () => {
     overlay.remove();
     document.removeEventListener("keydown", keys, true);
@@ -48,7 +49,7 @@ export function popup({ title, about, body, save, saveLabel = "Save", more = nul
     el(
       `div.modal${wide ? ".wide" : ""}`,
       {},
-      el("h3", {}, title),
+      el("h3", {}, title, help ? helpLink(help) : null),
       about ? el("p.muted.small", {}, about) : null,
       ...body,
       el(
@@ -90,7 +91,7 @@ export async function todoParish() {
   const logoName = el("span.muted.small", {}, logo ? String(logo).split(/[\\/]/).pop() : "None yet");
   const paper = el("select", {}, PAPERS.map(([v, l]) => el("option", { value: v, selected: v === (p.paper ?? "tabloid") }, l)));
   popup({
-    title: "Parish details",
+    title: "Parish details", help: "Bulletin-and-Script#parish-details",
     about: "What every bulletin's cover needs. Everyone in the parish shares these.",
     body: [
       el("div.todo-two", {}, field("Parish name", name), field("Place", place)),
@@ -130,7 +131,7 @@ export async function todoTime() {
         regular.map((r) => el("option", { value: r.time }, label(r)))))
     : null;
   popup({
-    title: "Service time",
+    title: "Service time", help: "Planning-Services#regular-services",
     about: "Printed on the bulletin's cover.",
     body: [el("div.todo-two", {}, field("Time", time), pick)],
     save: async () => {
@@ -186,7 +187,7 @@ export function todoDeck() {
   let timer = 0;
   link.addEventListener("input", () => (clearTimeout(timer), (timer = setTimeout(check, 400))));
   popup({
-    title: "Announcements · Google Slides",
+    title: "Announcements · Google Slides", help: "Running-a-Service#announcements",
     about: "The deck shown before and after the service.",
     body: [field("Link to the deck", link), el("div.todo-deck", {}, thumb, status)],
     save: async () => {
@@ -330,7 +331,7 @@ async function todoHymn(c) {
     return true;
   };
   const pop = popup({
-    title: `${place} · choose the hymn`,
+    title: `${place} · choose the hymn`, help: "Editing-Items#hymns",
     about: "Find it in the Library by its number, or by words from its title or first line.",
     body: [el("div.todo-hymn", {}, field("Book", book), field("Hymn #", number), field("Or its title", title)), results, versesRow],
     saveLabel: `Use for ${place}`,
@@ -347,7 +348,7 @@ function todoReading(c) {
   const version = app.service?.bible ?? "NRSVue";
   const paste = el("textarea.reading-paste", { rows: 8, placeholder: `Paste ${citation} here. Verse numbers, headings, footnotes and the copyright line are taken out.` });
   popup({
-    title: `${c.title} · add the text`,
+    title: `${c.title} · add the text`, help: "Bulletin-and-Script#reading-texts",
     about: `${citation} · ${version}`,
     body: [
       el("div.todo-open", {}, el("button", { onclick: () => call("open_passage", { citation, version }) }, "Open on Bible Gateway ↗")),
@@ -392,7 +393,7 @@ async function todoPreacher(c) {
     el("label.todo-radio", {}, el("input", { type: "radio", name: "todo-preacher", checked: pick === "other", onchange: () => ((pick = "other"), update(), name.focus()) }), "Someone else"),
   );
   const pop = popup({
-    title: "The Sermon · the preacher",
+    title: "The Sermon · the preacher", help: "Editing-Items#the-sermon",
     about: preachers.length ? "The parish's preachers come from Parish details → Staff & preachers." : "Add the parish's preachers once in Parish details → Staff & preachers; they are then offered here.",
     body: [radios, other, shows, el("datalist", { id: "todo-honorifics" }, HONORIFICS.map((h) => el("option", { value: h })))],
     more: ["Open the full Editor", () => openEditor(c.id)],
@@ -434,7 +435,7 @@ async function todoAnthem(c) {
   const composer = el("input", { value: doc.meta.extra?.find(([k]) => k === "composer")?.[1] ?? "", placeholder: "e.g. W. A. Mozart, arr. by …" });
   const list = await suggestFor("anthems", title, composer);
   popup({
-    title: `${c.title} · name the anthem`,
+    title: `${c.title} · name the anthem`, help: "Bulletin-and-Script#the-prelude-postlude-and-anthems",
     about: "Printed in the bulletin and shown on the live stream. Anthems sung before are offered as you type.",
     body: [field("Title", title), field("Composer (and arranger)", composer), list],
     more: ["Open the full Editor", () => openEditor(c.id)],
@@ -489,7 +490,7 @@ function todoPsalm(c) {
     el("label.todo-radio", {}, el("input", { type: "radio", name: "todo-psalm", onchange: () => ((said = true), (sung.hidden = true)) }), "Said responsively, with no music"),
   );
   popup({
-    title: `${c.title} · its music`,
+    title: `${c.title} · its music`, help: "Editing-Items#the-psalm",
     about: "How the psalm is sung, for the bulletin, the script and the screens.",
     body: [how, sung],
     more: ["Open the full Psalm layout", () => openEditor(c.id)],

@@ -10,7 +10,7 @@
 // edit is written back to the item, so the slides change with it.
 
 import { assetUrl, listen } from "/js/bridge.js";
-import { HONORIFICS, app, call, debounce, el, toast } from "/js/control/util.js";
+import { HONORIFICS, app, call, debounce, el, toast, helpLink } from "/js/control/util.js";
 import { editMusic, musicStyle, musicText, needsNaming } from "/js/control/prelude.js";
 import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
@@ -508,7 +508,7 @@ export async function openReadings(focus = null) {
     el(
       "div.modal.wide",
       {},
-      el("h3", {}, "Reading texts"),
+      el("h3", {}, "Reading texts", helpLink("Bulletin-and-Script#reading-texts")),
       el(
         "p.muted.small",
         {},
@@ -624,7 +624,7 @@ async function copyWeb() {
     el(
       "div.modal.web-steps",
       {},
-      el("h3", {}, "Website bulletin for Squarespace"),
+      el("h3", {}, "Website bulletin for Squarespace", helpLink("Bulletin-and-Script#the-website-bulletin-squarespace")),
       status,
       smaller,
       missing,
@@ -751,7 +751,7 @@ export async function openParish(pane = "main") {
     el(
       "div.modal.wide.parish-modal",
       {},
-      el("h3", {}, "Parish details"),
+      el("h3", {}, "Parish details", helpLink("Bulletin-and-Script#parish-details")),
       tabs,
       el(
         "div.parish-grid.parish-pane.parish-main",

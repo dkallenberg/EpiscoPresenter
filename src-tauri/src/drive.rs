@@ -194,7 +194,7 @@ fn random_b64(n: usize) -> String {
 }
 
 /// Opens `url` in the default browser.
-fn open_browser(url: &str) -> CmdResult<()> {
+pub(crate) fn open_browser(url: &str) -> CmdResult<()> {
     #[cfg(target_os = "macos")]
     let r = std::process::Command::new("open").arg(url).spawn();
     #[cfg(target_os = "windows")]

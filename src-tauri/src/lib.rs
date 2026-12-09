@@ -18,6 +18,7 @@ mod drive;
 mod engine;
 mod github;
 mod handoff;
+mod help;
 mod inuse;
 mod library;
 mod library_edit;
@@ -329,6 +330,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             library::reading_set_text,
             library::reading_url,
             library::open_passage,
+            help::open_help,
             library::hymn_set_text,
             library::library_import_hymns,
             library::library_create_from_text,

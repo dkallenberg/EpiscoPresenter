@@ -160,7 +160,7 @@ async function openPrayerListNow(focusGroup = null) {
     return true;
   };
   const { overlay } = popup({
-    title: "Prayer list",
+    title: "Prayer list", help: "Prayer-List",
     about: `The names read in the Prayers of the People. A service follows this list until the list is checked for it (To do); then it keeps its own names. ${rule}`,
     body: [
       tabs,
@@ -250,7 +250,7 @@ async function checkPrayerListNow() {
   };
   const date = new Date(`${v.date}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric" });
   popup({
-    title: "Check the prayer list",
+    title: "Check the prayer list", help: "Prayer-List#each-services-names",
     about: `This week's names in ${v.form || "the Prayers of the People"} on ${date}, one to a line. A box left blank keeps the Prayer Book's words. Beside each, the prayer list and how long each name has been on.`,
     body: [
       v.names.checked ? el("p.small.ok-text", {}, `Checked${v.names.checked_by ? ` by ${v.names.checked_by}` : ""}${v.names.checked_on ? ` on ${v.names.checked_on}` : ""}.`) : null,

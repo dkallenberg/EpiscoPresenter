@@ -11,7 +11,7 @@ import { BUILTIN_LABELS } from "/js/backgrounds.js";
 import { backgroundCss, mountStage, renderOutput } from "/js/render.js";
 import { saveAsTemplate } from "/js/control/home.js";
 import { parseDeck } from "/js/deck.js";
-import { app, call, el, titleCase, toast } from "/js/control/util.js";
+import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, currentChoices, parishTexts, riteOf } from "/js/control/parish-texts.js";
 import { checkPrayerList } from "/js/control/prayerlist.js";
 
@@ -491,7 +491,7 @@ export function openServiceSettings(focus) {
     el(
       "div.modal",
       {},
-      el("h3", {}, "Service settings"),
+      el("h3", {}, "Service settings", helpLink("Planning-Services")),
       row("Title", f.title),
       el("div.look-row", {}, row("Date", f.date), row("Season", f.season), row("Colour", f.color)),
       el("div.look-row", {}, row("Rite", f.rite), row("Readings (after Pentecost)", f.track), row("Bible for reading texts", f.bible)),

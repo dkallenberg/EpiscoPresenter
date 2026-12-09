@@ -22,6 +22,12 @@ after that they keep themselves up to date.
 
 ![EpiscoPresenter during a service: the service list, the slides, and what the sanctuary screen and the live stream are showing](images/presenter.png)
 
+## Help in the apps
+
+This guide opens from the apps: **⚙ Settings → User guide…**, or press
+**F1** (⌘? on a Mac). Many windows have a **?** in a circle beside their
+title, which opens the part of the guide about that window.
+
 ## Where to start
 
 | If you want to… | Read |

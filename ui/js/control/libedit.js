@@ -4,7 +4,7 @@
 // has Save to Library and Done; Done goes back to the Library. After a save,
 // the upcoming services that use the item can be given the new version.
 
-import { app, call, el, toast } from "/js/control/util.js";
+import { app, call, el, toast, helpLink } from "/js/control/util.js";
 import { HYMNALS } from "/js/render.js";
 import { flushEdits } from "/js/control/editor.js";
 
@@ -81,7 +81,7 @@ export function newLibraryItem({ pasteText, importHymns }) {
     el(
       "div.modal",
       {},
-      el("h3", {}, "New Library item"),
+      el("h3", {}, "New Library item", helpLink("Library-and-Media#items")),
       el("p.muted.small", {}, "Made here and saved in the Library, without putting it in a service."),
       seg,
       hymnFields,

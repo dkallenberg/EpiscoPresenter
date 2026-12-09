@@ -4,7 +4,7 @@
 // stream's welcome before the service; the postlude is the bulletin's and
 // script's last line (not on the stream).
 
-import { app, call, el, toast } from "/js/control/util.js";
+import { app, call, el, toast, helpLink } from "/js/control/util.js";
 import { forgetSuggestions, suggestFor } from "/js/control/todo.js";
 
 const LABEL = { prelude: "Prelude", postlude: "Postlude" };
@@ -81,7 +81,7 @@ export function editMusic(which) {
     el(
       "div.modal",
       {},
-      el("h3", {}, label),
+      el("h3", {}, label, helpLink("Bulletin-and-Script#the-prelude-postlude-and-anthems")),
       el("p.muted.small", {}, `${where} Leave both empty for none.`),
       el("label.field", {}, el("span", {}, "Title"), title),
       el("label.field", {}, el("span", {}, "Composer (and arranger)"), composer),

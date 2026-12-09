@@ -9,7 +9,7 @@
 // takes only full releases unless told to).
 
 import { invoke, listen } from "/js/bridge.js";
-import { app, call, el, toast } from "/js/control/util.js";
+import { app, call, el, toast, helpLink } from "/js/control/util.js";
 
 let offer = null; // the update waiting: { version, notes }
 let later = false;
@@ -136,7 +136,7 @@ export async function openUpdates() {
     el(
       "div.modal",
       {},
-      el("h3", {}, "Updates"),
+      el("h3", {}, "Updates", helpLink("Installing#updating")),
       el("p", {}, `${name} ${s.version} is installed on this computer.`),
       el(
         "div.todo-radios",

@@ -5,7 +5,7 @@
 
 import { backgroundCss, isMadeSlides, mountStage, renderTemplated } from "/js/render.js";
 import { FONTS, SLIDE_TYPES, resolveTemplate, slideType, slideTypeFor, typeOptions } from "/js/templates.js";
-import { app, call, debounce, el, toast } from "/js/control/util.js";
+import { app, call, debounce, el, toast, helpLink } from "/js/control/util.js";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -244,7 +244,7 @@ function build() {
     el(
       "div.lyt-head",
       {},
-      el("h1", {}, "Slide layouts"),
+      el("h1", {}, "Slide layouts", helpLink("Slide-Layouts-and-Backgrounds#slide-layouts")),
       el("span.muted", {}, "Drag the boxes to place each piece; set fonts on the right. Changes apply to every service."),
       el("span.spacer"),
       app.readonly && app.snap?.link?.role === "slave" ? el("span.warn-note", {}, "Read-only: this computer follows the sanctuary computer. Change layouts there.") : null,
