@@ -2,7 +2,7 @@
 // the People (src-tauri/src/prayer_list.rs, episco-core names.rs).
 //
 // * openPrayerList(): the list, by group, each name with how long it has
-//   been on; Keep again, remove, add, Import Weaver list….
+//   been on; Keep again, remove, add.
 // * checkPrayerList(): the open service's names by place (To do's "Check
 //   the prayer list", and Names… in Service settings). A box left blank
 //   keeps the Prayer Book's words.
@@ -41,17 +41,14 @@ export function openPrayerList(...args) {
 }
 
 async function openPrayerListNow(focusGroup = null) {
-  let view = await call("prayer_list_get");
+  const view = await call("prayer_list_get");
   if (!view) return;
   const perService = view.settings.list_per_service && view.services.length > 0;
   let list = "";
   // Each list's names as rows, with how each stands (kept when saving).
   const lists = {};
-  const load = () => {
-    lists[""] = view.list.names.map((n, i) => ({ ...n, _s: view.weeks[""]?.[i] }));
-    for (const [k] of view.services) lists[k] = (view.list.by_service?.[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
-  };
-  load();
+  lists[""] = view.list.names.map((n, i) => ({ ...n, _s: view.weeks[""]?.[i] }));
+  for (const [k] of view.services) lists[k] = (view.list.by_service?.[k] ?? []).map((n, i) => ({ ...n, _s: view.weeks[k]?.[i] }));
   const tabs = el("div.seg.parish-tabs");
   const body = el("div.prayer-groups");
   // "Changes rarely" starts folded, unless asked to show one of its groups.
@@ -148,22 +145,6 @@ async function openPrayerListNow(focusGroup = null) {
       el("div.prayer-part-groups", {}, view.groups.filter((g) => g.weekly).map(section)),
     );
   };
-  const file = el("input", {
-    type: "file",
-    accept: ".json,application/json",
-    hidden: true,
-    onchange: async (e) => {
-      const f = e.target.files?.[0];
-      e.target.value = "";
-      if (!f) return;
-      const added = await call("prayer_list_import_weaver", { json: await f.text(), service: list || null });
-      if (added === undefined) return;
-      toast(added ? `${added} name${added === 1 ? "" : "s"} added from the Weaver list` : "Every name in it is already on the list");
-      view = (await call("prayer_list_get")) ?? view;
-      load();
-      render();
-    },
-  });
   const settings = view.settings;
   const rule = settings.drop_after_weeks
     ? `Names are dropped after ${settings.drop_after_weeks} week${settings.drop_after_weeks === 1 ? "" : "s"} on the list (Parish details → Prayer list).`
@@ -181,7 +162,10 @@ async function openPrayerListNow(focusGroup = null) {
   const { overlay } = popup({
     title: "Prayer list",
     about: `The names read in the Prayers of the People. A service follows this list until the list is checked for it (To do); then it keeps its own names. ${rule}`,
-    body: [tabs, body, file, el("button.small", { onclick: () => file.click(), title: "Add the names from a Prayers of the People Weaver export (.json)" }, "Import Weaver list…")],
+    body: [
+      tabs,
+      body,
+    ],
     save,
     wide: true,
   });
@@ -272,7 +256,11 @@ async function checkPrayerListNow() {
       v.names.checked ? el("p.small.ok-text", {}, `Checked${v.names.checked_by ? ` by ${v.names.checked_by}` : ""}${v.names.checked_on ? ` on ${v.names.checked_on}` : ""}.`) : null,
       el("div.prayer-checks", {}, groups),
       standingNote,
-      el("div", {}, el("button.small", { onclick: fromList, title: "Put in the names on the prayer list now" }, "Use the prayer list")),
+      el(
+        "div.prayer-list-actions",
+        {},
+        el("button.small", { onclick: fromList, title: "Put in the names on the prayer list now" }, "Use the prayer list"),
+      ),
     ],
     save,
     saveLabel: "Checked ✓",
@@ -300,7 +288,15 @@ export async function prayerTodo() {
 /** The prayer-list settings for Parish details: { node, value() }. */
 export async function prayerSettingsPane(settings) {
   const view = (await call("prayer_list_get")) ?? { groups: [], services: [] };
-  const s = { drop_after_weeks: null, drop_after_by_group: {}, list_per_service: false, sick_off_website: false, ...(settings ?? {}) };
+  const s = {
+    drop_after_weeks: null,
+    drop_after_by_group: {},
+    list_per_service: false,
+    sick_off_website: false,
+    titles: "name_comma_title",
+    joining: "commas",
+    ...(settings ?? {}),
+  };
   // A number of weeks, shown only with "Dropped after".
   const weeks = (value) => {
     const input = el("input.prayer-n", { type: "number", min: 1, max: 104, value: value ?? 4 });
@@ -335,6 +331,17 @@ export async function prayerSettingsPane(settings) {
     el("option", { value: "each", selected: s.list_per_service }, "A list for each regular service"),
   ]);
   const sick = el("input", { type: "checkbox", checked: s.sick_off_website });
+  const choose = (value, options) => el("select", {}, options.map(([k, l]) => el("option", { value: k, selected: k === value }, l)));
+  const titles = choose(s.titles, [
+    ["name_comma_title", "Douglas, our Bishop"],
+    ["name_title", "Douglas our Bishop"],
+    ["title_name", "our Bishop Douglas"],
+  ]);
+  const joining = choose(s.joining, [
+    ["commas", "Mary, Robert, and David"],
+    ["no_serial_comma", "Mary, Robert and David"],
+    ["semicolons", "Mary; Robert; David"],
+  ]);
   const node = el(
     "div.parish-pane.parish-prayers",
     { hidden: true },
@@ -344,6 +351,11 @@ export async function prayerSettingsPane(settings) {
     el("div.field", {}, el("span", {}, "The sick, the departed and thanksgivings stay on the list"), el("div.prayer-rule", {}, parishKeep, parishWeeks)),
     el("details", {}, el("summary.small", {}, "A rule for each group"), el("div.prayer-rules", {}, groups.map((x) => x.node))),
     el("label.field.check", {}, sick, el("span", {}, "Leave the names of the sick off the website bulletin (the printed bulletin and the script keep them)")),
+    el("h4.prayer-part", {}, "How names are read"),
+    field("Bishops' titles", titles),
+    el("p.muted.small", {}, "Clergy and others are always read name, then title: “Fr. Thomas, Rector”."),
+    field("Several names", joining),
+    el("p.muted.small", {}, "Names with a comma in them (“Fr. Thomas, Rector”) are kept apart with semicolons. To change the words around the names, make a copy of the form in the Library and edit it: Insert name puts in {Sick}, {Bishops} and the rest."),
   );
   const num = (box) => Math.max(1, Math.min(104, parseInt(box.input.value, 10) || 4));
   return {
@@ -355,6 +367,8 @@ export async function prayerSettingsPane(settings) {
       ),
       list_per_service: per.value === "each",
       sick_off_website: sick.checked,
+      titles: titles.value,
+      joining: joining.value,
     }),
   };
 }

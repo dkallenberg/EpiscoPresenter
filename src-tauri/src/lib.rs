@@ -264,7 +264,6 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             services::service_set_prayers,
             prayer_list::prayer_list_get,
             prayer_list::prayer_list_set,
-            prayer_list::prayer_list_import_weaver,
             prayer_list::service_prayer_names,
             prayer_list::service_set_prayer_names,
             services::service_set_eucharistic_prayer,

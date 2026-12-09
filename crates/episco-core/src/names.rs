@@ -69,6 +69,44 @@ pub fn is_weekly(key: &str) -> bool {
     group_of(key).is_some_and(|g| g.weekly)
 }
 
+/// Whether `group` is a bishop's (the Archbishop, the Presiding Bishop,
+/// our Bishop): their titles are read as the parish chooses
+/// ([`TitleStyle`]).
+pub fn is_bishop(group: &str) -> bool {
+    matches!(group, "archbishop" | "presiding_bishop" | "bishop")
+}
+
+/// How bishops' titles are read (a parish setting). Clergy and others
+/// always read name, then title: "Fr. Thomas, Rector".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TitleStyle {
+    /// "Douglas, our Bishop".
+    #[default]
+    NameCommaTitle,
+    /// "Douglas our Bishop".
+    NameTitle,
+    /// "our Bishop Douglas".
+    TitleName,
+}
+
+/// How several names are joined (a parish setting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Joining {
+    /// "Mary, Robert, and David".
+    #[default]
+    Commas,
+    /// "Mary, Robert and David".
+    NoSerialComma,
+    /// "Mary; Robert; David".
+    Semicolons,
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 /// Whether `group` is one of [`GROUPS`].
 pub fn is_group(group: &str) -> bool {
     group_of(group).is_some()
@@ -135,6 +173,12 @@ impl ListedName {
     /// The name as it is read: with its title for the groups that change
     /// only after years ("Michael, our Presiding Bishop").
     pub fn read_as(&self) -> String {
+        self.read_with(TitleStyle::default())
+    }
+
+    /// [`read_as`](Self::read_as), with bishops' titles read as `style`
+    /// says ("Douglas our Bishop", "our Bishop Douglas").
+    pub fn read_with(&self, style: TitleStyle) -> String {
         let name = self.name.trim();
         let group = group_of(&self.group);
         if !group.is_some_and(|g| g.titled) {
@@ -142,6 +186,11 @@ impl ListedName {
         }
         let title = Some(self.title.trim()).filter(|t| !t.is_empty()).or(group.and_then(|g| g.title));
         match title {
+            Some(t) if is_bishop(&self.group) => match style {
+                TitleStyle::NameCommaTitle => format!("{name}, {t}"),
+                TitleStyle::NameTitle => format!("{name} {t}"),
+                TitleStyle::TitleName => format!("{t} {name}"),
+            },
             Some(t) => format!("{name}, {t}"),
             None => name.to_string(),
         }
@@ -184,6 +233,12 @@ pub struct ListSettings {
     /// Leave the names of the sick out of the website bulletin.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub sick_off_website: bool,
+    /// How bishops' titles are read.
+    #[serde(skip_serializing_if = "is_default")]
+    pub titles: TitleStyle,
+    /// How several names are joined.
+    #[serde(skip_serializing_if = "is_default")]
+    pub joining: Joining,
 }
 
 impl ListSettings {
@@ -229,7 +284,7 @@ impl PrayerList {
         let mut out = Names::new();
         for n in self.list_for(settings, regular) {
             if !n.name.trim().is_empty() && !settings.is_dropped(n, date) {
-                out.entry(n.group.clone()).or_default().push(n.read_as());
+                out.entry(n.group.clone()).or_default().push(n.read_with(settings.titles));
             }
         }
         out
@@ -251,7 +306,15 @@ impl PrayerList {
 /// Names with commas in them ("Sean, our Presiding Bishop") are kept apart
 /// with semicolons.
 pub fn join_names(names: &[String]) -> String {
+    join_names_with(names, Joining::default())
+}
+
+/// [`join_names`], joined as `joining` says.
+pub fn join_names_with(names: &[String], joining: Joining) -> String {
     let names: Vec<&str> = names.iter().map(|n| n.trim()).filter(|n| !n.is_empty()).collect();
+    if joining == Joining::Semicolons {
+        return names.join("; ");
+    }
     let semi = names.iter().any(|n| n.contains(','));
     match names.as_slice() {
         [] => String::new(),
@@ -259,7 +322,8 @@ pub fn join_names(names: &[String]) -> String {
         [a, b] if !semi => format!("{a} and {b}"),
         [rest @ .., last] => {
             let sep = if semi { "; " } else { ", " };
-            format!("{}{sep}and {last}", rest.join(sep))
+            let before_and = if joining == Joining::NoSerialComma { " " } else { sep };
+            format!("{}{before_and}and {last}", rest.join(sep))
         }
     }
 }
@@ -267,25 +331,35 @@ pub fn join_names(names: &[String]) -> String {
 /// The names that go in `place`, read aloud, its groups' together in
 /// order; empty when there are none.
 pub fn names_for(place: &NamePlace, names: &Names) -> String {
+    names_joined(place, names, Joining::default())
+}
+
+fn names_joined(place: &NamePlace, names: &Names, joining: Joining) -> String {
     let all: Vec<String> = place.groups.iter().filter_map(|g| names.get(g)).flatten().cloned().collect();
-    join_names(&all)
+    join_names_with(&all, joining)
 }
 
 /// `doc` with `names` in its places for names. A place with no names keeps
 /// the Prayer Book's wording exactly. The result has no places left in it.
 pub fn weave(doc: &LiturgyDocument, names: &Names) -> LiturgyDocument {
+    weave_joined(doc, names, Joining::default())
+}
+
+/// [`weave`], with several names joined as `joining` says.
+pub fn weave_joined(doc: &LiturgyDocument, names: &Names, joining: Joining) -> LiturgyDocument {
     let mut out = doc.clone();
     for block in &mut out.blocks {
         if let Block::Paragraph { lines, .. } = block {
             for line in lines.iter_mut() {
-                *line = weave_line(line, names);
+                *line = weave_line(line, names, joining);
             }
         }
     }
     out
 }
 
-fn weave_line(line: &Line, names: &Names) -> Line {
+/// `line` with `names` read into its places (see [`weave`]).
+pub fn weave_line(line: &Line, names: &Names, joining: Joining) -> Line {
     // Each span, and whether it touches a place (where the text the place
     // split is joined again, as the line reads without it).
     let mut out: Vec<(Span, bool)> = Vec::new();
@@ -302,7 +376,7 @@ fn weave_line(line: &Line, names: &Names) -> Line {
                 if let Some((before, touches)) = out.last_mut() {
                     *touches |= !before.text.chars().all(|c| c == crate::document::INDENT);
                 }
-                match names_for(p, names) {
+                match names_joined(p, names, joining) {
                     woven if woven.is_empty() => {
                         out.extend(run.iter().map(|s| (Span { place: None, ..s.clone() }, true)))
                     }
@@ -365,66 +439,229 @@ pub fn has_places(doc: &LiturgyDocument) -> bool {
     !places(doc).is_empty()
 }
 
-/// Names from the Prayers of the People Weaver's JSON export
-/// (`{"form": "form3", "data": {"bishops": "…", "sick": "…", …}}`), added
-/// on `added`.
-pub fn from_weaver(json: &str, added: &str, added_by: &str) -> Result<Vec<ListedName>, String> {
-    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("not a Weaver file: {e}"))?;
-    let data = v.get("data").and_then(|d| d.as_object()).ok_or("not a Weaver file: it has no prayer list")?;
-    let fields = [
-        ("bishops", "bishop"),
-        ("clergy", "clergy"),
-        ("leaders", "leaders"),
-        ("sick", "sick"),
-        ("departed", "departed"),
-        ("thanksgivings", "thanksgivings"),
-    ];
+// ---- markers ---------------------------------------------------------------
+
+/// The markers a parish types where names go, and the groups each reads:
+/// `{Bishops}` is the Archbishop, the Presiding Bishop and our Bishop(s),
+/// those of them on the list.
+pub const MARKERS: [(&str, &[&str]); 8] = [
+    ("Bishops", &["archbishop", "presiding_bishop", "bishop"]),
+    ("Clergy", &["clergy"]),
+    ("Leaders", &["leaders"]),
+    ("City", &["community"]),
+    ("Sick", &["sick"]),
+    ("Departed", &["departed"]),
+    ("Thanksgivings", &["thanksgivings"]),
+    ("Saints", &["saints"]),
+];
+
+/// The groups `{name}` reads (any letter case), if it is a marker.
+fn marker_groups(name: &str) -> Option<&'static [&'static str]> {
+    MARKERS.iter().find(|(m, _)| m.eq_ignore_ascii_case(name.trim())).map(|(_, g)| *g)
+}
+
+/// The markers in `text`, as (start, end, groups), by byte offset.
+fn find_markers(text: &str) -> Vec<(usize, usize, &'static [&'static str])> {
     let mut out = Vec::new();
-    for (field, group) in fields {
-        let Some(text) = data.get(field).and_then(|t| t.as_str()) else { continue };
-        for item in split_names(text) {
-            let group = if group == "bishop" { bishop_of(&item) } else { group };
-            // The groups that change only after years keep a title apart:
-            // "Fr. Thomas, Rector".
-            let (name, title) = match item.split_once(',') {
-                Some((n, t)) if !is_weekly(group) => (n.trim().to_string(), t.trim().to_string()),
-                _ => (item.clone(), String::new()),
-            };
-            out.push(ListedName { group: group.into(), name, title, added: added.into(), added_by: added_by.into() });
+    let mut from = 0;
+    while let Some(open) = text[from..].find('{').map(|i| from + i) {
+        let Some(close) = text[open..].find('}').map(|i| open + i) else { break };
+        match marker_groups(&text[open + 1..close]) {
+            Some(groups) => {
+                out.push((open, close + 1, groups));
+                from = close + 1;
+            }
+            None => from = open + 1,
         }
     }
-    Ok(out)
+    out
 }
 
-/// Which bishop "Michael, our Presiding Bishop" is: the Presiding Bishop.
-fn bishop_of(item: &str) -> &'static str {
-    let lower = item.to_lowercase();
-    if lower.contains("presiding bishop") {
-        "presiding_bishop"
-    } else if lower.contains("archbishop") || lower.contains("primate") {
-        "archbishop"
-    } else {
-        "bishop"
+/// Whether `between` only joins two markers into one list: spaces, commas,
+/// semicolons and "and" ("{Bishops} and {Clergy}").
+fn joins_markers(between: &str) -> bool {
+    between.split(|c: char| c.is_whitespace() || c == ',' || c == ';').all(|w| w.is_empty() || w == "and")
+}
+
+/// A place a line's markers make: the byte range it covers in the line's
+/// text, its groups, and the words read with names (`N.` for them; empty
+/// for a bare marker, read as `N.` when there are none).
+struct MarkedPlace {
+    from: usize,
+    to: usize,
+    groups: Vec<String>,
+    with: String,
+    bracketed: bool,
+}
+
+fn marked_places(text: &str) -> Vec<MarkedPlace> {
+    let found = find_markers(text);
+    // Markers next to each other are one list.
+    let mut runs: Vec<(usize, usize, Vec<String>)> = Vec::new();
+    for (from, to, groups) in found {
+        let groups = groups.iter().map(|g| g.to_string());
+        match runs.last_mut() {
+            Some(run) if joins_markers(&text[run.1..from]) => {
+                run.1 = to;
+                run.2.extend(groups);
+            }
+            _ => runs.push((from, to, groups.collect())),
+        }
     }
+    let mut out: Vec<MarkedPlace> = Vec::new();
+    for (i, (from, to, groups)) in runs.iter().enumerate() {
+        // In square brackets: the bracket, left out when there are no names.
+        let open = text[..*from].rfind('[').filter(|&o| !text[o..*from].contains(']'));
+        let close = text[*to..].find(']').map(|c| to + c).filter(|&c| !text[*to..c].contains('['));
+        let alone = |o: usize, c: usize| {
+            runs.iter().enumerate().all(|(j, r)| j == i || r.1 <= o || r.0 > c) && out.last().is_none_or(|p| p.to <= o)
+        };
+        match (open, close) {
+            (Some(o), Some(c)) if alone(o, c) => {
+                let mut with = format!("{}N.{}", &text[o + 1..*from], &text[*to..c]);
+                let mut to = c + 1;
+                // Between two spaces ("of [{Saints} and of all the] saints"):
+                // one goes with the bracket, so none is left doubled.
+                if text[..o].ends_with(' ') && text[to..].starts_with(' ') {
+                    with.push(' ');
+                    to += 1;
+                }
+                out.push(MarkedPlace { from: o, to, groups: groups.clone(), with, bracketed: true })
+            }
+            _ => out.push(MarkedPlace {
+                from: *from,
+                to: *to,
+                groups: groups.clone(),
+                with: "N.".into(),
+                bracketed: false,
+            }),
+        }
+    }
+    out
 }
 
-/// A list as typed ("Mary, Robert, and David"; "Joe, President; and
-/// Eric, Governor") split into names. "and all …" endings are left out.
-pub fn split_names(text: &str) -> Vec<String> {
-    let parts: Vec<&str> = if text.contains(';') {
-        text.split(';').collect()
-    } else {
-        // "and" alone is left joined: "John and Clara" are one couple.
-        text.split(',').collect()
-    };
-    parts
-        .into_iter()
-        .map(|p| {
-            let p = p.trim();
-            p.strip_prefix("and ").unwrap_or(p).trim().trim_end_matches('.').trim().to_string()
-        })
-        .filter(|p| !p.is_empty() && !p.starts_with("all ") && p != "all")
-        .collect()
+/// `doc` with the parish's markers made into places for names (see
+/// [`MARKERS`]): `{Sick}` reads the names of the sick, or *N.* when there
+/// are none; in square brackets, `[, especially {Sick}]`, the bracketed
+/// words are read with the names and left out when there are none.
+/// Markers next to each other (`{Bishops} and {Clergy}`) are read as one
+/// list. A text without markers is returned as it is.
+pub fn markers_to_places(doc: &LiturgyDocument) -> LiturgyDocument {
+    let mut out = doc.clone();
+    for block in &mut out.blocks {
+        if let Block::Paragraph { lines, .. } = block {
+            for line in lines.iter_mut() {
+                if line.iter().any(|s| s.place.is_none() && s.text.contains('{')) {
+                    *line = marked_line(line);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn marked_line(line: &Line) -> Line {
+    let text: String = line.iter().map(|s| s.text.as_str()).collect();
+    let places = marked_places(&text);
+    if places.is_empty() || line.iter().any(|s| s.place.is_some()) {
+        return line.clone();
+    }
+    let mut out: Line = Vec::new();
+    let mut at = 0; // byte offset of the span's start
+    let mut next = places.iter().peekable();
+    for span in line {
+        let (start, end) = (at, at + span.text.len());
+        at = end;
+        let mut pos = start;
+        while pos < end {
+            match next.peek() {
+                Some(p) if p.from < end && p.to > pos => {
+                    if p.from > pos {
+                        out.push(Span {
+                            text: span.text[pos - start..p.from - start].to_string(),
+                            place: None,
+                            ..span.clone()
+                        });
+                    }
+                    if p.from >= pos {
+                        // The place, once, where it starts.
+                        let place = Some(Box::new(NamePlace { groups: p.groups.clone(), with: p.with.clone() }));
+                        // A bare marker with no names reads N., as the Prayer
+                        // Book prints it (N. before a full stop: "for N.").
+                        let without = match p.bracketed {
+                            true => String::new(),
+                            false if text[p.to..].starts_with('.') => "N".into(),
+                            false => "N.".into(),
+                        };
+                        out.push(Span { text: without, italic: !p.bracketed, bold: span.bold, place });
+                    }
+                    if p.to <= end {
+                        pos = p.to;
+                        next.next();
+                    } else {
+                        pos = end;
+                    }
+                }
+                _ => {
+                    out.push(Span { text: span.text[pos - start..].to_string(), place: None, ..span.clone() });
+                    pos = end;
+                }
+            }
+        }
+    }
+    out
+}
+
+/// The markers for `groups`: `{Bishops} and {Clergy}`.
+fn markers_for(groups: &[String]) -> String {
+    let mut names: Vec<&str> = Vec::new();
+    for g in groups {
+        if let Some((m, _)) = MARKERS.iter().find(|(_, gs)| gs.contains(&g.as_str())) {
+            if !names.contains(m) {
+                names.push(m);
+            }
+        }
+    }
+    names.iter().map(|m| format!("{{{m}}}")).collect::<Vec<_>>().join(" and ")
+}
+
+/// `doc` with its places for names written as markers, for a parish copy
+/// edited as plain text: a place that is only names becomes its marker
+/// (`{Bishops}`), one with words of its own those words in brackets
+/// (`[, especially {Sick}]`), left out when there are no names.
+pub fn places_to_markers(doc: &LiturgyDocument) -> LiturgyDocument {
+    let mut out = doc.clone();
+    for block in &mut out.blocks {
+        if let Block::Paragraph { lines, .. } = block {
+            for line in lines.iter_mut() {
+                let mut new: Line = Vec::new();
+                let mut i = 0;
+                while i < line.len() {
+                    let place = line[i].place.clone();
+                    let n = line[i..].iter().take_while(|s| s.place == place).count();
+                    match place {
+                        None => new.extend(line[i..i + n].iter().cloned()),
+                        Some(p) => {
+                            let marked = p.with.replacen("N..", &format!("{}.", markers_for(&p.groups)), 1);
+                            let marked = if marked == p.with {
+                                p.with.replacen("N.", &markers_for(&p.groups), 1)
+                            } else {
+                                marked
+                            };
+                            // Words besides the names: in brackets, left out
+                            // with no names.
+                            let text =
+                                if marked.trim() == markers_for(&p.groups) { marked } else { format!("[{marked}]") };
+                            new.push(Span { text, bold: line[i].bold, ..Default::default() });
+                        }
+                    }
+                    i += n;
+                }
+                *line = new;
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -442,6 +679,43 @@ mod tests {
 
     fn text(doc: &LiturgyDocument) -> String {
         doc.blocks.iter().map(|b| b.plain_text()).collect::<Vec<_>>().join("\n")
+    }
+
+    #[test]
+    fn names_are_read_as_the_parish_chooses() {
+        let n = |group: &str, name: &str, title: &str| ListedName {
+            group: group.into(),
+            name: name.into(),
+            title: title.into(),
+            ..Default::default()
+        };
+        let douglas = n("bishop", "Douglas", "");
+        assert_eq!(douglas.read_with(TitleStyle::NameCommaTitle), "Douglas, our Bishop");
+        assert_eq!(douglas.read_with(TitleStyle::NameTitle), "Douglas our Bishop");
+        assert_eq!(douglas.read_with(TitleStyle::TitleName), "our Bishop Douglas");
+        // Clergy always read name, then title.
+        assert_eq!(n("clergy", "Fr. Thomas", "Rector").read_with(TitleStyle::TitleName), "Fr. Thomas, Rector");
+        // Semicolons only while a name has a comma in it.
+        let j = |n: &[&str], how| join_names_with(&n.iter().map(|s| s.to_string()).collect::<Vec<_>>(), how);
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::Commas), "Mary, Robert, and David");
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::NoSerialComma), "Mary, Robert and David");
+        assert_eq!(j(&["Mary", "Robert", "David"], Joining::Semicolons), "Mary; Robert; David");
+        assert_eq!(j(&["Mary", "Robert"], Joining::NoSerialComma), "Mary and Robert");
+        assert_eq!(
+            j(&["Michael our Presiding Bishop", "Douglas our Bishop"], Joining::Commas),
+            "Michael our Presiding Bishop and Douglas our Bishop"
+        );
+        assert_eq!(j(&["A, x", "B, y", "C, z"], Joining::NoSerialComma), "A, x; B, y and C, z");
+        // The parish's settings reach the names a service reads.
+        let list = PrayerList { names: vec![douglas.clone()], ..Default::default() };
+        let settings = ListSettings { titles: TitleStyle::TitleName, ..Default::default() };
+        assert_eq!(list.names_on(&settings, None, Date::new(2026, 12, 6))["bishop"], ["our Bishop Douglas"]);
+        // And are written to parish.json only when chosen.
+        assert!(ListSettings::default().is_default());
+        assert_eq!(serde_json::to_string(&ListSettings::default()).unwrap(), "{}");
+        let json = serde_json::to_string(&settings).unwrap();
+        assert_eq!(json, r#"{"titles":"title_name"}"#);
+        assert_eq!(serde_json::from_str::<ListSettings>(&json).unwrap(), settings);
     }
 
     #[test]
@@ -560,27 +834,5 @@ mod tests {
         s.list_per_service = true;
         assert_eq!(list.names_on(&s, Some("10:30"), date)["sick"], vec!["Ann"]);
         assert_eq!(list.names_on(&s, Some("08:00"), date)["sick"], vec!["Mary"]);
-    }
-
-    #[test]
-    fn reads_a_weaver_export() {
-        let json = r#"{"version":"1.0","form":"form3","data":{
-            "bishops":"Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop",
-            "clergy":"Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest",
-            "sick":"Mary, Robert, David, Elizabeth, and all suffering from illness",
-            "departed":"James Miller, Susan Vance, and all the faithful departed",
-            "thanksgivings":"the birth of Lucas, and the wedding anniversary of John and Clara"}}"#;
-        let names = from_weaver(json, "2026-12-04", "").unwrap();
-        let got: Vec<(String, String)> = names.iter().map(|n| (n.group.clone(), n.read_as())).collect();
-        let want = |g: &str, n: &str| (g.to_string(), n.to_string());
-        assert!(got.contains(&want("archbishop", "Justin, Archbishop of Canterbury")));
-        assert!(got.contains(&want("presiding_bishop", "Michael, our Presiding Bishop")));
-        assert!(got.contains(&want("bishop", "Douglas, our Bishop")));
-        assert!(got.contains(&want("clergy", "Fr. Thomas, Rector")));
-        assert!(names.iter().any(|n| n.name == "Mtr. Sarah" && n.title == "Assistant Priest"));
-        assert_eq!(got.iter().filter(|(g, _)| g == "sick").count(), 4);
-        assert!(got.contains(&want("departed", "Susan Vance")));
-        assert!(got.iter().all(|(_, n)| !n.starts_with("all")));
-        assert!(from_weaver("{}", "2026-12-04", "").is_err());
     }
 }

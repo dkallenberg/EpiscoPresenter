@@ -296,10 +296,9 @@ The **prayer list** holds the names read in the Prayers of the People:
   *Thanksgivings*. Each name shows how long it has been on the list
   (*new this week*, *5 weeks*); **Keep again** starts its weeks again from
   today.
- **Import Weaver list…** adds the names from a
-*Prayers of the People Weaver* export (`.json`). The list is
-`prayer-list.json` in the library folder, copied between computers like
-the parish details.
+
+The list is `prayer-list.json` in the library folder, copied between
+computers like the parish details.
 
 * **A service follows the list until it is checked** (`[prayer_names]`
   in `service.toml`): it takes the list's names when it is made, when it
@@ -327,6 +326,21 @@ the parish details.
   its own for any of the four (the sick after 4 weeks); and whether to
   leave the names of the sick off the website bulletin (the printed
   bulletin and the script keep them).
+* **The words around the names**: make a copy of the form in the
+  Library and edit it. In a copy of the Prayers of the People the
+  Editor's **Insert name ▾** puts in a marker where names are read:
+  `{Bishops}` (the Archbishop, Presiding Bishop and our Bishop together,
+  whichever are listed), `{Clergy}`, `{Leaders}`, `{City}`, `{Sick}`,
+  `{Departed}`, `{Thanksgivings}`, `{Saints}`. Words in square brackets
+  with a marker are left out when there are no names: `[, especially
+  {Sick}]`. A marker with no names reads *N.*
+  ([ewm-format.md](ewm-format.md#names-in-a-parish-copy)).
+* **Parish details → Prayer list → How names are read**: bishops' titles
+  *Douglas, our Bishop* (the usual), *Douglas our Bishop* or *our Bishop
+  Douglas* (clergy and others are always *Fr. Thomas, Rector*); several
+  names *Mary, Robert, and David* (the usual), *Mary, Robert and David* or
+  *Mary; Robert; David*. Names with a comma in them are always kept apart
+  with semicolons.
 * The Prayer Book's text still cannot be edited in a service; a parish
   version can. One edited by hand is not changed when the names change
   unless you say so.

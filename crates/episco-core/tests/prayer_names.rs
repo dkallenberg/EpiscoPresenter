@@ -128,13 +128,18 @@ fn petitions_read_aloud() {
     assert!(iv.contains("serve the common good. We pray for Joe, our President."), "{iv}");
     assert!(ii.contains("I ask your prayers for Mary, Robert, and the Williams family."), "{ii}");
     let v = t("prayers-of-the-people-5.ewm");
-    assert!(v.contains("For Justin, Archbishop of Canterbury; and Michael, our Presiding Bishop, for Douglas, our Bishop, for all bishops and other ministers, especially Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the holy people of God"), "{v}");
+    assert!(v.contains("For Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop, for all bishops and other ministers, especially Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the holy people of God"), "{v}");
     let vi = t("prayers-of-the-people-6.ewm");
     assert!(vi.contains("We pray for all who have died, especially James, that they may"), "{vi}");
     let i = t("prayers-of-the-people-1.ewm");
     // Form I, as the parish reads it.
     assert!(i.contains("For Justin, Archbishop of Canterbury; Michael, our Presiding Bishop; and Douglas, our Bishop, for Fr. Thomas, Rector; and Mtr. Sarah, Assistant Priest, and for all the clergy and people, let us pray to the Lord."), "{i}");
-    assert!(i.contains("For Riverton, for every city and community, and for those who live in them, let us pray to the Lord."), "{i}");
+    assert!(
+        i.contains(
+            "For Riverton, for every city and community, and for those who live in them, let us pray to the Lord."
+        ),
+        "{i}"
+    );
     assert!(v.contains("For all who live and work in Riverton, we pray to you, O Lord."), "{v}");
     assert!(vi.contains("For Riverton, the nation, and the world;"), "{vi}");
     let r1 = t("rite1/prayers-of-the-people.ewm");
@@ -146,5 +151,23 @@ fn petitions_read_aloud() {
 fn print_every_form() {
     for (lib, _) in FORMS {
         println!("==== {lib}\n{}\n", text(&names::weave(&library(lib), &every_name())));
+    }
+}
+
+/// A parish copy has its places as markers ([, especially {Sick}]); read
+/// back, it reads every name as the Planner's form does.
+#[test]
+fn a_copy_with_markers_reads_the_names_the_same() {
+    for (lib, _) in FORMS {
+        let doc = library(lib);
+        let copy = names::markers_to_places(&names::places_to_markers(&doc));
+        assert_eq!(text(&names::weave(&copy, &every_name())), text(&names::weave(&doc, &every_name())), "{lib}");
+        if std::env::var_os("SHOW_MARKERS").is_some() {
+            println!(
+                "==== {lib}\n{}\n---- no names\n{}\n",
+                text(&names::places_to_markers(&doc)),
+                text(&names::weave(&copy, &Names::new()))
+            );
+        }
     }
 }

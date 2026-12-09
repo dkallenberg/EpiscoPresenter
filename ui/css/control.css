@@ -893,3 +893,6 @@ body.library-edit .hold-toggle { display: none !important; }
 .prayer-rarely > summary { cursor: pointer; list-style: revert; font-weight: 600; }
 .prayer-rarely[open] { margin-bottom: 6px; }
 .prayer-rarely[open] > summary { margin-bottom: 10px; }
+
+.prayer-list-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.name-menu { max-width: 14em; }

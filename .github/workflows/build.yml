@@ -90,7 +90,7 @@ jobs:
           cp target/release/bundle/msi/EpiscoPlanner*.msi target/release/bundle/nsis/EpiscoPlanner*.exe installers/
           cp target/release/bundle/nsis/EpiscoPlanner*.sig installers/ 2>/dev/null || true
           ls -l installers
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-installers
           path: installers/*
@@ -144,7 +144,7 @@ jobs:
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
           cp target/universal-apple-darwin/release/bundle/macos/EpiscoPlanner*.tar.gz* installers/ 2>/dev/null || true
           ls -l installers
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac-installers
           path: installers/*
@@ -159,7 +159,7 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: installers
           merge-multiple: true

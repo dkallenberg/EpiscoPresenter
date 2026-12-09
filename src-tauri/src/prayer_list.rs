@@ -12,7 +12,7 @@ use std::hash::{Hash, Hasher};
 use std::path::PathBuf;
 
 use episco_core::calendar::Date;
-use episco_core::names::{self, ListSettings, ListedName, Names, PrayerList, ServiceNames};
+use episco_core::names::{self, Joining, ListSettings, ListedName, Names, PrayerList, ServiceNames};
 use episco_core::{LiturgyDocument, Service};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
@@ -23,6 +23,7 @@ type CmdResult<T> = Result<T, String>;
 
 /// The list's file, at the top of the library folder.
 pub const FILE: &str = "prayer-list.json";
+
 /// Emitted when the prayer list changes.
 pub const EVENT: &str = "episco://prayer-list";
 
@@ -121,8 +122,28 @@ fn set_extra(doc: &mut LiturgyDocument, key: &str, value: &str) {
     doc.meta.extra.push((key.into(), value.into()));
 }
 
-/// Reads a library item by id (a built-in name or a parish `user:` id).
-type Loader<'a> = &'a dyn Fn(&str) -> Option<LiturgyDocument>;
+/// Where a Prayers of the People's text comes from (a library item by id:
+/// a built-in name or a parish `user:` id), and how the parish has several
+/// names joined.
+pub(crate) struct Lib<'a> {
+    load: &'a dyn Fn(&str) -> Option<LiturgyDocument>,
+    joining: Joining,
+}
+
+impl<'a> Lib<'a> {
+    #[cfg(test)]
+    fn new(load: &'a dyn Fn(&str) -> Option<LiturgyDocument>) -> Self {
+        Lib { load, joining: Joining::default() }
+    }
+}
+
+type Loader<'a, 'b> = &'a Lib<'b>;
+
+/// Runs `f` with the app's library and the parish's way of reading names.
+fn with_lib<R>(app: &AppHandle, f: impl FnOnce(&Lib) -> R) -> R {
+    let load = library(app);
+    f(&Lib { load: &load, joining: settings(app).joining })
+}
 
 /// The app's library.
 fn library(app: &AppHandle) -> impl Fn(&str) -> Option<LiturgyDocument> + '_ {
@@ -136,13 +157,15 @@ fn library(app: &AppHandle) -> impl Fn(&str) -> Option<LiturgyDocument> + '_ {
 }
 
 /// The text a Prayers of the People is woven from: the library item it
-/// names, or itself while it still has its places.
-fn template(load: Loader, doc: &LiturgyDocument) -> Option<(LiturgyDocument, Option<String>)> {
+/// names, or itself while it still has its places; with the parish's
+/// markers (`[, especially {Sick}]`) as places for names.
+fn template(lib: Loader, doc: &LiturgyDocument) -> Option<(LiturgyDocument, Option<String>)> {
     let from = extra(doc, WOVEN_FROM).or_else(|| extra(doc, "based_on")).map(String::from);
-    let loaded = from.as_deref().and_then(load);
+    let loaded = from.as_deref().and_then(|f| (lib.load)(f)).map(|t| names::markers_to_places(&t));
+    let own = || names::markers_to_places(doc);
     match loaded {
         Some(t) => Some((t, from)),
-        None if names::has_places(doc) => Some((doc.clone(), from)),
+        None if names::has_places(&own()) => Some((own(), from)),
         None => None,
     }
 }
@@ -160,7 +183,7 @@ fn woven(load: Loader, doc: &LiturgyDocument, names: &Names) -> Option<LiturgyDo
     if !names::has_places(&template) {
         return None;
     }
-    let mut out = names::weave(&template, names);
+    let mut out = names::weave_joined(&template, names, load.joining);
     // Keep what the service set on the item (its title, bulletin choice …).
     out.meta = doc.meta.clone();
     if let Some(from) = from {
@@ -175,7 +198,7 @@ fn woven(load: Loader, doc: &LiturgyDocument, names: &Names) -> Option<LiturgyDo
 /// whether they changed. Prayers changed by hand are left alone unless
 /// `over_hand_edits`.
 pub fn weave_service(app: &AppHandle, service: &mut Service, over_hand_edits: bool) -> bool {
-    weave_with(&library(app), service, over_hand_edits)
+    with_lib(app, |lib| weave_with(lib, service, over_hand_edits))
 }
 
 fn weave_with(load: Loader, service: &mut Service, over_hand_edits: bool) -> bool {
@@ -202,7 +225,7 @@ pub fn follow_list(app: &AppHandle, service: &mut Service) -> bool {
         return false;
     }
     let names = list_names(app, &settings(app), service);
-    follow_with(&library(app), service, names)
+    with_lib(app, |lib| follow_with(lib, service, names))
 }
 
 fn follow_with(load: Loader, service: &mut Service, names: Names) -> bool {
@@ -230,12 +253,18 @@ fn with_standing(weekly: &Names, list: &Names) -> Names {
     out
 }
 
-/// The open service follows the prayer list (after the list changes, or
-/// when it is opened).
+/// The open service follows the prayer list, its form's text and the
+/// parish's way of reading names (after any of them changes, or when it is
+/// opened).
 pub fn follow_open(app: &AppHandle, engine: &Engine) {
+    if crate::storage::is_presenter() {
+        return;
+    }
     let Some(open) = engine.service() else { return };
     let mut copy = (*open).clone();
-    if !follow_list(app, &mut copy) {
+    // follow_list weaves new names in; with none, the form's text or how
+    // names are read may still have changed.
+    if !follow_list(app, &mut copy) && !weave_service(app, &mut copy, false) {
         return;
     }
     // Someone else has it open (view only): edit_service says no; fine.
@@ -345,34 +374,6 @@ pub fn prayer_list_set(app: AppHandle, engine: State<'_, Engine>, mut list: Pray
     Ok(prayer_list_get(app))
 }
 
-/// Adds the names in a Prayers of the People Weaver export (its JSON text)
-/// to the list (`service`: a regular service's list, else the parish's).
-/// Names already on the list are not added twice. Returns how many were.
-#[tauri::command]
-pub fn prayer_list_import_weaver(
-    app: AppHandle,
-    engine: State<'_, Engine>,
-    json: String,
-    service: Option<String>,
-) -> CmdResult<usize> {
-    let mut list = load(&app);
-    let found = names::from_weaver(&json, &today().to_string(), &crate::storage::settings().name)?;
-    let target = match service.filter(|s| !s.is_empty()) {
-        Some(k) => list.by_service.entry(k).or_default(),
-        None => &mut list.names,
-    };
-    let mut added = 0;
-    for n in found {
-        if !target.iter().any(|t| t.group == n.group && t.name.eq_ignore_ascii_case(&n.name)) {
-            target.push(n);
-            added += 1;
-        }
-    }
-    save(&app, &list)?;
-    follow_open(&app, &engine);
-    Ok(added)
-}
-
 /// One place for names in the service's Prayers of the People.
 #[derive(Debug, Serialize)]
 pub struct PlaceView {
@@ -454,7 +455,7 @@ fn view(app: &AppHandle, service: &Service) -> ServiceView {
     let list = load_current(app, &settings);
     let entries = list.list_for(&settings, regular_key(service).as_deref());
     let doc = prayers_at(service).and_then(|at| service.cues[at].document().cloned());
-    let template = doc.as_ref().and_then(|d| template(&library(app), d)).map(|(t, _)| t);
+    let template = doc.as_ref().and_then(|d| with_lib(app, |lib| template(lib, d))).map(|(t, _)| t);
     let places = template.as_ref().map(names::places).unwrap_or_default();
     let label = |g: &str| names::group_of(g).map(|x| x.label).unwrap_or("");
     let groups = template
@@ -562,7 +563,7 @@ mod tests {
             ..Default::default()
         };
         let mut s = crate::services::build_for_test("2026-11-08".parse().unwrap(), opts);
-        weave_with(&bcp, &mut s, true);
+        weave_with(&Lib::new(&bcp), &mut s, true);
         s
     }
 
@@ -586,13 +587,13 @@ mod tests {
         assert!(plain.contains("Give to the departed eternal rest.\n"), "no names: as the Prayer Book");
         assert_eq!(extra(&prayers(&s), WOVEN_FROM), Some("prayers-of-the-people-3"));
         with_names(&mut s, &[("departed", &["James"]), ("sick", &["Mary", "Robert"])]);
-        assert!(weave_with(&bcp, &mut s, false));
+        assert!(weave_with(&Lib::new(&bcp), &mut s, false));
         let t = text(&prayers(&s));
         assert!(t.contains("Give to the departed eternal rest, especially James."), "{t}");
         assert!(t.contains("grief or trouble, especially Mary and Robert;"), "{t}");
         // Names taken off: the Prayer Book's text again, from the library.
         with_names(&mut s, &[]);
-        assert!(weave_with(&bcp, &mut s, false));
+        assert!(weave_with(&Lib::new(&bcp), &mut s, false));
         assert_eq!(text(&prayers(&s)), plain);
     }
 
@@ -610,39 +611,66 @@ mod tests {
         s.set_document(&id, doc).unwrap();
         assert!(edited_by_hand(&prayers(&s)));
         with_names(&mut s, &[("departed", &["James"])]);
-        assert!(!weave_with(&bcp, &mut s, false));
+        assert!(!weave_with(&Lib::new(&bcp), &mut s, false));
         assert!(text(&prayers(&s)).contains("here and everywhere"));
-        assert!(weave_with(&bcp, &mut s, true));
+        assert!(weave_with(&Lib::new(&bcp), &mut s, true));
         let t = text(&prayers(&s));
         assert!(!t.contains("here and everywhere") && t.contains("especially James"), "{t}");
         assert!(!edited_by_hand(&prayers(&s)));
     }
 
     #[test]
+    fn a_parish_copy_with_markers_reads_the_names() {
+        // The copy as Make a copy saves it, edited as text and saved again.
+        let copy = names::places_to_markers(&bcp("prayers-of-the-people-3").unwrap());
+        let mut text_of = episco_core::ewm::to_string(&copy);
+        assert!(text_of.contains("grief or trouble[, especially {Sick}];"), "{text_of}");
+        text_of = text_of.replace("[, especially {Sick}]", "[, and we pray for {Sick}]");
+        let edited = episco_core::ewm::parse(&text_of).unwrap().document;
+        let load = |id: &str| if id == "user:ours.ewm" { Some(edited.clone()) } else { bcp(id) };
+        let lib = Lib { load: &load, joining: Joining::NoSerialComma };
+        let mut s = service(crate::services::PrayersForm::III);
+        let at = prayers_at(&s).unwrap();
+        let mut doc = prayers(&s);
+        set_extra(&mut doc, WOVEN_FROM, "user:ours.ewm");
+        let id = s.cues[at].id.clone();
+        s.set_woven_document(&id, doc).unwrap();
+        with_names(&mut s, &[("sick", &["Mary", "Robert", "David"]), ("bishop", &["Douglas, our Bishop"])]);
+        assert!(weave_with(&lib, &mut s, true));
+        let read = text(&prayers(&s));
+        assert!(read.contains("grief or trouble, and we pray for Mary, Robert and David;"), "{read}");
+        assert!(read.contains("priests, and deacons, especially Douglas, our Bishop;"), "{read}");
+        // No names: the bracketed words are left out.
+        with_names(&mut s, &[]);
+        assert!(weave_with(&lib, &mut s, false));
+        assert!(text(&prayers(&s)).contains("from any grief or trouble;"));
+    }
+
+    #[test]
     fn a_new_form_takes_the_same_names() {
         let mut s = service(crate::services::PrayersForm::I);
         with_names(&mut s, &[("bishop", &["Douglas, our Bishop"])]);
-        weave_with(&bcp, &mut s, false);
+        weave_with(&Lib::new(&bcp), &mut s, false);
         assert!(text(&prayers(&s)).contains("For Douglas, our Bishop, and for all the clergy"));
         let mut doc = bcp("prayers-of-the-people-5").unwrap();
         doc.meta.title = "The Prayers of the People (Form V)".into();
         let id = s.cues[prayers_at(&s).unwrap()].id.clone();
         s.set_woven_document(&id, doc).unwrap();
-        weave_with(&bcp, &mut s, true);
-        assert!(text(&prayers(&s)).contains("for Douglas, our Bishop, for all bishops"));
+        weave_with(&Lib::new(&bcp), &mut s, true);
+        assert!(text(&prayers(&s)).contains("For Douglas, our Bishop, for all bishops"));
     }
 
     #[test]
     fn a_service_follows_the_list_until_it_is_checked() {
         let mut s = service(crate::services::PrayersForm::III);
         let list = |n: &[&str]| -> Names { [("sick".to_string(), n.iter().map(|x| x.to_string()).collect())].into() };
-        assert!(follow_with(&bcp, &mut s, list(&["Mary"])));
+        assert!(follow_with(&Lib::new(&bcp), &mut s, list(&["Mary"])));
         assert!(text(&prayers(&s)).contains("especially Mary;"));
-        assert!(!follow_with(&bcp, &mut s, list(&["Mary"])), "nothing new");
-        assert!(follow_with(&bcp, &mut s, list(&["Mary", "Ann"])));
+        assert!(!follow_with(&Lib::new(&bcp), &mut s, list(&["Mary"])), "nothing new");
+        assert!(follow_with(&Lib::new(&bcp), &mut s, list(&["Mary", "Ann"])));
         assert!(text(&prayers(&s)).contains("especially Mary and Ann;"));
         s.prayer_names.as_mut().unwrap().checked = true;
-        assert!(!follow_with(&bcp, &mut s, list(&["Robert"])), "a checked service keeps its names");
+        assert!(!follow_with(&Lib::new(&bcp), &mut s, list(&["Robert"])), "a checked service keeps its names");
         assert!(text(&prayers(&s)).contains("especially Mary and Ann;"));
     }
 
@@ -652,9 +680,9 @@ mod tests {
         let list = |sick: &str, clergy: &str| -> Names {
             [("sick".to_string(), vec![sick.to_string()]), ("clergy".to_string(), vec![clergy.to_string()])].into()
         };
-        follow_with(&bcp, &mut s, list("Mary", "Fr. Thomas, Rector"));
+        follow_with(&Lib::new(&bcp), &mut s, list("Mary", "Fr. Thomas, Rector"));
         s.prayer_names.as_mut().unwrap().checked = true;
-        assert!(follow_with(&bcp, &mut s, list("Robert", "Mtr. Sarah, Rector")));
+        assert!(follow_with(&Lib::new(&bcp), &mut s, list("Robert", "Mtr. Sarah, Rector")));
         let t = text(&prayers(&s));
         assert!(t.contains("especially Mary;") && t.contains("especially Mtr. Sarah, Rector;"), "{t}");
     }
@@ -669,8 +697,8 @@ mod tests {
         let id = s.cues[at].id.clone();
         s.set_woven_document(&id, doc).unwrap();
         s.prayer_names = None;
-        assert!(!follow_with(&bcp, &mut s, Names::new()), "no names: left as it is");
-        assert!(follow_with(&bcp, &mut s, [("departed".to_string(), vec!["James".to_string()])].into()));
+        assert!(!follow_with(&Lib::new(&bcp), &mut s, Names::new()), "no names: left as it is");
+        assert!(follow_with(&Lib::new(&bcp), &mut s, [("departed".to_string(), vec!["James".to_string()])].into()));
         assert!(text(&prayers(&s)).contains("eternal rest, especially James."));
     }
 

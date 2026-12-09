@@ -102,7 +102,7 @@ Role names are case-insensitive:
 | `Deacon` | | 55pt regular, `#404040` |
 | `Reader` | `Lector` | 55pt regular, `#404040` |
 | `People` | `All`, `Congregation` | 55pt **bold**, `#000000`; included in bulletins |
-| `Rubric` | | instructions, red italic: on the live stream and in the bulletin and script, not on the sanctuary screen |
+| `Rubric` | | instructions, red italic: in the bulletin and script, not on the slides (sanctuary or live stream) |
 
 A rubric can choose where it appears instead, naming the places after a
 colon: `sanctuary`, `stream`, `bulletin`, `script` (the website bulletin
@@ -204,6 +204,34 @@ read in (see [prayer-names-plan.md](prayer-names-plan.md)):
 
 Formatting does not run across a place: close `**` or `*` before it and
 open them again after. A literal `{{` is written `\{{`.
+
+#### Names in a parish copy
+
+A parish copy of a form (the Library's **Make a copy**) is easier to edit
+with markers than with places. A marker is a group's name in braces, put
+where its names are read:
+
+| Marker | Names |
+|---|---|
+| `{Bishops}` | the Archbishop, the Presiding Bishop and our Bishop, whichever are listed, read together |
+| `{Clergy}` | clergy |
+| `{Leaders}` | leaders |
+| `{City}` | the town or city |
+| `{Sick}` | the sick |
+| `{Departed}` | the departed |
+| `{Thanksgivings}` | thanksgivings |
+| `{Saints}` | saints |
+
+* Markers next to each other, joined only by spaces, commas, semicolons
+  or *and*, are read as one list: `{Sick}, {Thanksgivings}`.
+* Words in square brackets with a marker are left out when there are no
+  names: `[, especially {Sick}]` reads *, especially Mary* or nothing.
+* A marker on its own with no names reads *N.*, as the Prayer Book.
+
+**Make a copy** writes a form's places as markers, so `{{sick:, especially
+N.|}}` becomes `[, especially {Sick}]` and `{{bishop:N.|our Bishop}}`
+becomes `{Bishops}`. When a copy is woven its markers are read as places
+again. A brace that is not a marker is kept as it is.
 
 ### Slides
 

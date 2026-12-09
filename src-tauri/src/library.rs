@@ -369,6 +369,9 @@ pub fn library_copy(app: AppHandle, id: String) -> CmdResult<String> {
     crate::sync::soon();
     let doc = load(&app, &id)?;
     let name = doc.meta.extra(BASED_ON).map(String::from).ok_or("only Prayer Book items have versions")?;
+    // Places for names as markers ([, especially {Sick}]), which the
+    // Editor shows and keeps as text.
+    let doc = episco_core::names::places_to_markers(&doc);
     save_version(&user_dir(&app)?, &name, doc)
 }
 

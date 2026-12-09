@@ -38,8 +38,8 @@ From top to bottom:
    never are), and rubrics are red italics.
    * **Where a rubric appears:** under a Rubric row's speaker are four tick
      boxes, **Sanctuary**, **Live stream**, **Bulletin** and **Script**.
-     Untouched, a rubric shows in the usual places: on the live stream and
-     in the bulletin and script, not on the sanctuary screen (a psalm's
+     Untouched, a rubric shows in the usual places: in the bulletin and
+     script, not on the slides (sanctuary or live stream; a psalm's
      rubrics are left out of the bulletin). Tick or untick a box to choose
      for that rubric alone; **Usual** puts it back. The website bulletin
      follows the Bulletin box.
@@ -255,7 +255,8 @@ The usual rule is then:
 so the printed pages don't repeat the words, the congregation reads large
 words in the church, and people at home see both. "The words" are the text
 after the picture on its slide, up to the next heading, slide break or
-picture; rubrics are always kept.
+picture. Rubrics aren't counted as the words: they follow their own rule
+(the bulletin and the script, unless the rubric chooses other places).
 
 ![The Editor for a sung Opening Acclamation: Where it shows, then the music picture marked This music includes the words after it, then the Celebrant's and People's lines](images/music-with-words.jpg)
 

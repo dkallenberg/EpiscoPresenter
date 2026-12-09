@@ -30,6 +30,8 @@ export function popup({ title, about, body, save, saveLabel = "Save", more = nul
     }
   };
   const keys = (e) => {
+    // Only the window on top (Wording… opens over the prayer list).
+    if (overlay !== [...document.querySelectorAll(".modal-overlay")].at(-1)) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       close();
