@@ -1,13 +1,16 @@
 # Instructions for an AI: turn a church bulletin into an EpiscoPresenter service
 
 > **For the person using this file:** upload this file and the bulletin
-> (Word, PDF or pasted text) to an AI assistant (Claude, ChatGPT, …) and say
-> *"Follow the instructions in this file to make a service from the
-> attached bulletin."* An assistant that can run code returns a `.zip`.
-> Otherwise it returns each file as text, and you save each one under the
-> name it gives. Then, in EpiscoPresenter, choose **☰ Services → Open
-> file…** and open the folder's `service.toml`. Check the slides, and set
-> the colour, hymns and anything flagged in **⚙ Settings → Service
+> (Word, PDF or pasted text) to an AI assistant (Claude, ChatGPT, Gemini,
+> …) and say *"Follow the instructions in this file to make a service from
+> the attached bulletin."* It works best with an assistant that can run
+> code (it can then take the music pictures out of the bulletin and give
+> you a `.zip`). Otherwise it gives you each file as text to save under
+> the name it gives. If it stops partway, say *"continue"*.
+>
+> Then, in EpiscoPresenter, choose **☰ Services → Open file…** and open
+> the folder's `service.toml`. Check the slides, and set the colour, the
+> hymns and anything it lists as missing in **⚙ Settings → Service
 > settings**.
 
 ---
@@ -28,19 +31,63 @@ YYYY-MM-DD-short-title/
   liturgies/
     01-entrance-hymn.ewm  one text file per item, numbered in order
     02-...
-    media/                pictures of music taken from the bulletin (optional)
+    media/                pictures of music taken from the bulletin
       sanctus.png
 ```
 
-**How to deliver it:**
-* If you can run code, write the files and give the user **one `.zip`** of
-  the folder.
-* If you cannot, output **every file in full**, each under a heading with
-  its path (e.g. `liturgies/03-collect.ewm`), in its own code block. Do
-  not abbreviate or write "…and so on". Every item must be complete.
+### The rules that matter most
 
-At the end, give the user a short list of the **choices you made** and
-anything **you could not reproduce**.
+1. **Copy every word. Never write a placeholder.** The bulletin is your
+   source. Every prayer, reading, response, creed, petition, rubric and
+   printed verse goes into the files **word for word, in full**.
+   * A file must never contain notes to the user like `[Insert … here]`,
+     `[Petition 1 from bulletin]`, `[text from bulletin]` or `TODO`.
+   * You must not summarise or say "and so on".
+   * If the bulletin prints it, you copy it. This is the whole job: a
+     service with placeholders is a failure, however well it is
+     structured.
+2. **Long service? Work in parts, never shorten.** A service is often
+   10,000 words or more. If you cannot fit everything in one reply, deliver
+   the files in order across several replies. End each reply with "Say
+   *continue* for the next files" and pick up where you stopped. Shortening
+   a text to make it fit is not allowed.
+3. **Look at every picture in the bulletin.** Bulletins print much of the
+   sung service as pictures of music: hymns, the Sursum Corda, the
+   Sanctus, the Lord's Prayer, fraction anthems, Alleluias, antiphons.
+   * Before writing anything, list every picture in order and say what it
+     is. Read its title and its words: a hymn printed only as music still
+     has a first line, which tells you which hymn it is.
+   * Never say a page or a hymn is "missing" without checking the
+     pictures.
+   * Copy the words sung in a picture as text, in the item that the
+     picture belongs to.
+   * If you can run code, also save the picture (see *Music images*).
+4. **Invent nothing.** Do not add a time, a hymn, a prayer, a slide or a
+   name the bulletin does not have. Leave out any setting you don't know.
+5. **Fix nothing silently.** Copy obvious typos in the bulletin as printed,
+   and **list each one** for the user ("Commendation: 'a inner' is probably
+   'a sinner'"). They will fix the bulletin.
+
+### How to work
+
+1. **Read the whole bulletin first.** If you can run code, extract its
+   text and its pictures in order. With a `.docx`, read
+   `word/document.xml` and `word/media/` (see *Music images*).
+2. **Write an outline** for yourself: each item in order, its kind (hymn,
+   prayer, reading, …), its title, and the pictures that belong to it.
+3. **Write each item's file from the bulletin's text**, then
+   `service.toml`.
+4. **Run the check in section 4** and fix anything it finds.
+5. **Deliver:**
+   * If you can run code, give the user **one `.zip`** of the folder.
+   * If you cannot, output **every file in full**, each under a heading
+     with its path (e.g. `liturgies/03-collect.ewm`), in its own code
+     block, across several replies if needed (rule 2).
+6. **End with a short report:**
+   * the **choices you made** (colour, season, …)
+   * **typos** you noticed in the bulletin
+   * the **music pictures** you could not include (if you could not
+     extract them), by item
 
 ---
 
@@ -137,7 +184,9 @@ bulletin: full
     speakers.
   * Use `People` for the congregation's parts.
   * Use `All` for parts said by the presider and people together (the
-    Creed, the Lord's Prayer, the Confession, "Bishop and People together").
+    Creed, the Lord's Prayer, the Confession). When the bulletin's label
+    is "Priest and People", "Bishop and People", "Celebrant and People"
+    or "All", always write `[All]`, never `[Priest and People]`.
   * Any other name is kept as written: `[Cantor]`, `[Presenters]`,
     `[Answer]`, `[Leader]`.
 * **The people's words are bold:** `[People] **And also with you.**`. Bold
@@ -198,6 +247,11 @@ files `01-…`, `02-…` in that order. Use these patterns:
 | **Great Thanksgiving** | `type: eucharistic_prayer`, the whole prayer as printed (dialogue, preface, Sanctus, …, Amen), many slides; set `preface = "none"` in the plan |
 | **Sung parts printed as music images** | Extract them (below) and use `{words}` as shown above |
 | **"Thank you / reception / announcements" at the end** | `type: other`, `# heading` and text |
+| **Hymn printed only as music** (a picture, perhaps with no title in the text) | `type: hymn`; identify it from the picture's words (e.g. "Lift high the cross…" is *Lift High the Cross*, Hymn 473), its verses as text `[1] …` read from the picture, and the pictures if you can extract them; cue `bulletin = "full"` |
+| **Sung parts of the liturgy printed as music** (Sursum Corda, Sanctus, Amen, Lord's Prayer, fraction anthem) | The words as text in their place, with the picture and `{words}` if you can extract it (see *Music images*) |
+| **A chant with an antiphon that is not a psalm** (e.g. the Burial anthem "I am Resurrection and I am Life") | `type: prayer`, built like a psalm (3a): `# Antiphon` sections with `[Antiphon] **words**` (and the picture) where the bulletin repeats it, the verses as `[Cantor] …` between them, and the bulletin's rubric ("The antiphon is introduced by the Cantor…") as a `[Rubric]` line at the start |
+| **Rubrics** ("When the chime sounds…", "Please stand as able.", "The People may be seated") | `[Rubric] *…*` lines at the start of the item they come before; never dropped |
+| **A song with a chorus** | Verses numbered `[1]`, `[2]`…; each chorus written out in full where it is sung, with `[Chorus]` as its role |
 | Participant lists, staff and logos | Leave out; tell the user |
 
 Where a bulletin gives alternatives for several people ("they/she",
@@ -381,22 +435,46 @@ should add**.
 
 ## 4. Before you hand it over: check
 
+Go through each point. If you can run code, check them with code: search
+the files for `Insert`, `[Petition`, `TODO`, `from bulletin` and `here]`.
+
+**Complete and faithful:**
+
+- [ ] **No placeholders.** None of the files contains a note to the user
+      instead of text.
+- [ ] **Nothing summarised.** Every prayer, reading, creed, petition,
+      response, rubric and printed verse is there word for word. Compare
+      each file with the bulletin, item by item: a reading's text, the
+      whole Eucharistic Prayer, every petition of the Prayers, every verse
+      of a printed hymn or song.
+- [ ] **Every picture accounted for.** Each music picture in the bulletin
+      is either in the item it belongs to (its words as text, and the
+      picture if you could extract it) or on your list of pictures not
+      included. No hymn is called "missing" when its music is printed.
+- [ ] **Nothing invented.** There is no time, hymn, slide or text that
+      isn't in the bulletin.
+- [ ] **The order** matches the bulletin from first item to last.
+
+**Correct format:**
+
 - [ ] `service.toml` uses only the keys above, with tables after the plain
       values and `[prelude]`/`[postlude]` before the `[[cue]]`s.
 - [ ] Every `file =` path exists, and every picture path in a `.ewm` exists
       under `liturgies/media/`.
 - [ ] Every `.ewm` starts with `---`, has `title:` and `type:`, and closes
       its header with `---`.
-- [ ] Every `**` opens and closes on the same line.
-- [ ] A psalm's antiphon is a `# Antiphon` section at the start, where the
-      bulletin repeats it, and at the end. Its setting is in
+- [ ] **Bold:** every `**` opens and closes on the same line. The people's
+      lines and everyone's lines (`[People]`, `[All]`) are bold, and
+      nothing else is.
+- [ ] **No `[Priest and People]`:** parts said together are `[All]`.
+- [ ] **Psalms:** the antiphon is a `# Antiphon` section at the start,
+      where the bulletin repeats it, and at the end. The setting is in
       `setting_image:`, not in the body.
-- [ ] A Gospel Acclamation printed as music is the Gospel file's first
-      slide, under `# Gospel Acclamation`.
-- [ ] The people's and everyone's lines are bold, and nothing else is.
-- [ ] Nothing is summarised or left out. Every prayer, response and printed
-      verse is there in full, in the bulletin's wording.
-- [ ] The order matches the bulletin from first item to last.
+- [ ] **Gospel Acclamation:** one printed as music is the Gospel file's
+      first slide, under `# Gospel Acclamation`.
+
+**Your report:** you have listed your choices, the bulletin's typos and any
+pictures not included.
 
 If the user's computer has the EpiscoPresenter source, they can check the
 folder with
