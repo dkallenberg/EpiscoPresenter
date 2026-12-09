@@ -138,7 +138,9 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
         lines,
         chars: ((w / (size * 0.46)) as usize).max(10),
         join,
-        rubrics: stream,
+        // Rubrics are for the bulletin and the script; one that chose
+        // the live stream is still shown.
+        rubrics: false,
         pack: stream,
         slack: if set.is_some() { 1.0 } else { 1.2 },
     }
@@ -790,6 +792,18 @@ mod tests {
         assert_eq!(split_indent(&lines[1]).0, 1);
         assert_eq!(split_indent(&lines[2]).0, 2);
         assert_eq!(crate::ewm::to_string(&ind).matches('\t').count(), 3);
+    }
+
+    #[test]
+    fn rubrics_take_no_room_on_any_slides() {
+        let t = Templates::default();
+        for key in ["sanctuary.prayer", "stream.left_panel", "stream.lower_third"] {
+            let cap = capacity(Some(key), &t);
+            assert!(!cap.rubrics, "{key}");
+            let d = doc("\n[Rubric] *All stand.*\n\n[Rubric: stream] *The choir sings.*\n");
+            assert_eq!(rows(&d.blocks[0], &cap), 0.0, "{key}");
+            assert!(rows(&d.blocks[1], &cap) > 0.0, "{key}");
+        }
     }
 
     #[test]

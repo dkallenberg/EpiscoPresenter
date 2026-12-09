@@ -593,12 +593,7 @@ fn marked_line(line: &Line) -> Line {
                             false if text[p.to..].starts_with('.') => "N".into(),
                             false => "N.".into(),
                         };
-                        out.push(Span {
-                            text: without,
-                            italic: !p.bracketed,
-                            bold: span.bold,
-                            place,
-                        });
+                        out.push(Span { text: without, italic: !p.bracketed, bold: span.bold, place });
                     }
                     if p.to <= end {
                         pos = p.to;

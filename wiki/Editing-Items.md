@@ -38,8 +38,8 @@ From top to bottom:
    never are), and rubrics are red italics.
    * **Where a rubric appears:** under a Rubric row's speaker are four tick
      boxes, **Sanctuary**, **Live stream**, **Bulletin** and **Script**.
-     Untouched, a rubric shows in the usual places: on the live stream and
-     in the bulletin and script, not on the sanctuary screen (a psalm's
+     Untouched, a rubric shows in the usual places: in the bulletin and
+     script, not on the slides (sanctuary or live stream; a psalm's
      rubrics are left out of the bulletin). Tick or untick a box to choose
      for that rubric alone; **Usual** puts it back. The website bulletin
      follows the Bulletin box.

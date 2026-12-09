@@ -632,13 +632,12 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     const hymn = key === "stream.hymn";
     // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
     const sanctuaryHymn = key === "sanctuary.hymn";
-    const stream = key.startsWith("stream.");
     const blocks = p.text;
     const o = typeOptions(templates, key);
     const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate };
     const words = sanctuaryHymn
       ? { labels: false, numbers: false, rubrics: false, bold: T.text.bold !== false }
-      : { labels: true, numbers: true, rubrics: stream, bold: hymn, peopleLabel: !T.people?.hidden };
+      : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
     const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
     if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
     // A psalm's antiphon on the sanctuary: its words in the middle.
@@ -963,7 +962,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
     stage.append(cap);
   } else {
     box.append(streamHeader(cue, slide));
-    box.append(renderBlocks(slide.blocks, cue, { labels: true, numbers: true, rubrics: true, reflow: hymn, bold: hymn }));
+    box.append(renderBlocks(slide.blocks, cue, { labels: true, numbers: true, rubrics: false, reflow: hymn, bold: hymn }));
     if (hymn) {
       const c = credits(cue);
       if (c) stage.append(c);
@@ -978,7 +977,7 @@ function infoBar(stage, cue, slide) {
   stage.append(box);
   if (slide?.heading) box.append(el("div", "ib-small", slide.heading));
   const blocks = slide?.blocks ?? [];
-  if (blocks.length) box.append(renderBlocks(blocks.filter((b) => b.kind !== "image"), cue, { labels: true, numbers: true, rubrics: true }));
+  if (blocks.length) box.append(renderBlocks(blocks.filter((b) => b.kind !== "image"), cue, { labels: true, numbers: true, rubrics: false }));
   else box.append(el("div", "ib-big", cue.title));
   autoFit(box, 0.6);
 }

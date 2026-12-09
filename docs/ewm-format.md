@@ -102,7 +102,7 @@ Role names are case-insensitive:
 | `Deacon` | | 55pt regular, `#404040` |
 | `Reader` | `Lector` | 55pt regular, `#404040` |
 | `People` | `All`, `Congregation` | 55pt **bold**, `#000000`; included in bulletins |
-| `Rubric` | | instructions, red italic: on the live stream and in the bulletin and script, not on the sanctuary screen |
+| `Rubric` | | instructions, red italic: in the bulletin and script, not on the slides (sanctuary or live stream) |
 
 A rubric can choose where it appears instead, naming the places after a
 colon: `sanctuary`, `stream`, `bulletin`, `script` (the website bulletin

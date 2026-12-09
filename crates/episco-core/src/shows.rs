@@ -71,7 +71,7 @@ fn listed(meta: &FrontMatter, key: &str, place: Place) -> Option<bool> {
 
 /// Whether a rubric appears at `place`: where its own list says, if it has
 /// one (`[Rubric: bulletin, script]`), else by the usual rule `usual`
-/// (the live stream, the bulletin and the script; not the sanctuary).
+/// (the bulletin and the script; not the slides).
 pub fn rubric_on(on: Option<&[Place]>, place: Place, usual: bool) -> bool {
     on.map_or(usual, |list| list.contains(&place))
 }

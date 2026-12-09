@@ -1467,8 +1467,8 @@ function rowTools(i) {
   );
 }
 
-/** Where a rubric appears, by the usual rule: the live stream, the bulletin
- *  and the script, not the sanctuary (a psalm's rubrics: not the bulletin).
+/** Where a rubric appears, by the usual rule: the bulletin and the script,
+ *  not the slides (a psalm's rubrics: not the bulletin).
  *  crates/episco-core/src/shows.rs, `rubric_on`. */
 const RUBRIC_PLACES = [
   ["sanctuary", "Sanctuary"],
@@ -1476,7 +1476,7 @@ const RUBRIC_PLACES = [
   ["bulletin", "Bulletin"],
   ["script", "Script"],
 ];
-const rubricUsual = () => ["stream", ...(isPsalm() ? [] : ["bulletin"]), "script"];
+const rubricUsual = () => [...(isPsalm() ? [] : ["bulletin"]), "script"];
 
 /** Tick boxes under a rubric's role: where this rubric appears. Untouched,
  *  it follows the usual rule; ticking or unticking one gives it its own
