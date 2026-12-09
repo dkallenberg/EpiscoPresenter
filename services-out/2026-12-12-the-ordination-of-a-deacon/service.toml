@@ -1,0 +1,124 @@
+# The Ordination of a Deacon: Noah M. Aukerman and Nancy Kay Noecker
+# The Cathedral of Saint James, South Bend, Diocese of Northern Indiana.
+# Built from the bulletin "2026_12_12_Diaconal_Ordinations.docx".
+title = "The Ordination of a Deacon"
+date = "2026-12-12"
+time = "10:00"
+bishop = true
+liturgy = "The Ordination of a Deacon"
+season = "Advent"
+color = "White"
+rite = "II"
+preface = "none"
+
+[prelude]
+title = "Veni Creator Spiritus"
+composer = "Gerald Near"
+
+[postlude]
+title = "Bereden väg för Herran"
+composer = "Michael Burkhardt"
+
+[[cue]]
+file = "liturgies/01-processional-hymn.ewm"
+title = "Processional Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/02-opening-acclamation.ewm"
+
+[[cue]]
+file = "liturgies/03-presentation.ewm"
+
+[[cue]]
+file = "liturgies/04-litany-for-ordinations.ewm"
+
+[[cue]]
+file = "liturgies/05-collects.ewm"
+
+[[cue]]
+file = "liturgies/06-first-reading.ewm"
+
+[[cue]]
+file = "liturgies/07-gradual.ewm"
+title = "Gradual"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/08-second-reading.ewm"
+
+[[cue]]
+file = "liturgies/09-gospel-acclamation.ewm"
+title = "Gospel Acclamation"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/10-gospel.ewm"
+
+[[cue]]
+file = "liturgies/11-homily.ewm"
+
+[[cue]]
+file = "liturgies/12-nicene-creed.ewm"
+
+[[cue]]
+file = "liturgies/13-examination.ewm"
+
+[[cue]]
+file = "liturgies/14-veni-creator.ewm"
+title = "Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/15-consecration.ewm"
+
+[[cue]]
+file = "liturgies/16-the-peace.ewm"
+
+[[cue]]
+file = "liturgies/17-anthem.ewm"
+title = "Anthem"
+
+[[cue]]
+file = "liturgies/18-great-thanksgiving.ewm"
+
+[[cue]]
+file = "liturgies/19-lords-prayer.ewm"
+
+[[cue]]
+file = "liturgies/20-breaking-of-the-bread.ewm"
+
+[[cue]]
+file = "liturgies/21-invitation.ewm"
+
+[[cue]]
+file = "liturgies/22-communion-hymn-314.ewm"
+title = "Music During Communion"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/23-communion-hymn-318.ewm"
+title = "Music During Communion"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/24-postcommunion-hymn.ewm"
+title = "Postcommunion Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/25-postcommunion-prayer.ewm"
+
+[[cue]]
+file = "liturgies/26-episcopal-blessing.ewm"
+
+[[cue]]
+file = "liturgies/27-dismissal.ewm"
+
+[[cue]]
+file = "liturgies/28-closing-hymn.ewm"
+title = "Closing Hymn"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/29-reception.ewm"
