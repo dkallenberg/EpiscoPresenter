@@ -159,7 +159,7 @@ Service settings** for the open service, for services in its rite.
 * In a parish copy of a Prayers of the People, or one of your own, the
   names from the prayer list go where you put markers such as `{Sick}` or
   `{Bishops}` (**Insert name ▾** in the Editor). See [the wording around
-  the names](Bulletin-and-Script#the-wording-around-the-names).
+  the names](Prayer-List#the-wording-around-the-names).
 
 ## Propers
 

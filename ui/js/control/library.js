@@ -7,7 +7,7 @@ import { assetUrl, listen } from "/js/bridge.js";
 import { domSpans } from "/js/control/bulletin.js";
 import { hymnNumber, mountStage, renderOutput } from "/js/render.js";
 import { renderMedia } from "/js/control/media.js";
-import { app, call, el, titleCase, toast } from "/js/control/util.js";
+import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
 
 const lib = { entries: [], category: "all", query: "", selected: null, version: null, mine: false, view: "items", rite: "all" };
 
@@ -465,7 +465,7 @@ export function pasteText() {
     el(
       "div.modal.wide",
       {},
-      el("h3", {}, "Paste a text"),
+      el("h3", {}, "Paste a text", helpLink("Library-and-Media#pasting-a-text")),
       el(
         "p.muted.small",
         {},
@@ -855,7 +855,7 @@ export function openPropers() {
     el(
       "div.modal.wide",
       {},
-      el("div.propers-head", {}, el("h3", {}, "Propers"), tabs),
+      el("div.propers-head", {}, el("h3", {}, "Propers", helpLink("Library-and-Media#propers")), tabs),
       el(
         "p.muted.small",
         {},

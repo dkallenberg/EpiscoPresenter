@@ -49,6 +49,16 @@ export function toast(message, kind = "info") {
   setTimeout(() => t.remove(), kind === "error" ? 7600 : 4100);
 }
 
+// ---------- help ----------
+/** Opens a page of the user guide (the project's wiki) in the browser:
+ *  `page` is a wiki page, with a section if wanted
+ *  ("Bulletin-and-Script#reading-texts"); none for the guide's Home. */
+export const openHelp = (page = null) => call("open_help", { page });
+
+/** The ? in a circle beside a window's title: opens its page of the guide. */
+export const helpLink = (page) =>
+  el("button.help-link", { type: "button", title: "Help: open this part of the user guide in the browser", "aria-label": "Help", onclick: (e) => (e.stopPropagation(), openHelp(page)) }, "?");
+
 /** invoke() that reports failures as an error toast and returns undefined. */
 export async function call(cmd, args) {
   try {

@@ -3,7 +3,7 @@
 // folder in use; the first run asks for both.
 
 import { listen } from "/js/bridge.js";
-import { app, call, el, toast } from "/js/control/util.js";
+import { app, call, el, toast, helpLink } from "/js/control/util.js";
 
 let info = null;
 let drive = null; // the Google Drive connection (drive_status)
@@ -359,7 +359,7 @@ export function openLibrarySettings(welcome = false) {
       el(
         "div.modal",
         {},
-        el("h3", {}, welcome ? "Welcome to EpiscoPlanner" : "Parish library"),
+        el("h3", {}, welcome ? "Welcome to EpiscoPlanner" : "Parish library", helpLink("First-Time-Setup#1-choose-the-parish-library-folder")),
         presenter
           ? el(
               "p.small",

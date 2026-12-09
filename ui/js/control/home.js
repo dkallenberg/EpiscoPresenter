@@ -3,7 +3,7 @@
 
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, parishTexts } from "/js/control/parish-texts.js";
 import { invoke, listen } from "/js/bridge.js";
-import { app, call, el, reportWarnings, toast } from "/js/control/util.js";
+import { app, call, el, helpLink, openHelp, reportWarnings, toast } from "/js/control/util.js";
 import { openParish } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
@@ -190,6 +190,7 @@ function setupCard() {
       el("h3", {}, "Getting started"),
       el("span.muted.small", {}, `${done} of ${steps.length} done`),
       el("span.spacer"),
+      el("button.link.small", { title: "The user guide, in the browser: setting up, planning and Sunday", onclick: () => openHelp("First-Time-Setup") }, "Read the guide"),
       el("button.small", { title: "Hide this list (the settings stay in ⚙ Settings)", onclick: () => { markStep(hiddenKey); render(); } }, "Hide"),
     ),
     el(
@@ -794,7 +795,7 @@ export function openScheduler(mode = lastMode()) {
     el(
       "div.modal.wide.scheduler",
       {},
-      el("h3", {}, "Schedule services"),
+      el("h3", {}, "Schedule services", helpLink("Planning-Services#schedule-services")),
       tabs,
       one,
       sundays,

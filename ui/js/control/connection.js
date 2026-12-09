@@ -3,7 +3,7 @@
 // computer (slave) that follows it, or one computer for both — and how the
 // two find each other. Saving restarts the app.
 
-import { app, call, el, toast } from "/js/control/util.js";
+import { app, call, el, toast, helpLink } from "/js/control/util.js";
 
 const ROLES = [
   ["master", "Sanctuary computer", "Runs the service and the sanctuary screen. The live-stream computer follows it."],
@@ -77,7 +77,7 @@ export async function openConnection() {
     el(
       "div.modal",
       {},
-      el("h3", {}, "Connection"),
+      el("h3", {}, "Connection", helpLink("Two-Computers")),
       status ? el("p.small", {}, status) : null,
       el("p.muted.small", {}, "This computer is the:"),
       choices,
