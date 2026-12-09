@@ -227,8 +227,9 @@ the Prayers of the People, in two parts:
   as it is to be read (*Mary*, *the Williams family*). Each name shows how
   many weeks it has been on the list; **Keep again** starts its weeks
   again, **✕** takes it off.
- A list from the *Prayers of the People
-Weaver* comes in with **Import Weaver list…**.
+
+A list from the *Prayers of the People Weaver* comes in with **Import
+Weaver list…**.
 
 A service follows the list, so its prayers change as soon as you save the
 list, until the list is checked for it: **To do → Check the prayer list**

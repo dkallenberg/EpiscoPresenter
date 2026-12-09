@@ -255,7 +255,8 @@ The usual rule is then:
 so the printed pages don't repeat the words, the congregation reads large
 words in the church, and people at home see both. "The words" are the text
 after the picture on its slide, up to the next heading, slide break or
-picture; rubrics are always kept.
+picture. Rubrics aren't counted as the words: they follow their own rule
+(the bulletin and the script, unless the rubric chooses other places).
 
 ![The Editor for a sung Opening Acclamation: Where it shows, then the music picture marked This music includes the words after it, then the Celebrant's and People's lines](images/music-with-words.jpg)
 

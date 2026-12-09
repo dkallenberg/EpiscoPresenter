@@ -156,6 +156,10 @@ Service settings** for the open service, for services in its rite.
 * The day's Proper Preface goes in where the prayer says "Here a Proper
   Preface is sung or said…", or after the presider's first words following
   "It is right to give … thanks and praise".
+* In a parish copy of a Prayers of the People, or one of your own, the
+  names from the prayer list go where you put markers such as `{Sick}` or
+  `{Bishops}` (**Insert name ▾** in the Editor). See [the wording around
+  the names](Bulletin-and-Script#the-wording-around-the-names).
 
 ## Propers
 
