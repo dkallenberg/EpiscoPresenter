@@ -9,6 +9,7 @@
 * [Planning services](Planning-Services)
 * [Editing items](Editing-Items)
 * [Bulletin and script](Bulletin-and-Script)
+* [Prayer list and prayer wording](Prayer-List)
 * [Library and media](Library-and-Media)
 
 **Sunday (EpiscoPresenter)**

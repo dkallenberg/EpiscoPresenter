@@ -32,6 +32,7 @@ after that they keep themselves up to date.
 | Plan Sundays, holy days and events | [Planning services](Planning-Services) |
 | Change the words, hymns, readings and psalm | [Editing items](Editing-Items) |
 | Make the bulletin and the script | [Bulletin and script](Bulletin-and-Script) |
+| Keep the prayer list and change how names are read in the prayers | [Prayer list and prayer wording](Prayer-List) |
 | Keep prayers, hymns, pictures and videos for later | [Library and media](Library-and-Media) |
 | Run the service on Sunday | [Running a service](Running-a-Service) |
 | Use a sanctuary computer and a live-stream computer | [Two computers](Two-Computers) |
