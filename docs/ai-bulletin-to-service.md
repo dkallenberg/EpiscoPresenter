@@ -64,9 +64,30 @@ YYYY-MM-DD-short-title/
    * If you can run code, also save the picture (see *Music images*).
 4. **Invent nothing.** Do not add a time, a hymn, a prayer, a slide or a
    name the bulletin does not have. Leave out any setting you don't know.
-5. **Fix nothing silently.** Copy obvious typos in the bulletin as printed,
-   and **list each one** for the user ("Commendation: 'a inner' is probably
-   'a sinner'"). They will fix the bulletin.
+   * **`time`:** set it only if the bulletin prints the time of the
+     service. Otherwise leave the key out; do not guess.
+   * **Mentioned but not printed:** when the bulletin only *names* a
+     piece ("The Cantor sings *Give Rest, O Christ* as the body is
+     blessed"), keep that sentence as a `[Rubric]` and nothing more. Do
+     not supply the words from the Prayer Book, the hymnal or memory, and
+     do not make a slide for it.
+   * **Only what the bulletin shows of a picture:** a Word file often
+     crops a picture (`<a:srcRect …>`), and the part that is cut off is
+     not in the bulletin. Use only the visible part: crop the saved
+     picture the same way, and do not copy words from the hidden part.
+5. **Fix nothing silently, and always report typos.** Copy the bulletin
+   as printed, including its mistakes. Then read it once more, *only* to
+   look for mistakes, and **list every one** in your report, with where
+   it is and what it probably should be:
+   * misspelt words ("a inner" for "a sinner")
+   * a name spelt two ways ("Hillard" and "Hilliard": check every name
+     against the cover)
+   * quotation marks that don't match (‘Sine Nomine”)
+   * a missing word or a doubled one
+
+   The report must have a **Typos** section even when there are none
+   ("Typos: none found"). The user fixes the bulletin, and can then ask
+   you to fix the service.
 
 ### How to work
 
@@ -83,11 +104,11 @@ YYYY-MM-DD-short-title/
    * If you cannot, output **every file in full**, each under a heading
      with its path (e.g. `liturgies/03-collect.ewm`), in its own code
      block, across several replies if needed (rule 2).
-6. **End with a short report:**
-   * the **choices you made** (colour, season, …)
-   * **typos** you noticed in the bulletin
-   * the **music pictures** you could not include (if you could not
-     extract them), by item
+6. **End with a short report** under three headings:
+   * **Choices:** the colour, the season and the like.
+   * **Typos:** every mistake in the bulletin (rule 5), or "none found".
+   * **Music not included:** the music pictures you could not save, by
+     item, or "none".
 
 ---
 
@@ -100,7 +121,7 @@ TOML. **Unknown keys are an error**, so use only the keys below. Plain
 ```toml
 title = "The Ordination of a Deacon"     # required
 date = "2026-12-12"                      # YYYY-MM-DD
-time = "10:00"                           # 24-hour, for the bulletin cover
+time = "10:00"                           # 24-hour; ONLY if the bulletin prints a time
 bishop = true                            # only if a bishop presides
 no_deacon = true                         # only if NO deacon serves (a priest takes the Deacon's parts)
 liturgy = "The Ordination of a Deacon"   # optional: the rite's name for the cover
@@ -209,6 +230,14 @@ bulletin: full
   line of its own (`[All]`, then the indented lines).
 * **Verse numbers:** in hymns and psalms, use the number as the role:
   `[1]`, `[2]`.
+* **Hymns and songs are not bold**, not even when everyone sings them:
+  write their verses, refrains and choruses in plain text. Bold is for
+  spoken and sung *responses* (`[People]`, `[All]`, `[Antiphon]`, the
+  people's psalm verses).
+* **One speaker name per person:** use the same name for the same person
+  all through the service. If the text says "Priest", write `[Priest]`
+  everywhere, even where a picture of the music labels the part
+  "Celebrant".
 * **Pictures:** `![alt text](media/file.png)` on a line of its own, with
   the path relative to the `.ewm` file. Music that **contains the words**
   takes `{words}` and is followed by the same words as text:
@@ -247,7 +276,7 @@ files `01-…`, `02-…` in that order. Use these patterns:
 | **Great Thanksgiving** | `type: eucharistic_prayer`, the whole prayer as printed (dialogue, preface, Sanctus, …, Amen), many slides; set `preface = "none"` in the plan |
 | **Sung parts printed as music images** | Extract them (below) and use `{words}` as shown above |
 | **"Thank you / reception / announcements" at the end** | `type: other`, `# heading` and text |
-| **Hymn printed only as music** (a picture, perhaps with no title in the text) | `type: hymn`; identify it from the picture's words (e.g. "Lift high the cross…" is *Lift High the Cross*, Hymn 473), its verses as text `[1] …` read from the picture, and the pictures if you can extract them; cue `bulletin = "full"` |
+| **Hymn printed only as music** (a picture, perhaps with no title in the text) | `type: hymn`; identify it from the picture's words (e.g. "Lift high the cross…" is *Lift High the Cross*, Hymn 473), its verses as plain text `[1] …` read from the picture. If you can save the picture, add `hymn_image: media/<name>.png`: the bulletin prints the picture in place of the words, and the slides show the words. Cue `bulletin = "full"` |
 | **Sung parts of the liturgy printed as music** (Sursum Corda, Sanctus, Amen, Lord's Prayer, fraction anthem) | The words as text in their place, with the picture and `{words}` if you can extract it (see *Music images*) |
 | **A chant with an antiphon that is not a psalm** (e.g. the Burial anthem "I am Resurrection and I am Life") | `type: prayer`, built like a psalm (3a): `# Antiphon` sections with `[Antiphon] **words**` (and the picture) where the bulletin repeats it, the verses as `[Cantor] …` between them, and the bulletin's rubric ("The antiphon is introduced by the Cantor…") as a `[Rubric]` line at the start |
 | **Rubrics** ("When the chime sounds…", "Please stand as able.", "The People may be seated") | `[Rubric] *…*` lines at the start of the item they come before; never dropped |
@@ -392,7 +421,9 @@ The rules for the Gospel and its acclamation:
   4. the text
   5. "The Gospel of the Lord." and its response
 * **The acclamation's slide** has the heading and the picture only, with
-  **no** `{words}`. The slides show the music alone.
+  **no** `{words}`. The slides show the music alone. Do not copy the
+  hymn's verses into the slide, even when the full hymn is in the picture
+  file: the bulletin usually shows only the Alleluia (see rule 4).
 * **The bulletin rubric:** the app adds *"All stand, as you are able. The
   Responsorial Alleluia is introduced by the Cantor and then repeated by
   the People."* itself. If the bulletin says something different, put a
@@ -413,19 +444,24 @@ The rules for the Gospel and its acclamation:
 
 In a `.docx`, pictures are in `word/media/` inside the zip, and
 `word/document.xml` gives their order (`r:embed` ids, resolved through
-`word/_rels/document.xml.rels`). A `<a:srcRect t=".." b="..">` crop is in
-thousandths of a percent. Then:
+`word/_rels/document.xml.rels`). The same picture can appear more than
+once, each time with a different crop: `<a:srcRect t=".." b="..">` gives
+the part cut off the top and the bottom, in thousandths of a percent
+(`t="1792" b="80122"` keeps from 1.8% to 19.9% of the height). Then:
 
-1. Look at each picture to identify it.
-2. **Flatten transparency onto white.** Hymn slides are white-on-black, and
+1. **Apply the bulletin's crop first.** What the bulletin cuts off is not
+   in the service. Where one picture is shown in several pieces that
+   together cover it all (split across a page break), use it whole.
+2. Look at each picture to identify it.
+3. **Flatten transparency onto white.** Hymn slides are white-on-black, and
    transparent music disappears on them.
-3. Convert TIFFs to PNG.
-4. Crop very tall pictures into pieces of a few systems each.
-5. Save them to `liturgies/media/` with descriptive names
+4. Convert TIFFs to PNG.
+5. Crop very tall pictures into pieces of a few systems each.
+6. Save them to `liturgies/media/` with descriptive names
    (`psalm-96-antiphon.png`, `psalm-96-tone.png`, `gospel-acclamation.png`).
    For a psalm, keep the antiphon's music line and the setting (tone) as
    **separate pictures**, cropped apart if they are printed together.
-6. Skip logos.
+7. Skip logos.
 
 For a PDF, render the music regions to PNG. If you cannot extract
 pictures, write the words as text only and **list the music the user
@@ -452,7 +488,10 @@ the files for `Insert`, `[Petition`, `TODO`, `from bulletin` and `here]`.
       picture if you could extract it) or on your list of pictures not
       included. No hymn is called "missing" when its music is printed.
 - [ ] **Nothing invented.** There is no time, hymn, slide or text that
-      isn't in the bulletin.
+      isn't in the bulletin. `time` is set only if the bulletin prints
+      one. A piece the bulletin only names (a Cantor's anthem, a choir
+      piece) is a rubric, not a slide. No words come from the cut-off part
+      of a picture.
 - [ ] **The order** matches the bulletin from first item to last.
 
 **Correct format:**
@@ -467,14 +506,20 @@ the files for `Insert`, `[Petition`, `TODO`, `from bulletin` and `here]`.
       lines and everyone's lines (`[People]`, `[All]`) are bold, and
       nothing else is.
 - [ ] **No `[Priest and People]`:** parts said together are `[All]`.
+- [ ] **Speaker names and hymns:** each person has one speaker name all
+      through the service, and hymn and song verses are not bold.
+- [ ] **Slide length:** no slide holds more than about 80 words or two
+      exchanges, sung items included.
 - [ ] **Psalms:** the antiphon is a `# Antiphon` section at the start,
       where the bulletin repeats it, and at the end. The setting is in
       `setting_image:`, not in the body.
 - [ ] **Gospel Acclamation:** one printed as music is the Gospel file's
       first slide, under `# Gospel Acclamation`.
 
-**Your report:** you have listed your choices, the bulletin's typos and any
-pictures not included.
+**Your report** has three headings:
+* **Choices:** the colour, the season and the like.
+* **Typos:** every mistake in the bulletin, or "none found".
+* **Music not included:** pictures you could not save, by item, or "none".
 
 If the user's computer has the EpiscoPresenter source, they can check the
 folder with

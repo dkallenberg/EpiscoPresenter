@@ -1,0 +1,151 @@
+title = "Requiem Eucharist for Dr. Richard Alan “Rick” Hilliard"
+date = "2026-12-13"
+liturgy = "Requiem Eucharist"
+season = "Advent"
+color = "White"
+rite = "II"
+preface = "none"
+
+[prelude]
+title = "Partita on ‘Sine Nomine’"
+composer = "Richard Proulx"
+
+[postlude]
+title = "Prelude and Fugue in g"
+composer = "Johann Sebastian Bach"
+
+[[cue]]
+file = "liturgies/01-processional-hymn.ewm"
+title = "Processional Hymn"
+bulletin = "reference"
+verses = [1, 2, 3, 4]
+
+[[cue]]
+file = "liturgies/02-anthem.ewm"
+title = "Anthem"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/03-salutation-and-collect.ewm"
+title = "Collect"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/04-first-reading.ewm"
+title = "First Reading"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/05-gradual.ewm"
+title = "Gradual: Psalm 23"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/06-second-reading.ewm"
+title = "Second Reading"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/07-gospel.ewm"
+title = "Gospel Reading"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/08-sermon.ewm"
+title = "The Sermon"
+bulletin = "title"
+
+[[cue]]
+file = "liturgies/09-apostles-creed.ewm"
+title = "The Apostles Creed"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/10-prayers-of-the-people.ewm"
+title = "Prayers of the People"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/11-peace.ewm"
+title = "The Peace"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/12-offertory-sentence.ewm"
+title = "Offertory Sentence"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/13-offertory-anthem.ewm"
+title = "Offertory Anthem"
+bulletin = "title"
+
+[[cue]]
+file = "liturgies/14-great-thanksgiving.ewm"
+title = "The Great Thanksgiving"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/15-lords-prayer.ewm"
+title = "The Lord’s Prayer"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/16-breaking-of-the-bread.ewm"
+title = "The Breaking of the Bread"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/17-communion.ewm"
+title = "Invitation to Communion"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/18-communion-hymn-1.ewm"
+title = "Music during Communion"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/19-communion-hymn-2.ewm"
+title = "Music during Communion"
+bulletin = "reference"
+
+[[cue]]
+file = "liturgies/20-postcommunion-song.ewm"
+title = "Postcommunion Song"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/21-postcommunion-prayer.ewm"
+title = "Postcommunion Prayer"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/22-commendation.ewm"
+title = "The Commendation"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/23-blessing.ewm"
+title = "The Blessing of the People"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/24-processional-hymn-out.ewm"
+title = "Processional Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/25-committal.ewm"
+title = "The Committal"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/26-dismissal.ewm"
+title = "The Dismissal"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/27-reception.ewm"
+title = "Reception"
+bulletin = "full"
