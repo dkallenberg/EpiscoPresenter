@@ -124,6 +124,9 @@ bulletin: full
 | `hymn_number` | Hymnal number: `517`, `S 161` |
 | `tune`, `words`, `music` | Hymn credits from the bulletin |
 | `composer` | For an `anthem` |
+| `antiphon` | Psalms: the antiphon's words, lines joined with ` / ` |
+| `antiphon_placed` | Psalms: `true` keeps the antiphons where you put them (use it when you copy a bulletin's placement) |
+| `setting_image` | Psalms: a picture of the chant or tone the verses are sung to, e.g. `media/psalm-tone.png` |
 | `bulletin` | As in the plan: `full`, `reference`, … |
 
 ### Body
@@ -187,8 +190,10 @@ files `01-…`, `02-…` in that order. Use these patterns:
 | Two hymns under one heading | Two items with the same cue `title` |
 | **Anthem** (title, composer) | `type: anthem`, `title:` the piece's title, `composer:`, body `*Title*, Composer`; cue `title = "Anthem"` (or "Offertory Anthem") |
 | **Reading** | `type: reading`, `citation:` (add the translation, e.g. `(CEB)`, if the bulletin names it), `# The First Reading` then `---`, then the text with no role (paragraphs or poetry lines, `---` between chunks), then `[Reader] The Word of the Lord.` / `[People] **Thanks be to God.**`. The app prints the text in the bulletin but by default shows only the title and responses on screen |
-| **Psalm** | `type: psalm`, `citation: Psalm 23`, `# Psalm 23`, then verses `[1] first half *` / `second half`; bold the verses the people say; two verses per slide |
-| **Gospel** | `type: gospel`, the announcement and response, `---`, `# The Holy Gospel`, `---`, the text, `---`, `[Deacon] The Gospel of the Lord.` / `[People] **Praise to you, Lord Christ.**` |
+| **Psalm** | See **3a**. Verses as `[1] first half *` / `second half`, the people's verses in bold, two per slide; an antiphon and the setting's music if the bulletin has them |
+| **Gospel Acclamation** (an Alleluia, or a verse, printed as music before the Gospel) | See **3b**. The first slide **of the Gospel's own file**, not a separate item |
+| **Gospel Acclamation, Sequence or Gradual sung as a hymn** ("Gospel Acclamation … Hymn 379") | A separate hymn item before the Gospel, like any hymn (by number, or with its words); cue `title = "Gospel Acclamation"` |
+| **Gospel** | See **3b**: the announcement and response, `---`, `# The Holy Gospel`, `---`, the text, `---`, `[Deacon] The Gospel of the Lord.` / `[People] **Praise to you, Lord Christ.**` |
 | **Sermon / Homily** | `type: homily`, `# The Homily` with the preacher's name and title on the next lines |
 | **Great Thanksgiving** | `type: eucharistic_prayer`, the whole prayer as printed (dialogue, preface, Sanctus, …, Amen), many slides; set `preface = "none"` in the plan |
 | **Sung parts printed as music images** | Extract them (below) and use `{words}` as shown above |
@@ -197,6 +202,158 @@ files `01-…`, `02-…` in that order. Use these patterns:
 
 Where a bulletin gives alternatives for several people ("they/she",
 "Noah/Nan"), keep them **exactly as printed**.
+
+### 3a. Psalms: antiphon and musical setting
+
+A psalm may be said (no music) or sung. A sung psalm can have:
+
+* **an antiphon (refrain):** a short line everyone sings before the psalm,
+  at the end, and often between verses. Bulletins mark it with "Antiphon",
+  "Refrain" or "R", and usually print its music.
+* **a musical setting:** the chant or psalm tone the verses are sung to,
+  printed as a line of music, often with "Tone" or "Chant" and a composer.
+
+Write the psalm like this:
+
+```markdown
+---
+title: Psalm 96:1-9
+type: psalm
+citation: Psalm 96:1-9
+antiphon: Sing to the Lord a new song; / sing to the Lord, all the whole earth.
+antiphon_placed: true
+setting_image: media/psalm-96-tone.png
+bulletin: full
+---
+
+# Antiphon
+![Antiphon](media/psalm-96-antiphon.png)
+[Antiphon] **Sing to the Lord a new song;**
+**sing to the Lord, all the whole earth.**
+
+# Psalm 96:1-9
+[1] Sing to the Lord a new song; *
+sing to the Lord, all the whole earth.
+[2] **Sing to the Lord and bless his Name; ***
+**proclaim the good news of his salvation from day to day.**
+
+---
+
+[3] Declare his glory among the nations *
+and his wonders among all peoples.
+[4] **For great is the Lord and greatly to be praised; ***
+**he is more to be feared than all gods.**
+
+# Antiphon
+![Antiphon](media/psalm-96-antiphon.png)
+[Antiphon] **Sing to the Lord a new song;**
+**sing to the Lord, all the whole earth.**
+
+# Psalm 96:1-9
+[5] As for all the gods of the nations, they are but idols; *
+but it is the Lord who made the heavens.
+...
+
+# Antiphon
+![Antiphon](media/psalm-96-antiphon.png)
+[Antiphon] **Sing to the Lord a new song;**
+**sing to the Lord, all the whole earth.**
+```
+
+The rules for psalms:
+
+* **The antiphon** is its own section, every time it is sung:
+  1. a `# Antiphon` heading
+  2. the music picture, if any, with **no** `{words}`
+  3. the words as an `[Antiphon]` paragraph, every line bold
+* Put the antiphon at the **start**, wherever the bulletin repeats it
+  (often after the verse marked "Antiphon", "R" or "Refrain"), and at the
+  **end**. After each antiphon in the middle, repeat the psalm's heading
+  (`# Psalm 96:1-9`) before the next verse.
+* Set `antiphon:` to the words, with lines joined by ` / `. Set
+  `antiphon_placed: true`, so that the app's Psalm layout keeps the
+  antiphons where you put them.
+* **The setting** (chant or tone) goes in `setting_image:` in the front
+  matter, not in the body. The app prints it in the bulletin under the
+  antiphon and shows it on the live stream with every verse. If there is
+  no picture of it, leave the key out and tell the user which setting the
+  bulletin names (e.g. "Tone 8, Anglican chant by …").
+* **The verses** use their number as the role (`[1]`, `[2]`, …). A
+  verse's two halves are split at the `*`, each on its own line.
+  * Bold every line of a verse the **people** sing or say.
+  * A verse the choir or cantor sings, or the leader says, is plain.
+  * If the bulletin doesn't show who says what, do as in a responsive
+    reading: odd verses plain, even verses bold.
+  * When a bolded half-verse ends with the pointing asterisk, write
+    `**…; ***` (bold closes, then the `*`).
+* Put **two verses per slide** with `---` between pairs. A new
+  `# Antiphon` section also starts a slide.
+* **Without an antiphon**, write only the `# Psalm …` heading and the
+  verses. A setting picture can still go in `setting_image:`.
+* **Leave out** the bulletin's printed directions ("The Cantor introduces
+  the antiphon…", "The people are invited to join…") and the word
+  "Antiphon" at the end of verses. The app prints these itself when the
+  psalm has an antiphon.
+
+### 3b. The Gospel and the Gospel Acclamation
+
+When the bulletin prints **music for the Alleluia or a Gospel acclamation**
+(the verse before the Gospel), put it in the **Gospel's own file** as its
+first slide, under a heading named exactly `Gospel Acclamation`:
+
+```markdown
+---
+title: The Holy Gospel
+type: gospel
+citation: Luke 22:24-27
+bulletin: full
+---
+
+# Gospel Acclamation
+![Alleluia](media/gospel-acclamation.png)
+
+---
+
+[Deacon] The Holy Gospel of our Lord Jesus Christ according to Luke.
+[People] **Glory to you, Lord Christ.**
+
+---
+
+# The Holy Gospel
+---
+An argument broke out among the disciples ...
+
+---
+
+[Deacon] The Gospel of the Lord.
+[People] **Praise to you, Lord Christ.**
+```
+
+The rules for the Gospel and its acclamation:
+
+* **Slide order:**
+  1. the acclamation's music
+  2. the announcement and its response
+  3. the title slide (`# The Holy Gospel` then `---`)
+  4. the text
+  5. "The Gospel of the Lord." and its response
+* **The acclamation's slide** has the heading and the picture only, with
+  **no** `{words}`. The slides show the music alone.
+* **The bulletin rubric:** the app adds *"All stand, as you are able. The
+  Responsorial Alleluia is introduced by the Cantor and then repeated by
+  the People."* itself. If the bulletin says something different, put a
+  `[Rubric] *…*` line on the acclamation's slide, after the picture, and
+  it is printed instead.
+* **No picture of the music:** if the bulletin only prints the
+  acclamation's words (e.g. "Alleluia. Alleluia. *verse* Alleluia."), put
+  them on that slide instead: `[Cantor]` for the cantor's lines, and
+  `[People] **…**` for the people's lines. If you cannot extract a picture
+  the bulletin has, do the same and tell the user to add the music.
+* **Sung as a hymn:** an acclamation sung as a hymn from the hymnal (a
+  number), and a Sequence hymn, are separate hymn items just before the
+  Gospel, not slides in the Gospel.
+* **Keep the bulletin's wording** of the announcement (e.g. "our Savior
+  Jesus Christ").
 
 ### Music images (only if you can run code)
 
@@ -210,7 +367,10 @@ thousandths of a percent. Then:
    transparent music disappears on them.
 3. Convert TIFFs to PNG.
 4. Crop very tall pictures into pieces of a few systems each.
-5. Save them to `liturgies/media/` with descriptive names.
+5. Save them to `liturgies/media/` with descriptive names
+   (`psalm-96-antiphon.png`, `psalm-96-tone.png`, `gospel-acclamation.png`).
+   For a psalm, keep the antiphon's music line and the setting (tone) as
+   **separate pictures**, cropped apart if they are printed together.
 6. Skip logos.
 
 For a PDF, render the music regions to PNG. If you cannot extract
@@ -228,6 +388,11 @@ should add**.
 - [ ] Every `.ewm` starts with `---`, has `title:` and `type:`, and closes
       its header with `---`.
 - [ ] Every `**` opens and closes on the same line.
+- [ ] A psalm's antiphon is a `# Antiphon` section at the start, where the
+      bulletin repeats it, and at the end. Its setting is in
+      `setting_image:`, not in the body.
+- [ ] A Gospel Acclamation printed as music is the Gospel file's first
+      slide, under `# Gospel Acclamation`.
 - [ ] The people's and everyone's lines are bold, and nothing else is.
 - [ ] Nothing is summarised or left out. Every prayer, response and printed
       verse is there in full, in the bulletin's wording.
