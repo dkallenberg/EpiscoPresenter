@@ -48,7 +48,7 @@ export function backgroundCss(service, cue, value, fit = "fill") {
   if (!value) return "#000";
   if (value === "key") return keyColor(service);
   if (/^(#|rgb|hsl)/i.test(value)) return value;
-  const url = builtinUrl(value, color, seasonOf(service, cue)) ?? backgroundUrl(service, value);
+  const url = builtinUrl(value, color, seasonOf(service, cue), service?.background_set) ?? backgroundUrl(service, value);
   const size = { fill: "cover", fit: "contain", stretch: "100% 100%" }[fit] ?? "cover";
   return `#000 url("${url}") center / ${size} no-repeat`;
 }
@@ -66,7 +66,7 @@ const seasonOf = (service, cue) => cue?.content?.document?.meta?.season ?? servi
 function paintLowerThirdFrame(stage, service, cue) {
   const color = cue?.color ?? service?.color ?? "Green";
   const layer = el("div", "bg lt-frame");
-  layer.style.background = `url("${lowerThirdFrame(color, seasonOf(service, cue))}") center / 100% 100% no-repeat`;
+  layer.style.background = `url("${lowerThirdFrame(color, seasonOf(service, cue), service?.background_set)}") center / 100% 100% no-repeat`;
   stage.append(layer);
 }
 
@@ -903,7 +903,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
   const look = slide?.[output] ?? cue[output];
   if (!look) return;
   // A season's lower-third box may be light (White): its words are dark.
-  const boxText = look.layout === "lower_third" && look.background === "key" && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue)) : null;
+  const boxText = look.layout === "lower_third" && look.background === "key" && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue), service?.background_set) : null;
   stage.classList.add(`layout-${look.layout}`, `tone-${boxText ?? look.tone}`, `cat-${cue.category}`);
   lightBox = boxText === "dark";
   // Planned blank (or an item for the other screen only): black on the

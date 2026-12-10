@@ -9,6 +9,7 @@
 //!    with `displays.open_at_start`.
 
 mod autosave;
+mod bgsets;
 mod bulletin;
 mod cache;
 mod closing;
@@ -334,6 +335,12 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             library::reading_url,
             library::open_passage,
             help::open_help,
+            bgsets::background_sets,
+            commands::set_service_background_set,
+            bgsets::background_set_save,
+            bgsets::background_set_delete,
+            bgsets::background_set_add_pictures,
+            bgsets::background_set_remove_picture,
             library::hymn_set_text,
             library::library_import_hymns,
             library::library_create_from_text,

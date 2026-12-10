@@ -74,6 +74,10 @@ pub struct Service {
     /// Colour the stream's lower thirds are keyed on (default blue).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stream_key: Option<String>,
+    /// The parish's background set this service uses (its folder name in
+    /// `backgrounds/sets/`); `None` chooses by the colour and season.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub background_set: Option<String>,
     /// Rite I (traditional) or Rite II (contemporary); `None` is Rite II.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rite: Option<crate::bcp::Rite>,
@@ -877,6 +881,7 @@ impl Service {
             color,
             announcements_deck: plan.announcements_deck,
             stream_key: plan.stream_key,
+            background_set: plan.background_set.filter(|s| !s.is_empty()),
             deck_slides: plan.deck_slides.filter(|n| *n > 0),
             looks: plan.looks,
             rite: plan.rite.as_deref().and_then(crate::bcp::Rite::parse),
@@ -1059,6 +1064,7 @@ impl Service {
             color: self.color.filter(|c| Some(*c) != self.season.map(Season::default_color)).map(|c| c.label().into()),
             announcements_deck: self.announcements_deck.clone(),
             stream_key: self.stream_key.clone(),
+            background_set: self.background_set.clone(),
             deck_slides: self.deck_slides,
             rite: self.rite.filter(|r| *r == crate::bcp::Rite::One).map(|_| "I".into()),
             track: self.track.filter(|t| *t == 2),
@@ -1118,6 +1124,8 @@ struct ServicePlan {
     announcements_deck: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     stream_key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    background_set: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     deck_slides: Option<u32>,
     /// `"I"` or `"II"`.
@@ -1628,6 +1636,7 @@ mod tests {
             title = "Eucharist"
             season = "Pentecost"
             stream_key = "#00ff00"
+            background_set = "patronal"
             [looks.psalm.sanctuary]
             background = "backgrounds/prayer.png"
             [looks.hymn.stream]
@@ -1668,6 +1677,8 @@ mod tests {
         let again = Service::from_plan_str(&toml, &dir).unwrap().service;
         assert_eq!(again.looks, s.looks);
         assert_eq!(again.stream_key, s.stream_key);
+        assert_eq!(s.background_set.as_deref(), Some("patronal"));
+        assert_eq!(again.background_set, s.background_set, "the chosen background set is kept");
         assert_eq!(again.cues, s.cues);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -15,6 +15,7 @@
       import { connectStore, activeSlide, invoke } from "/js/bridge.js";
       import { mountStage, renderSanctuary } from "/js/render.js";
       import { onDeckChange } from "/js/deckpdf.js";
+      import { onArtworkChange } from "/js/backgrounds.js";
       const stage = mountStage(document.getElementById("host"));
       // Esc leaves full screen; a double-click toggles it.
       const fullscreen = (value) => invoke("output_set_fullscreen", { output: "sanctuary", fullscreen: value }).catch(() => {});
@@ -28,6 +29,11 @@
       // playing video is never started again.
       onDeckChange(() => {
         if (last && stage.querySelector(".deck-frame, .deck-img, .score-missing")) draw(last);
+      });
+      // The parish's background sets changed: draw again (not over a
+      // playing video, which would start again).
+      onArtworkChange(() => {
+        if (last && !stage.querySelector("video")) draw(last);
       });
     </script>
   </body>
