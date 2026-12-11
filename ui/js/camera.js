@@ -36,6 +36,12 @@ const constraints = (deviceId) => ({
 
 const hasMedia = () => Boolean(navigator.mediaDevices?.getUserMedia);
 
+/** Where to allow the camera on this computer's system. */
+export const allowCameraWhere = () =>
+  /Windows/i.test(navigator.userAgent)
+    ? "Settings → Privacy & security → Camera (turn on Camera access and Let desktop apps access your camera)"
+    : "System Settings → Privacy & Security → Camera";
+
 /** The video devices, with their names. Names are only given once the app
  *  may use the camera, so this asks first (and stops that test at once). */
 export async function listCameras() {
@@ -66,7 +72,7 @@ export async function openCamera(label = chosenCamera()) {
     const denied = e?.name === "NotAllowedError" || e?.name === "SecurityError";
     const reason = denied ? "denied" : "missing";
     const message = denied
-      ? "EpiscoPresenter may not use the camera. Allow it in System Settings → Privacy & Security → Camera, then open the sanctuary screen again."
+      ? `EpiscoPresenter may not use the camera. Allow it in ${allowCameraWhere()}, then open the sanctuary screen again.`
       : e?.name === "NotFoundError" || e?.name === "OverconstrainedError"
         ? "No camera is connected."
         : e?.message || "The camera could not be opened.";

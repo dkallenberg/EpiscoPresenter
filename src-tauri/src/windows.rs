@@ -8,6 +8,7 @@
 
 use episco_sync::{NodeConfig, OutputKind};
 use serde::Serialize;
+use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::{
     AppHandle, Emitter, Manager, Monitor, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
@@ -73,6 +74,19 @@ fn window_for(app: &AppHandle, output: OutputKind) -> tauri::Result<WebviewWindo
     if output == OutputKind::Stream {
         // Keyed overlay: the page paints only the text zones.
         builder = builder.transparent(true);
+    }
+    if output == OutputKind::Sanctuary {
+        // The live camera (⚙ Settings → Sanctuary camera…): allowed without
+        // asking, since a question would appear full screen on the
+        // projector, where nobody at the desk sees it (Windows' WebView2
+        // asks by default; on macOS wry already allows it, and macOS asks
+        // once for the whole app). The camera is opened only once one is
+        // chosen in Settings. No sound is ever taken.
+        builder = builder.on_permission_request(|_, kind| match kind {
+            PermissionKind::Camera => PermissionResponse::Allow,
+            PermissionKind::Microphone => PermissionResponse::Deny,
+            _ => PermissionResponse::Default,
+        });
     }
     let window = builder.build()?;
     let handle = app.clone();

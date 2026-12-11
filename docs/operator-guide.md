@@ -356,7 +356,12 @@ so it appears at once. If the camera is unplugged the slide stays up,
 the button reads **Camera ⚠**, and the picture comes back by itself when it
 is plugged in again. No sound is taken from the camera.
 
-Camera access inside the app needs macOS 12 or later.
+Camera access inside the app needs macOS 12 or later, or Windows 10 or 11.
+On Windows, **Settings → Privacy & security → Camera** must have **Camera
+access** and **Let desktop apps access your camera** on, and the first time
+**Sanctuary camera…** opens, Windows may ask whether the app may use the
+camera: choose **Allow**. The sanctuary screen itself never asks (a
+question there would be full screen on the projector).
 
 ## Tablet remote
 

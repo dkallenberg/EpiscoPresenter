@@ -16,10 +16,16 @@ has the camera from the video switcher.
    * or any **webcam**.
 2. In EpiscoPresenter: **⚙ Settings → Sanctuary camera…**. Choose the
    camera; the window shows its picture. Click **Save**.
-3. The first time, macOS asks whether EpiscoPresenter may use the camera.
-   Choose **OK**. (If you chose Don't Allow: System Settings → Privacy &
-   Security → Camera, turn EpiscoPresenter on, and open the sanctuary screen
-   again.)
+3. The first time, the computer asks whether EpiscoPresenter may use the
+   camera. Choose **OK** (Mac) or **Allow** (Windows).
+   * **Mac:** if you chose Don't Allow, go to System Settings → Privacy &
+     Security → Camera, turn EpiscoPresenter on, and open the sanctuary
+     screen again.
+   * **Windows:** Settings → Privacy & security → Camera must have **Camera
+     access** and **Let desktop apps access your camera** turned on.
+
+The sanctuary screen never asks (a question there would appear full screen
+on the projector).
 
 The choice is kept on this computer only. Until a camera is chosen,
 EpiscoPresenter never opens one.
@@ -48,4 +54,5 @@ slide. The live stream's slides never change for the camera.
   that shows in Photo Booth or QuickTime (File → New Movie Recording) should
   show here too.
 * **Not allowed:** see step 3 above.
-* Camera access inside the app needs **macOS 12** or later.
+* Camera access inside the app needs **macOS 12** or later, or **Windows 10
+  or 11**.

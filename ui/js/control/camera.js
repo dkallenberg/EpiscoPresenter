@@ -6,7 +6,7 @@
 // The choice belongs to this computer, so it is kept here (localStorage),
 // not in the service. The sanctuary window runs the camera (/js/camera.js).
 
-import { cameraStatus, chooseCamera, chosenCamera, listCameras, openCamera, watchCameraStatus } from "/js/camera.js";
+import { allowCameraWhere, cameraStatus, chooseCamera, chosenCamera, listCameras, openCamera, watchCameraStatus } from "/js/camera.js";
 import { app, el, helpLink } from "/js/control/util.js";
 
 const PROBLEM = {
@@ -80,7 +80,7 @@ export async function openCameraSettings() {
     } catch (e) {
       note.textContent =
         e?.name === "NotAllowedError"
-          ? "EpiscoPresenter may not use the camera. Allow it in System Settings → Privacy & Security → Camera, then open this window again."
+          ? `EpiscoPresenter may not use the camera. Allow it in ${allowCameraWhere()}, then open this window again. On Windows, if a box asked whether this app may use the camera, choose Allow.`
           : e?.name === "NotFoundError"
             ? "No camera is connected to this computer. Plug in the video switcher's USB cable (or a capture device) and press Look again."
             : e.message;
