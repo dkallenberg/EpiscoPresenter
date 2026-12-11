@@ -19,7 +19,7 @@ import { deckError, load as loadDeck, onDeckChange, pageCount } from "/js/deckpd
 import { initLibrary } from "/js/control/library.js";
 import { openServiceSettings } from "/js/control/looks.js";
 import { initSlides } from "/js/control/slides.js";
-import { initStage } from "/js/control/stage.js";
+import { initCameraPreview, initStage } from "/js/control/stage.js";
 import { initTimeline } from "/js/control/timeline.js";
 import { app, call, friendly, openHelp, reportWarnings, toast } from "/js/control/util.js";
 import { openConnection } from "/js/control/connection.js";
@@ -314,6 +314,7 @@ if (!inTauri) {
     // The planner opens on its documents; the slides are a tab away.
     $("btn-docs").click();
   }
+  if (app.mode !== "planner") initCameraPreview();
   initStorage();
   initDriveUpload(() => renderTopbar());
   initHandoff();

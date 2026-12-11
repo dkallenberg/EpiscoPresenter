@@ -38,7 +38,9 @@ EpiscoPresenter never opens one.
 | **Camera** on the [tablet remote](Tablet-Remote) | The same. |
 | A planned item | In the Editor, **Appearance → Sanctuary**, choose the look **Live camera: what the stream shows (no slide)**. |
 
-The sanctuary preview shows **● Live camera** where the camera will be.
+The **Sanctuary** preview on the control screen shows the camera's live
+picture while it's up, so you can see what the congregation sees. (The
+slide thumbnails show **● Live camera** instead.)
 
 The ATEM's USB output is the same picture as the stream: the camera with
 the stream computer's lower thirds and slides keyed over it. So while the

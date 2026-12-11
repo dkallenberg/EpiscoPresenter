@@ -78,9 +78,17 @@ function paintLowerThirdFrame(stage, service, cue) {
 const CAMERA_STILL = "#1d2229 radial-gradient(circle at 50% 42%, #3a4350 0 9%, transparent 9.5%) no-repeat";
 
 /** The live camera on the stage. In the sanctuary window it is the one
- *  running camera; elsewhere (previews) a still marked "Live camera".
- *  Returns false when the sanctuary window has no picture from it. */
+ *  running camera, and in the control window's Sanctuary preview
+ *  (`cameraPreview`) its small copy; elsewhere (thumbnails), or while the
+ *  preview has no picture, a still marked "Live camera". Returns false when
+ *  the sanctuary window has no picture from it. */
 function cameraLayer(stage, opts) {
+  if ((opts.live || opts.cameraPreview) && cameraLive()) {
+    const v = cameraVideo();
+    stage.append(v);
+    if (v.paused) v.play().catch(() => {});
+    return true;
+  }
   if (!opts.live) {
     const still = el("div", "bg camera-still");
     still.style.background = CAMERA_STILL;
@@ -88,11 +96,7 @@ function cameraLayer(stage, opts) {
     stage.append(still);
     return true;
   }
-  if (!cameraLive()) return false;
-  const v = cameraVideo();
-  stage.append(v);
-  if (v.paused) v.play().catch(() => {});
-  return true;
+  return false;
 }
 
 export const isVideo = (value) => /\.(mp4|m4v|mov|webm|ogv)$/i.test(value ?? "");

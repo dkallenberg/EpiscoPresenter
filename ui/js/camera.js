@@ -10,6 +10,8 @@
 //
 // The sanctuary window reports how the camera is doing in localStorage
 // (`camera.status`), which the control window reads (same app, same origin).
+// The control window runs a small copy of the camera for its Sanctuary
+// preview (runCamera({ preview: true })), which reports nothing.
 
 const CHOICE = "camera.device";
 const STATUS = "camera.status";
@@ -26,12 +28,16 @@ export const chosenCamera = () => store.get(CHOICE) || null;
 
 export function chooseCamera(label) {
   store.set(CHOICE, label || null);
+  // Other windows hear of it through the storage event; this one now.
+  if (running) Promise.resolve(opening).then(start);
 }
 
-/** Video constraints: full HD if the device offers it, no sound. */
-const constraints = (deviceId) => ({
+/** Video constraints, no sound: full HD for the screen, small for a preview. */
+const FULL = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } };
+const SMALL = { width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 30 } };
+const constraints = (deviceId, size = FULL) => ({
   audio: false,
-  video: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 60 } },
+  video: { ...(deviceId ? { deviceId: { exact: deviceId } } : {}), ...size },
 });
 
 const hasMedia = () => Boolean(navigator.mediaDevices?.getUserMedia);
@@ -57,7 +63,7 @@ export async function listCameras() {
 
 /** Opens the camera with this name (or the default one). Throws a `missing` or
  *  `denied` error the caller can show. */
-export async function openCamera(label = chosenCamera()) {
+export async function openCamera(label = chosenCamera(), size = FULL) {
   if (!hasMedia()) throw Object.assign(new Error("This computer's web view cannot use cameras."), { reason: "unsupported" });
   try {
     let id = null;
@@ -66,7 +72,7 @@ export async function openCamera(label = chosenCamera()) {
       id = cams.find((c) => c.label === label)?.id;
       if (!id) throw Object.assign(new Error(`“${label}” is not connected.`), { reason: "missing" });
     }
-    return await navigator.mediaDevices.getUserMedia(constraints(id));
+    return await navigator.mediaDevices.getUserMedia(constraints(id, size));
   } catch (e) {
     if (e.reason) throw e;
     const denied = e?.name === "NotAllowedError" || e?.name === "SecurityError";
@@ -87,11 +93,15 @@ let stream = null;
 let state = { state: "off", message: "" };
 let retry = null;
 let opening = null;
+let running = false;
+// The sanctuary window reports to the control window; a preview does not.
+let reporting = true;
+let size = FULL;
 const listeners = new Set();
 
 function report(next) {
   state = { ...next, label: chosenCamera(), at: Date.now() };
-  store.set(STATUS, JSON.stringify(state));
+  if (reporting) store.set(STATUS, JSON.stringify(state));
   for (const cb of listeners) cb(state);
 }
 
@@ -116,7 +126,7 @@ async function openChosen() {
   stop();
   if (!chosenCamera()) return report({ state: "off", message: "" });
   try {
-    stream = await openCamera();
+    stream = await openCamera(chosenCamera(), size);
     const track = stream.getVideoTracks()[0];
     // Unplugged: wait for it to come back.
     track?.addEventListener("ended", () => {
@@ -156,8 +166,13 @@ export function onCameraChange(cb) {
   return () => listeners.delete(cb);
 }
 
-/** Starts the camera in this (sanctuary) window and keeps it running. */
-export function runCamera() {
+/** Starts the camera in this window and keeps it running: full size in the
+ *  sanctuary window, small with `preview` (the control window's Sanctuary
+ *  preview). */
+export function runCamera({ preview = false } = {}) {
+  reporting = !preview;
+  size = preview ? SMALL : FULL;
+  running = true;
   if (!hasMedia()) return report({ state: chosenCamera() ? "unsupported" : "off", message: "This computer's web view cannot use cameras." });
   start();
   navigator.mediaDevices.addEventListener?.("devicechange", () => {
@@ -169,7 +184,7 @@ export function runCamera() {
   });
   window.addEventListener("beforeunload", () => {
     stop();
-    store.set(STATUS, JSON.stringify({ state: "closed", at: Date.now() }));
+    if (reporting) store.set(STATUS, JSON.stringify({ state: "closed", at: Date.now() }));
   });
 }
 

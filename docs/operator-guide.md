@@ -352,7 +352,9 @@ the camera is up, the sanctuary shows the stream's words and none of its
 own slide. Nothing on the stream changes.
 
 The sanctuary screen opens the camera when it opens and keeps it running,
-so it appears at once. If the camera is unplugged the slide stays up,
+so it appears at once. The control screen's **Sanctuary** preview shows
+the live picture too (a small copy, so it costs the computer little); the
+slide thumbnails show **● Live camera**. If the camera is unplugged the slide stays up,
 the button reads **Camera ⚠**, and the picture comes back by itself when it
 is plugged in again. No sound is taken from the camera.
 
