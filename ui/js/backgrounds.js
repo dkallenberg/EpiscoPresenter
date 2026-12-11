@@ -203,26 +203,113 @@ function artworkSet(color, season) {
   return null;
 }
 
-/** Parish artwork for a design in a colour (and season), if there is any. */
-export function artworkUrl(design, color, season) {
+// ---------- the parish's own sets ----------
+// Made in ⚙ Settings → Background sets… (src-tauri/src/bgsets.rs): a
+// folder of pictures in the parish library, named by the place each is for,
+// used for the colours and seasons the set names, or for a service that
+// chooses it. A place a set has no picture for falls back to the built-in
+// set (or the drawn design).
+
+const T = typeof window !== "undefined" ? window.__TAURI__ : null;
+let parishSets = [];
+const artworkListeners = new Set();
+
+/** Calls `cb` when the parish's sets change (a window then draws again). */
+export function onArtworkChange(cb) {
+  artworkListeners.add(cb);
+  return () => artworkListeners.delete(cb);
+}
+
+/** The parish's sets, as background_sets gives them. */
+export const parishBackgroundSets = () => parishSets;
+
+// A picture replaced under the same name is shown anew (the asset protocol
+// ignores the query).
+let loads = 0;
+export const setFileUrl = (path) => `${T?.core?.convertFileSrc ? T.core.convertFileSrc(path) : path}?v=${loads}`;
+const fileUrl = setFileUrl;
+
+/** A parish set as artwork, by the same names as the built-in sets. */
+function parishArtwork(s) {
+  const out = {};
+  for (const [role, path] of Object.entries(s.files ?? {})) out[role === "lower-third-frame" ? "frame" : role] = fileUrl(path);
+  if (s.dark_text) out.lowerThirdText = "dark";
+  return out;
+}
+
+async function loadParishSets() {
+  if (!T?.core?.invoke) return;
+  try {
+    loads += 1;
+    parishSets = (await T.core.invoke("background_sets")) ?? [];
+  } catch {
+    parishSets = [];
+  }
+  artworkListeners.forEach((cb) => cb());
+}
+if (T?.event?.listen) {
+  loadParishSets();
+  // Changed here, arrived from another computer, or another library folder.
+  for (const ev of ["episco://backgrounds", "episco://library", "episco://storage"]) T.event.listen(ev, () => loadParishSets());
+}
+
+/** The parish set for a colour and season: the service's choice (`chosen`,
+ *  a set's id), else the set naming both the colour and the season, then
+ *  one naming either. A set naming neither is used only when chosen. */
+function parishSetFor(color, season, chosen) {
+  if (chosen) {
+    const s = parishSets.find((x) => x.id === chosen);
+    if (s) return s;
+  }
+  let best = null;
+  let bestScore = 0;
+  for (const s of parishSets) {
+    const colors = s.colors ?? [];
+    const seasons = s.seasons ?? [];
+    if (!colors.length && !seasons.length) continue;
+    if (colors.length && !colors.includes(color)) continue;
+    if (seasons.length && !seasons.includes(season)) continue;
+    const score = (colors.length ? 1 : 0) + (seasons.length ? 1 : 0);
+    if (score > bestScore) [best, bestScore] = [s, score];
+  }
+  return best;
+}
+
+/** One place's artwork: the parish set's picture, else the built-in set's. */
+function artworkFor(design, color, season, chosen) {
+  const own = parishSetFor(color, season, chosen);
+  if (own) {
+    const art = parishArtwork(own);
+    if (art[design]) return art[design];
+    // A set without charcoal glass uses its coloured glass, as Advent's does.
+    if (design === "glass-charcoal" && art["glass-dark"]) return art["glass-dark"];
+  }
   return artworkSet(color, season)?.[design] ?? null;
+}
+
+/** Parish artwork for a design in a colour (and season), if there is any.
+ *  `chosen`: the parish set the service uses, if it chose one. */
+export function artworkUrl(design, color, season, chosen = null) {
+  return artworkFor(design, color, season, chosen);
 }
 
 /** The lower-third box (cut out of the artwork) for a colour and season;
  *  the green set's where there is none. */
-export function lowerThirdFrame(color, season) {
-  return artworkSet(color, season)?.frame ?? ARTWORK.green.frame;
+export function lowerThirdFrame(color, season, chosen = null) {
+  return artworkFor("frame", color, season, chosen) ?? ARTWORK.green.frame;
 }
 
 /** The text colour a set's lower-third box needs ("dark" on a light box). */
-export function lowerThirdText(color, season) {
+export function lowerThirdText(color, season, chosen = null) {
+  const own = parishSetFor(color, season, chosen);
+  if (own?.files?.["lower-third-frame"] || own?.files?.["lower-third"]) return own.dark_text ? "dark" : null;
   return artworkSet(color, season)?.lowerThirdText ?? null;
 }
 
 /** URL for a built-in background in a liturgical colour, or null. */
-export function builtinUrl(name, color, season) {
+export function builtinUrl(name, color, season, chosen = null) {
   const id = name.replace(/^builtin:/, "");
-  const art = artworkUrl(id, color, season);
+  const art = artworkUrl(id, color, season, chosen);
   if (art) return art;
   const design = DESIGNS[id];
   if (!design) return null;

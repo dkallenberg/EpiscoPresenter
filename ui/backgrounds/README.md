@@ -20,4 +20,5 @@ A set may lack one (Advent and Lent have no charcoal glass); `ARTWORK` in
 built-in designs of the same names. See docs/backgrounds.md.
 
 Service-specific images belong in a `backgrounds/` folder beside the service
-plan, not here.
+plan, not here. A parish's own sets are made in the app (⚙ Settings →
+Background sets…) and kept in the parish library, not here.

@@ -712,7 +712,8 @@ fn work_title(cue: &Cue) -> Option<String> {
     if let Some(t) = meta.extra("sermon_title").map(str::trim).filter(|t| !t.is_empty()) {
         return Some(t.to_string());
     }
-    (!meta.title.is_empty() && meta.title != cue.title).then(|| meta.title.clone())
+    // (A text's description, "(traditional)", is for the Library only.)
+    (!meta.title.is_empty() && meta.service_title() != cue.title).then(|| meta.service_title())
 }
 
 fn resolve(src: &str, cue: &Cue, root: Option<&Path>) -> Option<PathBuf> {

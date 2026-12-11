@@ -513,6 +513,20 @@ pub struct ServiceDetails {
     preface: Option<String>,
 }
 
+/// The parish background set the service uses (Service settings); none
+/// chooses by the colour and season.
+#[tauri::command]
+pub fn set_service_background_set(engine: State<'_, Engine>, id: Option<String>) -> CmdResult<()> {
+    let id = id.map(|i| i.trim().to_string()).filter(|i| !i.is_empty());
+    engine.edit_service(|s| {
+        if s.background_set != id {
+            s.background_set = id;
+            s.modified = true;
+        }
+        Ok(())
+    })
+}
+
 /// The announcements' Google Slides link alone (To do). A new link forgets
 /// the old deck's slide count.
 #[tauri::command]

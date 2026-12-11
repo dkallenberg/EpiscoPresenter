@@ -11,6 +11,8 @@ import { initInUse, viewOnly } from "/js/control/inuse.js";
 import { initUndo } from "/js/control/undo.js";
 import { initUpdates, openUpdates } from "/js/control/update.js";
 import { openLayouts } from "/js/control/layouts.js";
+import { openBackgroundSets } from "/js/control/bgsets.js";
+import { onArtworkChange } from "/js/backgrounds.js";
 import { initOutputs } from "/js/control/outputs.js";
 import { deckError, load as loadDeck, onDeckChange, pageCount } from "/js/deckpdf.js";
 import { initLibrary } from "/js/control/library.js";
@@ -105,6 +107,9 @@ listen("episco://autosave", (s) => {
 });
 $("btn-settings").addEventListener("click", () => openServiceSettings());
 $("btn-layouts").addEventListener("click", openLayouts);
+$("btn-bgsets").addEventListener("click", () => openBackgroundSets());
+// The parish's background sets changed: the previews draw again.
+onArtworkChange(() => app.service && app.emit("service"));
 $("btn-connection").addEventListener("click", () => openConnection());
 $("btn-remote").addEventListener("click", () => openRemote());
 $("btn-parish").addEventListener("click", () => openParish());

@@ -94,6 +94,10 @@ that copy, which you can then change freely. To use your version in every
 new service, select it in the Library and click **Set as default**. See
 [Library and media](Library-and-Media#versions-of-prayer-book-texts).
 
+An item with other versions (the traditional Lord's Prayer, the parish's
+own copies) has a **Version** list at the top of the Editor: choose one to
+use it in this service only.
+
 ## Hymns
 
 The apps don't include the Hymnal 1982, which is under copyright. Hymn

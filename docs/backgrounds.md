@@ -80,9 +80,39 @@ otherwise). Every colour now has the parish's artwork; a design a set lacks
 is drawn in the liturgical colour with the same geometry.
 
 Hymn words on the sanctuary screen (`builtin:lyrics`) are on black, or on
-the season's own hymn background where its set has one (Blood Red, Black). To add a set, put images named like those in
+the season's own hymn background where its set has one (Blood Red, Black). To add a set to the app itself, put images named like those in
 `green/` (1920×1080) into a new folder under `ui/backgrounds/` and add it to
 `ARTWORK` and `artworkSet` in `ui/js/backgrounds.js`.
+
+## The parish's own background sets
+
+A parish adds its own sets without a new version of the app: **⚙ Settings →
+Background sets…** (`ui/js/control/bgsets.js`, `src-tauri/src/bgsets.rs`).
+Each set is a folder in the parish library, kept in step between computers
+with the rest of `backgrounds/`:
+
+```text
+backgrounds/sets/christmas/
+  set.json            {"name": "Christmas", "colors": ["White"], "seasons": ["Christmas"], "dark_text": true}
+  glass-light.jpg     panel-dark.png     lower-third-frame.png …
+```
+
+* The pictures are named by their place, as in the built-in sets:
+  `glass-light`, `glass-dark`, `glass-charcoal`, `lyrics`, `panel-dark`,
+  `panel-light`, `bar-bottom`, `lower-third`, `lower-third-frame`,
+  `window` (`.png`, `.jpg`, `.webp` or `.gif`). **Add pictures…** takes
+  several at once and puts each where its file name says ("Christmas glass
+  light.jpg" is `glass-light`).
+* `colors` and `seasons` say when the set is used (none: any). For a
+  service's colour and season, the set naming both comes first, then one
+  naming either; a set naming neither is used only when chosen.
+* A service can choose a set for itself: **Service settings → Background
+  set** (`background_set` in the plan, the set's folder name).
+* A place a parish set has no picture for uses the built-in set's picture
+  for the colour and season (or the drawn design); without
+  `glass-charcoal`, its `glass-dark` stands in.
+* `dark_text`: the set's lower-third box is light, so its words are drawn
+  dark.
 
 ## Text areas (for making your own backgrounds)
 

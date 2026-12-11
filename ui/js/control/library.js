@@ -7,6 +7,7 @@ import { assetUrl, listen } from "/js/bridge.js";
 import { domSpans } from "/js/control/bulletin.js";
 import { hymnNumber, mountStage, renderOutput } from "/js/render.js";
 import { renderMedia } from "/js/control/media.js";
+import { ask } from "/js/control/made.js";
 import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
 
 const lib = { entries: [], category: "all", query: "", selected: null, version: null, mine: false, view: "items", rite: "all" };
@@ -21,20 +22,29 @@ export function dayLabel(iso) {
 }
 
 const baseName = (e) => (e.builtin ? e.id.replace(/^builtin:/, "") : e.base);
+const groupOf = (e) => e.group ?? baseName(e);
+/** Prayer Book texts listed as versions of one another (both Lord's
+ *  Prayers): the Library lists them once, under the first. */
+const grouped = (e) => lib.entries.some((x) => x.builtin && x !== e && x.group && x.group === groupOf(e));
+const capital = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+/** A title without its description in brackets ("The Lord's Prayer"). */
+const bareTitle = (t) => t.replace(/\s+\([^()]*\)\s*$/, "");
 
-/** A built-in item and the parish's copies of it: BCP first, then by date. */
+/** A built-in item (with the Prayer Book texts grouped with it) and the
+ *  parish's copies: the Prayer Book's first, then the copies by date. */
 function versionsOf(e) {
-  const name = baseName(e);
-  if (!name) return [e];
-  const bcp = lib.entries.find((x) => x.id === `builtin:${name}`);
-  const copies = lib.entries.filter((x) => x.base === name).sort((a, b) => (a.created ?? "").localeCompare(b.created ?? "") || a.id.localeCompare(b.id));
-  return [bcp, ...copies].filter(Boolean);
+  const group = groupOf(e);
+  if (!group) return [e];
+  const bcp = lib.entries.filter((x) => x.builtin && groupOf(x) === group);
+  const copies = lib.entries.filter((x) => x.base && groupOf(x) === group).sort((a, b) => (a.created ?? "").localeCompare(b.created ?? "") || a.id.localeCompare(b.id));
+  return [...bcp, ...copies];
 }
 
-/** "BCP", "Default" or the day the copy was made. */
+/** What tells a version from the others: "Traditional (BCP)", or "BCP";
+ *  a copy's description ("St. James"), else the day it was made. */
 function versionLabel(v) {
-  if (v.builtin) return "BCP";
-  return v.default ? "Default" : dayLabel(v.created);
+  if (v.builtin) return grouped(v) && v.version ? `${capital(v.version)} (BCP)` : "BCP";
+  return v.version ?? `Copy of ${dayLabel(v.created)}`;
 }
 
 /** Items | Media switch at the top of the Library. */
@@ -109,12 +119,16 @@ export async function refresh() {
 
 function matches(e) {
   if (lib.mine && e.builtin) return false;
-  // A copy of a Prayer Book item is listed under it (and under ★ Mine).
+  // A copy of a Prayer Book item is listed under it (and under ★ Mine);
+  // so is a Prayer Book text grouped with another (the traditional Lord's
+  // Prayer under the Lord's Prayer).
   if (e.base && !lib.mine) return false;
+  if (e.builtin && e.group && e.group !== baseName(e)) return false;
   if (lib.rite !== "all" && e.rite && e.rite !== lib.rite) return false;
   if (lib.category !== "all" && e.category !== lib.category) return false;
   const q = lib.query.trim().toLowerCase();
-  return !q || `${e.title} ${e.citation ?? ""} ${e.summary}`.toLowerCase().includes(q);
+  const text = (x) => `${x.title} ${x.version ?? ""} ${x.citation ?? ""} ${x.summary}`;
+  return !q || (e.builtin ? versionsOf(e) : [e]).map(text).join(" ").toLowerCase().includes(q);
 }
 
 function render() {
@@ -166,14 +180,14 @@ function render() {
             el(
               "div.lib-title",
               {},
-              e.title,
+              e.builtin && grouped(e) ? bareTitle(e.title) : e.title,
               e.builtin
                 ? el("span.badge", { title: "The Book of Common Prayer's text" }, "BCP")
                 : e.base
                   ? el("span.badge.own", {}, `Copy · ${versionLabel(e)}`)
                   : el("span.badge.own", {}, "Mine"),
               e.builtin && !e.default ? el("span.badge.own", { title: "New services use the parish's default version" }, "Parish default") : null,
-              e.builtin && versionsOf(e).length > 1 ? el("span.muted.small", {}, ` ${versionsOf(e).length - 1} cop${versionsOf(e).length === 2 ? "y" : "ies"}`) : null,
+              e.builtin && versionsOf(e).length > 1 ? el("span.muted.small", {}, ` ${versionsOf(e).length} versions`) : null,
               e.dupes?.length ? el("span.badge.dupe", { title: "This item is in the library more than once. Select it to keep one copy." }, `×${e.dupes.length + 1}`) : null,
             ),
             el("div.lib-meta", {}, [titleCase(e.category), e.rite ? `Rite ${e.rite}` : null, e.citation, e.season, `${e.slides} slide${e.slides === 1 ? "" : "s"}`].filter(Boolean).join(" · ")),
@@ -315,17 +329,28 @@ function versionBar(versions, shown) {
     lib.version = v.id;
     showPreview(lib.selected);
   };
+  const describe = (title, okLabel, value = "") =>
+    ask(title, [["What makes this version different", "e.g. St. James, Sung, Said, Lent", value]], okLabel, "Shown in the Library and the Editor to tell the versions apart. Services show only the item's title.");
   const copy = async () => {
-    const id = await call("library_copy", { id: shown.id });
+    const r = await describe("Make a copy", "Make a copy");
+    if (!r) return;
+    const id = await call("library_copy", { id: shown.id, version: r[0] || null });
     if (!id) return;
     toast("Copy made: edit it with “Add & edit”, then Save to Library");
     lib.version = id;
     await refresh();
   };
+  const rename = async () => {
+    const r = await describe("Describe this version", "Save", shown.version ?? "");
+    if (!r) return;
+    if ((await call("library_set_version", { id: shown.id, version: r[0] || null })) === undefined) return;
+    lib.version = shown.id;
+    await refresh();
+  };
   const setDefault = async () => {
     const ok = await call("library_set_default", { base: name, id: shown.builtin ? null : shown.id });
     if (ok === undefined) return;
-    toast(shown.builtin ? "New services use the Prayer Book's text" : `New services use the copy of ${dayLabel(shown.created)}`);
+    toast(`New services use ${shown.builtin && !grouped(shown) ? "the Prayer Book's text" : `“${versionLabel(shown)}”`}`);
     lib.version = shown.id;
     await refresh();
   };
@@ -358,6 +383,7 @@ function versionBar(versions, shown) {
       {},
       el("button.small", { disabled: app.readonly, title: "A copy of this version for the parish to edit", onclick: copy }, "Make a copy"),
       shown.builtin ? null : el("button.small", { disabled: app.readonly, title: "Add this copy to the service and open it in the Editor", onclick: edit }, "Add & edit"),
+      shown.builtin ? null : el("button.small", { disabled: app.readonly, title: "Change what tells this version from the others", onclick: rename }, "Describe…"),
       shown.default
         ? el("span.muted.small", {}, "★ New services use this version")
         : el("button.small", { disabled: app.readonly, title: "New services, and adding this item, use this version", onclick: setDefault }, "Set as default"),
@@ -569,14 +595,15 @@ export async function saveCueToLibrary(cue) {
     const msg = String(e);
     if (msg.startsWith("version:")) {
       // It came from one of the parish's copies: update it, or keep both.
-      const [created] = msg.slice(8).split("|");
-      const how = await choose("Save to Library", `This is the parish's copy of “${cue.title}” made ${dayLabel(created)}.`, [
-        ["update", `Update the copy of ${dayLabel(created)}`],
+      const [created, , described] = msg.slice(8).split("|");
+      const which = described ? `“${described}”` : `the copy of ${dayLabel(created)}`;
+      const how = await choose("Save to Library", `This is the parish's version of “${cue.title}”: ${which}.`, [
+        ["update", `Update ${which}`],
         ["new", "Save as a new copy"],
       ]);
       if (!how) return;
       id = await call("library_save_cue", { id: cue.id, replace: false, version: how });
-      if (id) toast(how === "update" ? `Updated the copy of ${dayLabel(created)}` : "Saved as a new copy. To use it in new services, set it as the default in the Library.");
+      if (id) toast(how === "update" ? `Updated ${which}` : "Saved as a new copy. Describe it in the Library; to use it in new services, set it as the default there.");
       return;
     }
     if (!msg.startsWith("exists:")) return toast(msg, "error");

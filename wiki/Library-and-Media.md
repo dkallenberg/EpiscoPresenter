@@ -70,14 +70,34 @@ The Prayer Book's own text is protected. The parish can keep its own
 versions of any BCP item alongside it:
 
 1. Select the item. Under **Versions**, **BCP** is the Prayer Book's text
-   and each parish copy is labelled with the day it was made.
-2. **Make a copy** copies the version shown. **Add & edit** puts it in the
-   open service and opens the Editor. When you've changed it, **Save to
-   Library** asks whether to **update** that copy or **save a new** one.
+   and each parish copy is listed by what makes it different (*St. James*,
+   *Sung*), or by the day it was made if it has no description.
+2. **Make a copy** copies the version shown and asks what makes it
+   different. **Describe…** changes that later. **Add & edit** puts it in
+   the open service and opens the Editor. When you've changed it, **Save
+   to Library** asks whether to **update** that copy or **save a new** one.
 3. **Set as default** makes the version shown the one **new services** use.
    Set **BCP** as the default to go back to the Prayer Book's text.
 
-Services already made keep the text they were made with.
+Some Prayer Book texts are listed together as versions of one item:
+
+* **The Lord's Prayer**: *Contemporary (BCP)* and *Traditional (BCP)*.
+  Set the traditional one as the default and new services use it.
+* **Opening Acclamation** (Rite II): *Ordinary*, *Easter* and *Lent*. New
+  services still choose by the season; each has its own default.
+
+The other forms, such as each form of the Prayers of the People, are
+separate items, each with its own copies.
+
+**In the service the description is left off.** The Library says *The
+Lord's Prayer (traditional)* or *The Prayers of the People (Form III)*; the
+service list, bulletin, script and slides say *The Lord's Prayer* and *The
+Prayers of the People*. (Hymns, readings, psalms and anthems keep their
+whole titles.)
+
+**Changing the version in one service:** select the item in the service
+and choose from **Version** at the top of the Editor. Only that service
+changes; services already made keep the text they were made with.
 
 ## Hymns
 

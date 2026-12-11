@@ -69,9 +69,11 @@ not let you type into it. Any change has to be made in a parish version.
 The parish can keep its own versions of it:
 
 1. Select the item. Under **Versions**, **BCP** is the Prayer Book's text;
-   each copy is labelled with the day it was made (*13 Nov 2026*), and the
-   one services use is labelled **Default** and starred.
-2. **Make a copy** copies the version shown. **Add & edit** puts a copy in
+   each copy is labelled by its description (*St. James*), or, with none,
+   by the day it was made (*Copy of 13 Nov 2026*), and the one services
+   use is starred.
+2. **Make a copy** copies the version shown and asks what makes it
+   different (its description; **Describe…** changes it). **Add & edit** puts a copy in
    the open service and opens it in the **Editor**; when you have changed
    it, **Save to Library** asks whether to **update** that copy or **save a
    new** one. Save to Library on any item that came from the Prayer Book
@@ -87,10 +89,27 @@ default** and how many copies it has; the copies themselves are listed under
 **★ Mine**. Deleting the default copy goes back to the BCP. Services already
 made keep the text they were made with, as do service order templates.
 
-The copies are `.ewm` files in the parish library folder (with `based_on`
-and `created` in their front matter), and the defaults are in
-`defaults.json` there, so every computer using the parish library uses the
-same defaults.
+Some Prayer Book texts are versions of one item (`VERSION_GROUPS` in
+`src-tauri/src/library.rs`): the two Lord's Prayers (*contemporary*,
+*traditional*), which share one default, and the Rite II Opening
+Acclamations (*ordinary*, *Easter*, *Lent*), which keep a default each as
+new services choose by season. The Library lists each group once, under
+its first item. The Prayer Book's description is the end of its title in
+brackets.
+
+A service shows a title without that description: *The Lord's Prayer
+(traditional)* is *The Lord's Prayer* in the service list, bulletin,
+script and slides (`FrontMatter::service_title`; hymns, readings, psalms,
+anthems, sermons and made slides keep their titles whole). The Editor's
+**Version** list puts another version of an item in the open service
+only (`cue_versions`, `cue_use_version`).
+
+The copies are `.ewm` files in the parish library folder (with `based_on`,
+`created` and `version`, the description, in their front matter), and the
+defaults are in `defaults.json` there (a built-in item's name → a copy's
+file, or `builtin:<name>` for another Prayer Book text of a group sharing
+a default), so every computer using the parish library uses the same
+defaults.
 
 ## Hymns
 

@@ -7,7 +7,7 @@
 // promotes it to the service default.
 
 import { activeSlide } from "/js/bridge.js";
-import { BUILTIN_LABELS } from "/js/backgrounds.js";
+import { BUILTIN_LABELS, parishBackgroundSets } from "/js/backgrounds.js";
 import { backgroundCss, mountStage, renderOutput } from "/js/render.js";
 import { saveAsTemplate } from "/js/control/home.js";
 import { parseDeck } from "/js/deck.js";
@@ -372,6 +372,14 @@ export function openServiceSettings(focus) {
     deckSlides: el("input", { type: "number", min: 0, step: 1, value: s.deck_slides ?? "", placeholder: "e.g. 8" }),
     key: el("select", {}, KEYS.map(([k, l]) => el("option", { value: k, selected: k === key }, l)), el("option", { value: "custom", selected: !known }, "Custom…")),
     customKey: el("input", { value: known ? "" : key, placeholder: "#rrggbb", hidden: known }),
+    // The parish's background sets (⚙ Settings → Background sets…).
+    bgset: el(
+      "select",
+      { title: "The pictures behind the slides. Automatic follows the colour and season; a parish set can be chosen for this service" },
+      el("option", { value: "" }, "Automatic (by colour and season)"),
+      parishBackgroundSets().map((x) => el("option", { value: x.id, selected: s.background_set === x.id }, x.name)),
+      s.background_set && !parishBackgroundSets().some((x) => x.id === s.background_set) ? el("option", { value: s.background_set, selected: true }, "A set no longer in the library") : null,
+    ),
     rite: el("select", {}, [["II", "Rite II (contemporary)"], ["I", "Rite I (traditional)"]].map(([v, l]) => el("option", { value: v, selected: (s.rite ?? "II") === v }, l))),
     track: el("select", {}, [[1, "Track 1"], [2, "Track 2"]].map(([v, l]) => el("option", { value: v, selected: (s.track ?? 1) === v }, l))),
     bible: el("select", {}, [["NRSVue", "NRSVue (Updated Edition)"], ["NRSV", "NRSV"]].map(([v, l]) => el("option", { value: v, selected: (s.bible ?? "NRSVue") === v }, l))),
@@ -470,6 +478,7 @@ export function openServiceSettings(focus) {
       },
     });
     if (ok === undefined) return;
+    if ((f.bgset.value || null) !== (app.service?.background_set ?? null)) await call("set_service_background_set", { id: f.bgset.value || null });
     if (f.prayers.value && f.prayers.value !== current.prayers) {
       if ((await call("service_set_prayers", { choice: f.prayers.value })) !== undefined) toast("The Prayers of the People are changed");
     }
@@ -533,6 +542,7 @@ export function openServiceSettings(focus) {
         el("p.muted.small.deck-help", {}, "Found automatically when the deck downloads. A single-pass Announcements item steps through every slide; click any slide to show it."),
       ),
       el("div.look-row", {}, row("Stream key colour (lower thirds)", f.key), row("Custom colour", f.customKey)),
+      el("div.look-row", {}, row("Background set", f.bgset)),
       el(
         "div.modal-actions",
         {},
