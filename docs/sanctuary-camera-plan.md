@@ -11,6 +11,9 @@ whichever way it got there.
 
 ## Step 1: get the picture to the sanctuary computer
 
+**Chosen: option A** (the sanctuary computer is a Mac about 4 feet from the
+ATEM; see the answers at the end).
+
 | Option | How | Delay | Cost | Verdict |
 | --- | --- | --- | --- | --- |
 | **A. HDMI out → USB capture (recommended)** | Run a cable from one of the ATEM Mini Extreme's two HDMI outputs to a USB HDMI capture device on the sanctuary computer. The sanctuary computer then sees its own webcam. | 1–3 frames | About $20–$150 for the capture device, plus a long HDMI cable or an HDMI-over-Ethernet extender | Simplest and most reliable. Works even if the live-stream computer is off or busy, and adds no load to the network or to the computer doing the stream. |
@@ -90,10 +93,17 @@ No audio is captured, so the sanctuary loudspeakers can never feed back.
 7. Only if option A is ruled out: option B (WebRTC over the sync connection)
    as a separate project.
 
-## Questions for the parish
+## Answers from the parish
 
-* Does the sanctuary computer run macOS or Windows, and which version?
-* How far apart are the ATEM and the sanctuary computer? This decides between
-  a plain HDMI cable (up to about 15 m) and an HDMI-over-Ethernet extender.
+* The sanctuary computer is a **Mac**. Only the macOS rows above apply
+  (`Info.plist`, the entitlement, WKWebView permission). The Windows notes
+  can be skipped.
+* The ATEM is about **4 feet** from the sanctuary computer: a plain 6 ft
+  HDMI cable, no extender. Option A is the choice.
+
+## Still open
+
+* Which macOS version the sanctuary Mac runs (macOS 12 or later avoids the
+  WKWebView camera-permission risk).
 * Should the sanctuary show a fixed camera or the ATEM's program (what the
   stream shows, without the lower thirds)?
