@@ -11,8 +11,15 @@ whichever way it got there.
 
 ## Step 1: get the picture to the sanctuary computer
 
-**Chosen: option A** (the sanctuary computer is a Mac about 4 feet from the
-ATEM; see the answers at the end).
+**Chosen: the ATEM's own USB webcam output, moved to the sanctuary Mac.**
+The ATEM streams to the internet by itself over Ethernet, so the live-stream
+computer does not need the USB feed. The stream computer still sends its
+overlay into the ATEM by HDMI, as now. The ATEM's USB output carries the
+**program**, the same picture as the stream, so it includes any lower thirds
+the ATEM keys over it. If the sanctuary should not show them, change the
+USB output's source in ATEM Software Control, if the firmware offers it, or
+fall back to option A with a camera input on an HDMI output. See the answers
+at the end.
 
 | Option | How | Delay | Cost | Verdict |
 | --- | --- | --- | --- | --- |
@@ -98,8 +105,13 @@ No audio is captured, so the sanctuary loudspeakers can never feed back.
 * The sanctuary computer is a **Mac**. Only the macOS rows above apply
   (`Info.plist`, the entitlement, WKWebView permission). The Windows notes
   can be skipped.
-* The ATEM is about **4 feet** from the sanctuary computer: a plain 6 ft
-  HDMI cable, no extender. Option A is the choice.
+* The ATEM is about **4 feet** from the sanctuary computer, so a 6 ft
+  USB-C cable (or HDMI cable) reaches it.
+* The ATEM streams by itself (no OBS), so its USB output can move to the
+  sanctuary Mac.
+* The feature works with **any camera macOS lists** (USB webcams, capture
+  devices, the ATEM, an iPhone as Continuity Camera), picked by name in
+  Settings.
 
 ## Still open
 
