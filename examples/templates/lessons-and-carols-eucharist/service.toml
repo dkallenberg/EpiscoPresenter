@@ -1,0 +1,136 @@
+# Service order template: Lessons and Carols with the Holy Eucharist
+# (Rite II), for the First Sunday after Christmas Day.
+#
+# To use it, copy this folder into the `templates` folder of the parish
+# library folder (or of the app's data folder, if no library folder is set),
+# then choose it under "Starting from" when making the service.
+#
+# The Nine Lessons are marked `fixed: true`, so a service made from this
+# template keeps them. Only the day's Collect and Gospel come from the
+# lectionary (the Gospel, John 1:1-18, is read as the Ninth Lesson); the
+# day's other readings and psalm are left out. The carols are emptied each
+# time, so they are on To do.
+title = "Lessons and Carols with Holy Eucharist"
+season = "Christmas"
+
+[[cue]]
+file = "liturgies/processional-carol.ewm"
+
+[[cue]]
+file = "liturgies/acclamation-ordinary.ewm"
+
+[[cue]]
+file = "liturgies/bidding-prayer.ewm"
+
+[[cue]]
+file = "liturgies/salutation.ewm"
+
+[[cue]]
+file = "liturgies/collect-of-the-day.ewm"
+
+[[cue]]
+file = "liturgies/first-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-1.ewm"
+
+[[cue]]
+file = "liturgies/second-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-2.ewm"
+
+[[cue]]
+file = "liturgies/third-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-3.ewm"
+
+[[cue]]
+file = "liturgies/fourth-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-4.ewm"
+
+[[cue]]
+file = "liturgies/fifth-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-5.ewm"
+
+[[cue]]
+file = "liturgies/sixth-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-6.ewm"
+
+[[cue]]
+file = "liturgies/seventh-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-7.ewm"
+
+[[cue]]
+file = "liturgies/eighth-lesson.ewm"
+
+[[cue]]
+file = "liturgies/carol-8.ewm"
+
+[[cue]]
+file = "liturgies/the-holy-gospel.ewm"
+
+[[cue]]
+file = "liturgies/the-sermon.ewm"
+
+[[cue]]
+file = "liturgies/nicene-creed.ewm"
+
+[[cue]]
+file = "liturgies/prayers-of-the-people-1.ewm"
+
+[[cue]]
+file = "liturgies/confession.ewm"
+
+[[cue]]
+file = "liturgies/absolution.ewm"
+
+[[cue]]
+file = "liturgies/the-peace.ewm"
+
+[[cue]]
+file = "liturgies/offertory-hymn.ewm"
+
+[[cue]]
+file = "liturgies/sursum-corda.ewm"
+
+[[cue]]
+file = "liturgies/sanctus.ewm"
+type = "acclamation"
+
+[[cue]]
+file = "liturgies/lords-prayer.ewm"
+
+[[cue]]
+file = "liturgies/fraction-anthem.ewm"
+
+[[cue]]
+file = "liturgies/invitation.ewm"
+
+[[cue]]
+file = "liturgies/communion-hymn.ewm"
+
+[[cue]]
+file = "liturgies/postcommunion-eternal-god.ewm"
+
+[[cue]]
+announcements = "single_pass"
+title = "Welcome & Announcements"
+
+[[cue]]
+file = "liturgies/closing-hymn.ewm"
+
+[[cue]]
+file = "liturgies/dismissal-go-forth.ewm"
+
+[[cue]]
+announcements = "loop"

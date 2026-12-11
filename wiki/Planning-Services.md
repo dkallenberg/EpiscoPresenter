@@ -137,6 +137,15 @@ again: the hymns (but a sung Sanctus), the preacher, the anthems' titles and
 composers, the prelude and postlude, and the announcements' Google Slides
 link. The psalm is the new day's, with no antiphon or setting chosen yet.
 
+**Lessons and Carols.** A ready-made template, *Lessons and Carols with
+Holy Eucharist* (Rite II, for the First Sunday after Christmas Day), is in
+the app's source at `examples/templates/lessons-and-carols-eucharist/`. Copy
+that folder into the `templates` folder of your parish library folder, and
+it is listed with your other templates. Its Nine Lessons are marked
+`fixed: true`, so they stay: the day's Collect, and the day's Gospel read as
+the Ninth Lesson, come from the lectionary, and its other readings and psalm
+are left out. The carols are on **To do** each year.
+
 ## Propers for another day
 
 To use a holy day's readings, a Lesser Feast or different readings:

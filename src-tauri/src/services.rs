@@ -583,6 +583,13 @@ fn replace_propers(service: &mut Service, propers: Vec<Cue>) {
             next = k + 1;
         }
     }
+    // A service with lessons of its own (Lessons and Carols) takes only the
+    // propers it has places for, such as the Collect and the Gospel.
+    let (propers, slot): (Vec<Cue>, Vec<Option<usize>>) = if service.cues.iter().any(is_fixed) {
+        propers.into_iter().zip(slot).filter(|(_, s)| s.is_some()).unzip()
+    } else {
+        (propers, slot)
+    };
     let Some(first) = slot.iter().flatten().next().copied() else {
         service.cues.retain(|c| !is_proper(c));
         let at = propers_position(service);
@@ -728,10 +735,18 @@ fn apply_music(service: &mut Service, music: &[MusicPlace]) {
     }
 }
 
-/// Propers are specific to a day and are not carried into a copy.
+/// Propers are specific to a day and are not carried into a copy. A
+/// reading marked `fixed: true` (the Nine Lessons of a service of Lessons
+/// and Carols) is the service's own and stays.
 fn is_proper(cue: &Cue) -> bool {
-    matches!(cue.category, ElementCategory::Reading | ElementCategory::Psalm | ElementCategory::Gospel)
-        || cue.title.eq_ignore_ascii_case("Collect of the Day")
+    (matches!(cue.category, ElementCategory::Reading | ElementCategory::Psalm | ElementCategory::Gospel)
+        || cue.title.eq_ignore_ascii_case("Collect of the Day"))
+        && !is_fixed(cue)
+}
+
+/// A reading that keeps its place in a copy or a template (`fixed: true`).
+fn is_fixed(cue: &Cue) -> bool {
+    cue.document().and_then(|d| d.meta.extra("fixed")).is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
 }
 
 /// The service for `day`: a copy of `template` with the day's propers and its
@@ -2059,5 +2074,39 @@ mod tests {
         assert!(use_prayers_doc(&mut s, builtin_doc("prayers-of-the-people-3").unwrap()), "found again");
         assert!(s.cues.iter().any(|c| c.document().unwrap().meta.title == "The Prayers of the People (Form III)"));
         assert_eq!(s.cues.len(), n);
+    }
+
+    /// The Lessons and Carols template (examples/templates): its Nine
+    /// Lessons stay, the day's Collect and Gospel take their places, and the
+    /// day's other readings and psalm are left out.
+    #[test]
+    fn lessons_and_carols_keeps_its_lessons() {
+        let plan = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples/templates/lessons-and-carols-eucharist/service.toml");
+        let Loaded { service: template, warnings } = Service::load_plan(&plan).unwrap();
+        assert!(warnings.is_empty(), "{warnings:?}");
+        let lessons = |s: &Service| {
+            s.cues
+                .iter()
+                .filter(|c| is_fixed(c))
+                .filter_map(|c| c.document()?.meta.citation.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(lessons(&template).len(), 8);
+
+        let next = build("2026-12-27".parse().unwrap(), None, Some(template.clone()), ServiceOptions::default());
+        assert_eq!(lessons(&next), lessons(&template), "the lessons stay");
+        assert_eq!(next.cues.len(), template.cues.len(), "nothing added, nothing lost");
+        assert!(!next.cues.iter().any(|c| c.category == ElementCategory::Psalm), "no psalm");
+        let gospel = next.cues.iter().find(|c| c.category == ElementCategory::Gospel).unwrap();
+        assert_eq!(gospel.document().unwrap().meta.citation.as_deref(), Some("John 1:1-18"));
+        let collects = next.cues.iter().filter(|c| c.title.eq_ignore_ascii_case("Collect of the Day")).count();
+        assert_eq!(collects, 1);
+        // The carols are chosen afresh.
+        let carols = next.cues.iter().filter(|c| c.category == ElementCategory::Hymn && c.title == "Carol");
+        assert_eq!(carols.filter(|c| crate::bulletin::todo(c).is_some()).count(), 8);
+        // The order around them is the template's.
+        let order = |s: &Service| s.cues.iter().map(|c| c.title.clone()).collect::<Vec<_>>();
+        assert_eq!(order(&next), order(&template));
     }
 }
