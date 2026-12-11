@@ -24,6 +24,11 @@
 //! A service whose plan names texts not yet in the shared folder is
 //! reported with `missing` (still on its way), and copied again when they
 //! arrive.
+//!
+//! Services for this weekend (today to the coming Sunday) that are *not*
+//! marked Ready are listed too, with no `ready` mark, in case someone forgot
+//! to mark them: they are never copied by themselves, but the operator can
+//! download one (the same copy as Refresh).
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -195,7 +200,11 @@ pub struct ReadyService {
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     date: Option<String>,
-    ready: ReadyMark,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    time: Option<String>,
+    /// None: not marked Ready (listed only for this weekend).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ready: Option<ReadyMark>,
     state: HandoffState,
     /// The local plan, once copied.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -214,35 +223,49 @@ fn local_services(app: &AppHandle) -> CmdResult<PathBuf> {
 /// copies here.
 pub fn status(app: &AppHandle) -> CmdResult<Vec<ReadyService>> {
     let Some(shared) = crate::storage::shared_root() else { return Ok(Vec::new()) };
-    Ok(status_in(&shared, &local_services(app)?))
+    Ok(status_in(&shared, &local_services(app)?, Some(&this_weekend())))
 }
 
-/// A plan's title and date, from its own file only (not its texts, which a
-/// shared folder may have to download first).
-fn plan_header(plan: &Path) -> Option<(String, Option<String>)> {
+/// Today to the coming Sunday (just today on a Sunday), as YYYY-MM-DD.
+fn this_weekend() -> (String, String) {
+    let today: episco_core::calendar::Date =
+        crate::library::today().parse().unwrap_or_else(|_| episco_core::calendar::Date::new(2026, 1, 1));
+    (today.to_string(), today.next_sunday().to_string())
+}
+
+/// A plan's title, date and time, from its own file only (not its texts,
+/// which a shared folder may have to download first).
+fn plan_header(plan: &Path) -> Option<(String, Option<String>, Option<String>)> {
     #[derive(serde::Deserialize)]
     struct Header {
         #[serde(default)]
         title: String,
         date: Option<String>,
+        time: Option<String>,
     }
     let h: Header = toml::from_str(&std::fs::read_to_string(plan).ok()?).ok()?;
-    Some((h.title, h.date))
+    Some((h.title, h.date, h.time))
 }
 
-/// [`status`] for a shared library folder and a local services folder.
-fn status_in(shared: &Path, local: &Path) -> Vec<ReadyService> {
+/// [`status`] for a shared library folder and a local services folder;
+/// services dated within `weekend` (first, last) are listed even when not
+/// marked Ready.
+fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) -> Vec<ReadyService> {
     let mut out = Vec::new();
     let Ok(entries) = std::fs::read_dir(shared.join("services")) else { return out };
     for e in entries.flatten() {
         let dir = e.path();
         let plan = dir.join(PLAN_FILE);
-        let Some(ready) = ready_mark(&plan) else { continue };
         if !plan.is_file() {
             continue;
         }
+        let ready = ready_mark(&plan);
         let folder = e.file_name().to_string_lossy().to_string();
-        let (title, date) = plan_header(&plan).unwrap_or_else(|| (folder.clone(), None));
+        let (title, date, time) = plan_header(&plan).unwrap_or_else(|| (folder.clone(), None, None));
+        let in_weekend = |(first, last): &(String, String)| date.as_deref().is_some_and(|d| d >= first.as_str() && d <= last.as_str());
+        if ready.is_none() && !weekend.is_some_and(in_weekend) {
+            continue;
+        }
         let here = local.join(&folder);
         let src: Option<Source> =
             std::fs::read_to_string(here.join(SOURCE_FILE)).ok().and_then(|s| serde_json::from_str(&s).ok());
@@ -268,6 +291,7 @@ fn status_in(shared: &Path, local: &Path) -> Vec<ReadyService> {
             folder,
             title,
             date,
+            time,
             ready,
             state,
             local: local_plan.is_file().then_some(local_plan),
@@ -422,7 +446,9 @@ pub fn check(app: &AppHandle) {
     let mut changed = false;
     for s in &list {
         let is_open = open.is_some() && open == s.local;
-        let copy_now = s.missing.is_empty()
+        // A service not marked Ready is only ever copied when asked.
+        let copy_now = s.ready.is_some()
+            && s.missing.is_empty()
             && match s.state {
                 HandoffState::New => true,
                 HandoffState::Updated => !is_open,
@@ -459,7 +485,8 @@ pub async fn handoff_status(app: AppHandle) -> CmdResult<Vec<ReadyService>> {
     .map_err(|e| e.to_string())?
 }
 
-/// Copies a Ready service again (Refresh), and reopens it if it is open.
+/// Copies a service again (Refresh), or for the first time one not marked
+/// Ready (Download), and reopens it if it is open.
 #[tauri::command]
 pub fn handoff_refresh(app: AppHandle, engine: State<'_, Engine>, folder: String) -> CmdResult<PathBuf> {
     let open = open_plan(&app);
@@ -519,10 +546,10 @@ mod tests {
             "title = \"Proper 28\"\ndate = \"2026-11-15\"\n\n[[cue]]\nfile = \"liturgies/psalm.ewm\"\n",
         )
         .unwrap();
-        let state = |l: &Path| status_in(&shared, &l.join("services")).first().map(|s| s.state);
+        let state = |l: &Path| status_in(&shared, &l.join("services"), None).first().map(|s| s.state);
 
         // Not Ready: nothing to copy.
-        assert!(status_in(&shared, &local.join("services")).is_empty());
+        assert!(status_in(&shared, &local.join("services"), None).is_empty());
         // Marked Ready in the planner.
         service_set_ready(svc.join(PLAN_FILE), true).unwrap();
         assert_eq!(state(&local), Some(HandoffState::New));
@@ -571,7 +598,7 @@ mod tests {
         assert_eq!(state(&local), Some(HandoffState::Copied));
 
         // A plan naming a text that has not arrived says so.
-        let first = |l: &Path| status_in(&shared, &l.join("services")).into_iter().next().unwrap();
+        let first = |l: &Path| status_in(&shared, &l.join("services"), None).into_iter().next().unwrap();
         assert!(first(&local).missing.is_empty());
         std::fs::write(
             svc.join(PLAN_FILE),
@@ -587,9 +614,17 @@ mod tests {
 
         // Unmarking stops it being offered (the copy here stays).
         service_set_ready(svc.join(PLAN_FILE), false).unwrap();
-        assert!(status_in(&shared, &local.join("services")).is_empty());
+        assert!(status_in(&shared, &local.join("services"), None).is_empty());
         assert!(plan.is_file());
         assert!(copy_between(&shared, &local, "../x", true).is_err());
+
+        // Not Ready but this weekend: listed, with no mark, to be downloaded.
+        let weekend = ("2026-11-13".to_string(), "2026-11-15".to_string());
+        let list = status_in(&shared, &local.join("services"), Some(&weekend));
+        assert_eq!(list.len(), 1);
+        assert!(list[0].ready.is_none());
+        let later = ("2026-11-20".to_string(), "2026-11-22".to_string());
+        assert!(status_in(&shared, &local.join("services"), Some(&later)).is_empty());
         let _ = std::fs::remove_dir_all(&base);
     }
 }

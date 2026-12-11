@@ -14,7 +14,9 @@ in the top bar.
 * In EpiscoPresenter, the services marked ready in the planner are shown in
   these lists, each card saying where its copy stands (**✓ On this
   computer**, **Updated in the planner**…) with **Refresh** when needed.
-  One not copied yet shows with a dashed border.
+  One not copied yet shows with a dashed border. This weekend's services
+  that were *not* marked ready show too, with **⚠ Not marked Ready** and
+  **Download** to copy one here now.
 * **Open file…** opens a service from anywhere; **Example** opens a sample
   service to try things out.
 

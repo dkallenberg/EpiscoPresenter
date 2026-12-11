@@ -594,7 +594,7 @@ function render() {
       setupCard(),
       templatesCard(),
       el("h2", {}, "Upcoming"),
-      app.mode === "presenter" && !ready.length
+      app.mode === "presenter" && !ready.some((r) => r.ready)
         ? el(
             "p.muted.small.ready-hint",
             {},
@@ -833,7 +833,7 @@ function readyFor(s) {
 /** Ready services with no copy in the list yet: rows of their own. */
 function readyOnly() {
   if (app.mode !== "presenter") return [];
-  return ready.filter((r) => !services.some((s) => readyFor(s) === r)).map((r) => ({ title: r.title, date: r.date, path: r.local, fromPlanner: r }));
+  return ready.filter((r) => !services.some((s) => readyFor(s) === r)).map((r) => ({ title: r.title, date: r.date, time: r.time, path: r.local, fromPlanner: r }));
 }
 
 const byDate = (a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || (a.time ?? "").localeCompare(b.time ?? "");
@@ -868,7 +868,7 @@ function row(s) {
           day && day.name !== s.title ? day.name : null,
           day ? `Year ${day.year}${day.proper ? ` · Proper ${day.proper}` : ""}` : null,
           s.cues != null ? `${s.cues} items` : null,
-          r ? `Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}` : null,
+          r?.ready ? `Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}` : null,
         ]
           .filter(Boolean)
           .join(" · "),
@@ -886,7 +886,17 @@ function row(s) {
           )
         : null,
       app.mode === "planner" ? readyToggle(s) : null,
-      r ? plannerBadge(r) : null,
+      r && !r.ready
+        ? el(
+            "span.badge.needs",
+            {
+              title:
+                "This weekend's service is not marked Ready in EpiscoPlanner, so it is not copied here by itself. Ask the planner to mark it Ready, or download it now.",
+            },
+            "⚠ Not marked Ready",
+          )
+        : null,
+      r && (r.ready || r.local || r.missing?.length) ? plannerBadge(r) : null,
       r && ["updated", "conflict", "changed_here"].includes(r.state)
         ? el(
             "button.small",
@@ -905,7 +915,19 @@ function row(s) {
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
     s.fromPlanner
-      ? el("span")
+      ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length
+        ? el(
+            "button.small.primary",
+            {
+              title: "Copy this service from the parish library to this computer now",
+              onclick: (e) => {
+                e.stopPropagation();
+                downloadService(s.fromPlanner);
+              },
+            },
+            "Download",
+          )
+        : el("span")
       : el(
           "button.icon.danger",
           {
@@ -988,6 +1010,12 @@ async function refreshReady(r) {
   }
   const plan = await call("handoff_refresh", { folder: r.folder });
   if (plan) toast(`“${r.title}” refreshed from the planner`);
+}
+
+/** A service for this weekend not marked Ready: copy it here now. */
+async function downloadService(r) {
+  const plan = await call("handoff_refresh", { folder: r.folder });
+  if (plan) toast(`“${r.title}” downloaded to this computer`);
 }
 
 /** Keeps the presenter's list and the open service's notice up to date. */

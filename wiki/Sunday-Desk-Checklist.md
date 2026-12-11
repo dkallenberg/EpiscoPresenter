@@ -15,6 +15,8 @@ Print this and keep it at the presentation desk. The details are in
 
 - [ ] Open EpiscoPresenter. Under **Upcoming**, today's service
       says **✓ On this computer**.
+- [ ] **⚠ Not marked Ready**: click **Download** to copy it here (and
+      ask the planner to mark it Ready next time).
 - [ ] **⟳ Updated in the planner**: click it (or **Refresh**) to take the
       newer version.
 - [ ] Open the service and step through it as far as the readings.

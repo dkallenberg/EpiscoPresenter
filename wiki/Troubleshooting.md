@@ -45,7 +45,9 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 
 ### The service didn't arrive on the presentation computer
 
-* In the planner, check the service is marked **✓ Ready**.
+* In the planner, check the service is marked **✓ Ready**. A service for
+  this weekend that isn't shows on the presentation computer with
+  **⚠ Not marked Ready**: click **Download** to copy it there anyway.
 * On the presentation computer, check **⚙ Settings → Parish library folder…**
   is the same shared folder. Hover over it: it should say it is in step.
   With a folder synced by Google Drive for desktop, check Drive is running

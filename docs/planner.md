@@ -383,6 +383,10 @@ presentation computer:
    yet shows **⇣ Still arriving** and is not copied until they have: a
    service missing a text would not open, so the presentation computer
    keeps the copy it has.
+5. A service for this weekend (today to the coming Sunday) that was *not*
+   marked Ready is listed too, with **⚠ Not marked Ready** and **Download**,
+   in case someone forgot. It is copied only when **Download** is clicked,
+   and later changes are not copied by themselves (use **Refresh**).
 
 A Drive outage, a sync conflict or a late edit in the planner cannot change
 what is on the screens during a service. Taking a service back (click
