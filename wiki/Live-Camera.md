@@ -30,14 +30,14 @@ EpiscoPresenter never opens one.
 | --- | --- |
 | **Camera** button (key **C**) | The camera full screen on the sanctuary. The button stays red while it's up. The next slide takes it down, as do **Clear All** and **Before the service**. **Blackout** still blacks out the screen. |
 | **Camera** on the [tablet remote](Tablet-Remote) | The same. |
-| A planned item | In the Editor, **Appearance → Sanctuary**, choose the look **Live camera, words in a lower third**. Or under **More…**, the background **Live camera (sanctuary)**. |
+| A planned item | In the Editor, **Appearance → Sanctuary**, choose the look **Live camera: what the stream shows (no slide)**. |
 
 The sanctuary preview shows **● Live camera** where the camera will be.
 
-The live stream's slides never change for the camera. To move the
-sanctuary's lower-third box or change its type: **⚙ Settings → Slide
-layouts… → Sanctuary · Lower Third (live camera)**. The stream's own Lower
-Third is separate.
+The ATEM's USB output is the same picture as the stream: the camera with
+the stream computer's lower thirds and slides keyed over it. So while the
+camera is up, the sanctuary shows the stream's words and none of its own
+slide. The live stream's slides never change for the camera.
 
 ## If something's wrong
 

@@ -57,7 +57,7 @@ export async function openCameraSettings() {
     stopPreview();
     const label = select.value;
     if (!label) {
-      note.textContent = "No camera: the Camera button and the Live camera background show the slide instead.";
+      note.textContent = "No camera: the Camera button leaves the slide up, and a Live camera item shows black.";
       return;
     }
     note.textContent = "Opening the camera…";
@@ -109,9 +109,9 @@ export async function openCameraSettings() {
       el(
         "p.small",
         {},
-        "The camera the sanctuary screen shows: the video switcher's USB output (an ATEM shows up as a webcam), a USB HDMI capture device or any webcam on this computer. The Camera button (key C) puts it full screen on the sanctuary until the next slide; ",
-        el("em", {}, "Live camera (sanctuary)"),
-        " in an item's backgrounds shows it behind that item's words. The live stream is not changed.",
+        "The camera the sanctuary screen shows: the video switcher's USB output (an ATEM shows up as a webcam, with the stream's words already on it), a USB HDMI capture device or any webcam on this computer. The Camera button (key C) puts it full screen on the sanctuary in place of the slide until the next slide; the look ",
+        el("em", {}, "Live camera: what the stream shows"),
+        " does it for a planned item. The live stream is not changed.",
       ),
       el("div.camera-row", {}, el("label.field", {}, el("span", {}, "Camera"), select), el("button.small", { onclick: fill }, "Look again")),
       video,

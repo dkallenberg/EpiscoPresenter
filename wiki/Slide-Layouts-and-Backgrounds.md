@@ -10,7 +10,7 @@ one **Look**:
 | As usual for the item's type | As usual for the item's type |
 | Stained glass: light, colour or charcoal | Text on the left, camera on the right |
 | Black, as for hymn lyrics | Wide text on the left (hymns) |
-| Live camera, words in a lower third | Bar across the bottom |
+| Live camera: what the stream shows (no slide) | Bar across the bottom |
 | Blank: a black screen | Lower third over the camera |
 | | Full screen, like the sanctuary |
 | | Camera only: nothing shown |

@@ -12,7 +12,7 @@ import { cameraLive, cameraVideo } from "/js/camera.js";
 import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
-import { isAntiphonSlide, isLowerThird, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
+import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -129,16 +129,10 @@ function videoLayer(stage, service, look, opts) {
 }
 
 function paintBackground(stage, service, cue, look, opts = {}) {
-  // The camera behind the slide: the sanctuary only (the stream carries it
-  // from the video switcher, on the key colour).
+  // The camera is the sanctuary's only (renderOutput); the stream has it
+  // from the video switcher, on the key colour.
   if (look.background === "camera") {
-    if (opts.output === "stream") {
-      stage.style.background = keyColor(service);
-    } else {
-      stage.style.background = "#000";
-      cameraLayer(stage, opts);
-    }
-    if (look.layout === "lower_third") paintLowerThirdFrame(stage, service, cue);
+    stage.style.background = keyColor(service);
     return;
   }
   if (isVideo(look.background)) {
@@ -561,7 +555,7 @@ function pieces(key, cue, slide) {
     return p;
   }
 
-  if (isLowerThird(key)) {
+  if (key === "stream.lower_third") {
     if (cue.category === "homily" && slide) {
       // The preacher's name in the bar, "The Sermon" and the position above.
       const who = preacher(slide);
@@ -664,7 +658,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     box.style.alignItems = "center";
   };
   if (p.big) {
-    centre(textBox(stage, T, shown, el("div", isLowerThird(key) ? "lt-main" : "title-big", p.big), "title-card", {}, key));
+    centre(textBox(stage, T, shown, el("div", key === "stream.lower_third" ? "lt-main" : "title-big", p.big), "title-card", {}, key));
   } else if (p.text) {
     const hymn = key === "stream.hymn";
     // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
@@ -676,7 +670,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
       ? { labels: false, numbers: false, rubrics: false, bold: T.text.bold !== false }
       : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
     const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
-    if (isLowerThird(key)) box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
+    if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
     // A psalm's antiphon on the sanctuary: its words in the middle.
     if (p.antiphonOnly) centre(box);
     if (blocks.length && blocks.every((b) => b.kind === "image")) {
@@ -931,7 +925,8 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
 
   // Blackout is for the sanctuary screen only; the live stream carries on.
   if (st.blackout && output === "sanctuary") return;
-  // The camera in place of the slide (sanctuary only). With no picture from
+  // The camera in place of the slide (sanctuary only): the video switcher's
+  // picture, with the stream's words already on it. With no picture from
   // the camera the slide stays up.
   if (st.camera && output === "sanctuary" && cameraLayer(stage, opts)) return;
 
@@ -942,8 +937,15 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
   // Eucharistic Prayer is shown as a hymn).
   const look = slide?.[output] ?? cue[output];
   if (!look) return;
+  // A planned live camera (sanctuary): the video switcher's picture, which
+  // already carries the stream's words keyed over the camera, so nothing of
+  // this slide is drawn. Black while the camera is missing.
+  if (output === "sanctuary" && look.background === "camera") {
+    if (!st.media_cleared) cameraLayer(stage, opts);
+    return;
+  }
   // A season's lower-third box may be light (White): its words are dark.
-  const boxText = look.layout === "lower_third" && (look.background === "key" || look.background === "camera") && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue), service?.background_set) : null;
+  const boxText = look.layout === "lower_third" && look.background === "key" && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue), service?.background_set) : null;
   stage.classList.add(`layout-${look.layout}`, `tone-${boxText ?? look.tone}`, `cat-${cue.category}`);
   lightBox = boxText === "dark";
   // Planned blank (or an item for the other screen only): black on the
@@ -975,7 +977,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
 
   const key = slideTypeFor(cue, slide, output, look);
   if (key) {
-    if (!slide && !isLowerThird(key)) return;
+    if (!slide && key !== "stream.lower_third") return;
     return renderTemplated(stage, key, cue, slide, service?.templates);
   }
   if (look.layout === "info_bar") return infoBar(stage, cue, slide);

@@ -48,7 +48,7 @@ const PRESETS = {
     ["glass-colour", "Stained glass, colour (light text)", { layout: "centered", background: "builtin:glass-dark", tone: "light" }],
     ["glass-charcoal", "Stained glass, charcoal (light text)", { layout: "centered", background: "builtin:glass-charcoal", tone: "light" }],
     ["lyrics", "As hymn lyrics", { layout: "lyrics", background: "builtin:lyrics", tone: "light" }],
-    ["camera", "Live camera, words in a lower third", { layout: "lower_third", background: "camera", tone: "light" }],
+    ["camera", "Live camera: what the stream shows (no slide)", { background: "camera" }],
     ["blank", "Blank: a black screen", { blank: true }],
   ],
   stream: [

@@ -13,12 +13,14 @@ tried on the sanctuary Mac itself (step 2 below). What changed from the plan:
   Until one is chosen the app never opens a camera, so a computer without
   one is never asked for camera permission.
 * The warning is on the **Camera** button (**Camera ⚠**), not the 🖥 icon.
-* The sanctuary has its own lower-third layout, **Sanctuary · Lower Third
-  (live camera)** in Slide layouts…, starting where the stream's is.
-  Before, the sanctuary had no lower-third layout at all. **The live
-  stream's slides are unchanged:** its own Lower Third is separate, and
-  every stream screen of the example service, with the camera on and off,
-  draws exactly as before this work.
+* **No words are drawn over the camera on the sanctuary.** The ATEM's USB
+  output is its program, which already has the stream computer's slides
+  keyed over the camera, so the sanctuary's slide simply isn't shown while
+  the camera is up (planned or by the button). The planned look is **Live
+  camera: what the stream shows (no slide)**.
+* **The live stream's slides are unchanged.** Every stream screen of the
+  example service, with the camera on and off, draws exactly as before
+  this work.
 * wry (the web view layer) already grants camera requests on macOS 12+, so
   no permission code was needed: only `NSCameraUsageDescription` in
   `Info.plist` and the camera entitlement (`src-tauri/Entitlements.plist`).
@@ -67,10 +69,9 @@ computer's operating system.
 2. A **Camera** quick action (and the key **C**) puts the live camera full
    screen on the sanctuary and takes it down again. The live stream does not
    change. It also appears on the tablet remote.
-3. A **Live camera** background in the Editor's **Backgrounds & layout**
-   (beside images, designs, colours and `key`), so a planned item can show
-   the camera on the sanctuary, for example the sermon, a baptism or a
-   wedding. Text can sit over it in a lower third, as on the stream.
+3. A **Live camera** look in the Editor's **Backgrounds & layout**, so a
+   planned item can show the camera on the sanctuary, for example the
+   sermon, a baptism or a wedding.
 4. The top bar's 🖥 icon shows when the camera is chosen but missing (red,
    with "Sanctuary camera not found" on hover), as it does for closed screens.
 

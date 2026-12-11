@@ -343,10 +343,13 @@ camera from the switcher.
    screen on the sanctuary. The next slide, Clear All or Before the service
    takes it down.
 4. To plan it, give an item (the sermon, a baptism) the sanctuary look
-   **Live camera, words in a lower third**, or the background **Live camera
-   (sanctuary)** under **More…**. The stream shows its usual look. The
-   lower third's place and type are set in **Slide layouts… → Sanctuary ·
-   Lower Third (live camera)**, separately from the stream's.
+   **Live camera: what the stream shows (no slide)**. The stream shows its
+   usual look.
+
+The switcher's USB output is its program: the camera with the stream
+computer's slides keyed over it, the same picture as the stream. So while
+the camera is up, the sanctuary shows the stream's words and none of its
+own slide. Nothing on the stream changes.
 
 The sanctuary screen opens the camera when it opens and keeps it running,
 so it appears at once. If the camera is unplugged the slide stays up,

@@ -5,7 +5,7 @@ stream). A look has four settings:
 
 | Setting | Values |
 | --- | --- |
-| Background | an image file, a built-in design, a solid colour (`#000000`), `key` (the stream key colour), or `camera` (the live camera on the sanctuary; the stream shows the key colour) |
+| Background | an image file, a built-in design, a solid colour (`#000000`), `key` (the stream key colour), or `camera` (the live camera on the sanctuary, in place of the slide; the stream shows the key colour) |
 | Layout | where the text goes; see the table below |
 | Text | `dark` (dark text for light backgrounds) or `light` (cream and white text for dark ones) |
 | Fit | `fill` (crop to cover), `fit` (letterbox), `stretch` |
