@@ -1,8 +1,10 @@
 # Plan: the live camera on the sanctuary screen
 
 Status: **built** (the Camera button and key C, the tablet button, the
-Live camera background and look, ⚙ Settings → Sanctuary camera…). Not yet
-tried on the sanctuary Mac itself (step 2 below). What changed from the plan:
+Live camera background and look, ⚙ Settings → Sanctuary camera…).
+**Tried on a Mac:** a MacBook Air's FaceTime camera works in the app, so
+camera access inside the app works on macOS (step 2 below). Still to try:
+the ATEM itself on the sanctuary Mac. What changed from the plan:
 
 * The camera **comes down on the next slide** (and with Clear All and Before
   the service), as Clear Text does, so an operator who forgets it cannot
