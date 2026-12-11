@@ -868,7 +868,7 @@ function row(s) {
           day && day.name !== s.title ? day.name : null,
           day ? `Year ${day.year}${day.proper ? ` · Proper ${day.proper}` : ""}` : null,
           s.cues != null ? `${s.cues} items` : null,
-          r ? `From the planner: Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}` : null,
+          r ? `Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}` : null,
         ]
           .filter(Boolean)
           .join(" · "),
