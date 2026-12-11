@@ -80,19 +80,10 @@ file = "liturgies/carol-8.ewm"
 file = "liturgies/the-holy-gospel.ewm"
 
 [[cue]]
-file = "liturgies/the-sermon.ewm"
-
-[[cue]]
 file = "liturgies/nicene-creed.ewm"
 
 [[cue]]
 file = "liturgies/prayers-of-the-people-1.ewm"
-
-[[cue]]
-file = "liturgies/confession.ewm"
-
-[[cue]]
-file = "liturgies/absolution.ewm"
 
 [[cue]]
 file = "liturgies/the-peace.ewm"
