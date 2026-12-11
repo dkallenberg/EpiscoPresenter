@@ -369,9 +369,9 @@ presentation computer:
 1. In EpiscoPresenter, open **⚙ Settings → Parish library folder…** once and choose the same parish
    library folder (set it to *Available offline* in Google Drive).
 2. Within a minute the service is copied to that computer, with its texts,
-   the pictures and videos it uses, and the slide layouts. It is listed under
-   **From the planner** on the Services screen (*✓ On this computer*) and in
-   the usual list, and runs from that copy.
+   the pictures and videos it uses, and the slide layouts. It is listed in
+   the Services screen's usual list, its card marked *✓ On this computer*,
+   and runs from that copy.
 3. Changes made in the planner afterwards are copied over automatically,
    unless the service is open on the presentation computer or was changed
    there. Then it shows **Updated in the planner** (or **Changed in both**),

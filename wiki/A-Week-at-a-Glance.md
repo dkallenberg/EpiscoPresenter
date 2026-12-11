@@ -40,8 +40,8 @@ A typical week for a parish with an 8:00 and a 10:30 service.
 
 ## Sunday morning (EpiscoPresenter)
 
-7. Open EpiscoPresenter. The service is listed under **From the planner**.
-   Open it.
+7. Open EpiscoPresenter. The service is listed under **Upcoming**, marked
+   **✓ On this computer**. Open it.
 8. Open the screens with the **monitor icon** at the right end of the top
    bar.
 9. Before the service, the announcements loop runs on the screens.

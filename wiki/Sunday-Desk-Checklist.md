@@ -13,7 +13,7 @@ Print this and keep it at the presentation desk. The details are in
 
 ## An hour before the service, on the presentation computer
 
-- [ ] Open EpiscoPresenter. Under **From the planner**, today's service
+- [ ] Open EpiscoPresenter. Under **Upcoming**, today's service
       says **✓ On this computer**.
 - [ ] **⟳ Updated in the planner**: click it (or **Refresh**) to take the
       newer version.

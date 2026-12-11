@@ -442,7 +442,8 @@ select.overridden, .bg-button.overridden { border-color: var(--accent); }
 .svc-swatch { width: 6px; align-self: stretch; border-radius: 3px; }
 .svc-title { font-weight: 600; }
 .svc-meta { font-size: 12px; color: var(--muted); }
-.svc-badges { display: flex; gap: 6px; }
+.svc-badges { display: flex; gap: 6px; align-items: center; }
+.svc-badges .badge { white-space: nowrap; }
 .badge.needs { background: #5b4512; color: #ffe39a; }
 .badge.live-open { background: var(--accent); color: #111; font-weight: 600; }
 details.past { margin-top: 18px; }
@@ -631,11 +632,8 @@ body.planner .hint.planner-hint { display: block; }
 /* From the planner to the presentation computer */
 .ready-toggle { white-space: nowrap; }
 .ready-toggle.on { border-color: #2f5f3c; color: #8fe0a8; }
-.ready-card { margin: 4px 0 8px; }
-.ready-list { display: flex; flex-direction: column; gap: 4px; }
-.ready-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto auto auto auto; gap: 10px; align-items: center; padding: 4px 6px; border-radius: 6px; }
-.ready-row:hover { background: var(--panel-2); }
-.ready-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ready-hint { margin: -4px 0 8px; }
+.svc-row.svc-pending { opacity: 0.75; border-style: dashed; }
 .badge.ready-copied { background: #1f3a28; color: #8fe0a8; }
 .badge.ready-updated, .badge.ready-new, .badge.ready-arriving { background: #3d2f0c; color: #ffe39a; }
 .badge.ready-conflict { background: #5a2226; color: #fff; }

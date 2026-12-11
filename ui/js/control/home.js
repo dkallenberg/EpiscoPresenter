@@ -569,8 +569,12 @@ function occasionOptions(onKind) {
 function render() {
   const home = document.getElementById("home");
   const now = today();
-  const upcoming = services.filter((s) => !s.date || s.date >= now);
-  const past = services.filter((s) => s.date && s.date < now).reverse();
+  // EpiscoPresenter: the planner's Ready services are shown in the list
+  // itself, on the service they were copied to, or (not copied yet) as a
+  // row of their own.
+  const all = [...services, ...readyOnly()].sort(byDate);
+  const upcoming = all.filter((s) => !s.date || s.date >= now);
+  const past = all.filter((s) => s.date && s.date < now).reverse();
 
   home.replaceChildren(
     el(
@@ -589,8 +593,14 @@ function render() {
       ),
       setupCard(),
       templatesCard(),
-      app.mode === "presenter" ? readyCard() : null,
       el("h2", {}, "Upcoming"),
+      app.mode === "presenter" && !ready.length
+        ? el(
+            "p.muted.small.ready-hint",
+            {},
+            "Services marked Ready in EpiscoPlanner are copied here, with their pictures and the slide layouts, and run from this computer's copy. Choose the parish library folder with 📁 in the top bar.",
+          )
+        : null,
       upcoming.length
         ? el("div.svc-list", {}, upcoming.map(row))
         : el("p.muted", {}, "No upcoming services yet. Use “Schedule services…” to plan the coming Sundays."),
@@ -810,12 +820,31 @@ export function openScheduler(mode = lastMode()) {
   updateDay();
 }
 
+/** The service folder's name, from a plan's path. */
+const folderOf = (path) => String(path ?? "").split(/[\\/]/).slice(-2, -1)[0];
+
+/** EpiscoPresenter: the planner's Ready entry for a service here. */
+function readyFor(s) {
+  if (app.mode !== "presenter" || !s.path) return null;
+  const folder = folderOf(s.path);
+  return ready.find((r) => r.local === s.path || (r.local && folderOf(r.local) === folder)) ?? null;
+}
+
+/** Ready services with no copy in the list yet: rows of their own. */
+function readyOnly() {
+  if (app.mode !== "presenter") return [];
+  return ready.filter((r) => !services.some((s) => readyFor(s) === r)).map((r) => ({ title: r.title, date: r.date, path: r.local, fromPlanner: r }));
+}
+
+const byDate = (a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || (a.time ?? "").localeCompare(b.time ?? "");
+
 function row(s) {
-  const current = app.service?.plan_path === s.path;
+  const current = s.path && app.service?.plan_path === s.path;
   const day = s.day;
+  const r = s.fromPlanner ?? readyFor(s);
   return el(
-    "div.svc-row" + (current ? ".current" : ""),
-    { onclick: () => open(s), title: s.path },
+    "div.svc-row" + (current ? ".current" : "") + (s.fromPlanner ? ".svc-pending" : ""),
+    { onclick: () => s.path && open(s), title: s.path ?? "Not copied to this computer yet" },
     el(
       "div.svc-date",
       {},
@@ -835,7 +864,12 @@ function row(s) {
       el(
         "div.svc-meta",
         {},
-        [day && day.name !== s.title ? day.name : null, day ? `Year ${day.year}${day.proper ? ` · Proper ${day.proper}` : ""}` : null, `${s.cues} items`]
+        [
+          day && day.name !== s.title ? day.name : null,
+          day ? `Year ${day.year}${day.proper ? ` · Proper ${day.proper}` : ""}` : null,
+          s.cues != null ? `${s.cues} items` : null,
+          r ? `From the planner: Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}` : null,
+        ]
           .filter(Boolean)
           .join(" · "),
       ),
@@ -852,21 +886,37 @@ function row(s) {
           )
         : null,
       app.mode === "planner" ? readyToggle(s) : null,
+      r ? plannerBadge(r) : null,
+      r && ["updated", "conflict", "changed_here"].includes(r.state)
+        ? el(
+            "button.small",
+            {
+              title: "Copy the planner's version again (replaces this computer's copy)",
+              onclick: (e) => {
+                e.stopPropagation();
+                refreshReady(r);
+              },
+            },
+            "Refresh",
+          )
+        : null,
       s.needs_propers ? el("span.badge.needs", { title: "No readings yet: open it and use Library → Propers…" }, "Readings needed") : null,
       unsentBadge(s),
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
-    el(
-      "button.icon.danger",
-      {
-        title: "Delete this service",
-        onclick: (e) => {
-          e.stopPropagation();
-          remove(s);
-        },
-      },
-      "✕",
-    ),
+    s.fromPlanner
+      ? el("span")
+      : el(
+          "button.icon.danger",
+          {
+            title: "Delete this service",
+            onclick: (e) => {
+              e.stopPropagation();
+              remove(s);
+            },
+          },
+          "✕",
+        ),
   );
 }
 
@@ -916,43 +966,15 @@ function unsentBadge(s) {
   );
 }
 
-/** EpiscoPresenter: services marked Ready in the parish library. */
-function readyCard() {
-  return el(
-    "div.home-card.ready-card",
-    {},
-    el("h3", {}, "From the planner"),
-    ready.length
-      ? el(
-          "div.ready-list",
-          {},
-          ready.map((r) => {
-            const [label, tip] = r.missing?.length
-              ? [
-                  "⇣ Still arriving",
-                  `Not all of it has reached the shared folder yet (${r.missing.join(", ")}). It is copied once it has. On the planner's computer, check that it is online and that Google Drive has finished.`,
-                ]
-              : (READY_STATE[r.state] ?? [r.state, ""]);
-            return el(
-              "div.ready-row",
-              {},
-              el("span.ready-date", {}, r.date ? formatDate(r.date, { weekday: "short", month: "short", day: "numeric" }) : "—"),
-              el("span.ready-title", {}, r.title),
-              el("span.muted.small", {}, `Ready ${when(r.ready.at)}${r.ready.by ? ` · ${r.ready.by}` : ""}`),
-              el(`span.badge.ready-${r.missing?.length ? "arriving" : r.state}`, { title: tip }, label),
-              ["updated", "conflict", "changed_here"].includes(r.state)
-                ? el("button.small", { title: "Copy the planner's version again (replaces this computer's copy)", onclick: () => refreshReady(r) }, "Refresh")
-                : null,
-              r.local ? el("button.small", { onclick: () => open({ path: r.local }) }, "Open") : null,
-            );
-          }),
-        )
-      : el(
-          "p.muted.small",
-          {},
-          "Services marked Ready in EpiscoPlanner are copied here, with their pictures and the slide layouts, and run from this computer's copy. Choose the parish library folder with 📁 in the top bar.",
-        ),
-  );
+/** EpiscoPresenter: how a Ready service compares with the planner's. */
+function plannerBadge(r) {
+  const [label, tip] = r.missing?.length
+    ? [
+        "⇣ Still arriving",
+        `Not all of it has reached the shared folder yet (${r.missing.join(", ")}). It is copied once it has. On the planner's computer, check that it is online and that Google Drive has finished.`,
+      ]
+    : (READY_STATE[r.state] ?? [r.state, ""]);
+  return el(`span.badge.ready-${r.missing?.length ? "arriving" : r.state}`, { title: tip }, label);
 }
 
 async function refreshReady(r) {
@@ -971,10 +993,16 @@ async function refreshReady(r) {
 /** Keeps the presenter's list and the open service's notice up to date. */
 export function initHandoff() {
   if (app.mode !== "presenter") return;
-  listen("episco://handoff", (list) => {
+  listen("episco://handoff", async (list) => {
     ready = list ?? [];
     const home = document.getElementById("home");
-    if (home && !home.hidden) render();
+    if (!home || home.hidden) return handoffNotice();
+    // A service copied since the list was read: read the list again so it
+    // shows as the service it now is.
+    if (ready.some((r) => r.local && !services.some((s) => s.path === r.local || folderOf(s.path) === folderOf(r.local)))) {
+      services = (await call("services_list")) ?? services;
+    }
+    if (!home.hidden) render();
     handoffNotice();
   });
   app.on((what) => what === "service" && handoffNotice());

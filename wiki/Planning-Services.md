@@ -11,8 +11,10 @@ in the top bar.
   in the church year, its lectionary year and Proper, and its colour.
   Click one to open it. Hover it and click ✕ to delete it.
 * **Past services** are folded away below.
-* **From the planner** (EpiscoPresenter) lists the services marked ready in
-  the planner.
+* In EpiscoPresenter, the services marked ready in the planner are shown in
+  these lists, each card saying where its copy stands (**✓ On this
+  computer**, **Updated in the planner**…) with **Refresh** when needed.
+  One not copied yet shows with a dashed border.
 * **Open file…** opens a service from anywhere; **Example** opens a sample
   service to try things out.
 
