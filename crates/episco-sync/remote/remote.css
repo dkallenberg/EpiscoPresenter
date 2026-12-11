@@ -404,12 +404,13 @@ main {
   .bar { gap: 8px; padding: 8px 10px; }
   .status { flex: 0 1 auto; min-width: 0; max-width: none; }
   .views button { padding: 8px 12px; }
-  #btn-blackout { flex: none; padding: 8px 10px; }
+  #btn-blackout, #btn-camera { flex: none; padding: 8px 10px; }
 }
 
 /* View only: no buttons to press. */
 body.view-only .controls,
-body.view-only #btn-blackout { display: none; }
+body.view-only #btn-blackout,
+body.view-only #btn-camera { display: none; }
 body.view-only .slide { cursor: default; }
 
 /* ---------- not connected ---------- */

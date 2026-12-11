@@ -72,13 +72,14 @@ Slides tab marks those steps *holds*.
 ## The buttons
 
 Under the previews: **Prev** and **Next**, then **Blackout** on its own
-row, then a quieter row with **Clear Text**, **Clear Media** and **Before the
+row, **Camera** under it, then a quieter row with **Clear Text**, **Clear Media** and **Before the
 service**.
 
 | Button | Key | Does |
 | --- | --- | --- |
 | **Blackout** | B | Blacks out the **sanctuary screen only**. The live stream carries on. Stays on until pressed again. |
 | **🔓 / 🔒** | | Locks Blackout as it is, on or off, so it can't be changed by accident (below). |
+| **Camera** | C | The [live camera](Live-Camera) full screen on the **sanctuary screen only**. The next slide takes it down. **Camera ⚠** means the camera isn't connected: the slide stays up. |
 | **Clear Text** | Esc | Hides the words and leaves the background. Undone when you move to another slide. |
 | **Clear Media** | M | Stops a picture or video. |
 | **Before the service** | | Goes back to the announcements loop. |
