@@ -34,6 +34,11 @@ EpiscoPresenter never opens one.
 
 The sanctuary preview shows **● Live camera** where the camera will be.
 
+The live stream's slides never change for the camera. To move the
+sanctuary's lower-third box or change its type: **⚙ Settings → Slide
+layouts… → Sanctuary · Lower Third (live camera)**. The stream's own Lower
+Third is separate.
+
 ## If something's wrong
 
 * **Camera ⚠** on the button: the sanctuary screen can't get a picture.

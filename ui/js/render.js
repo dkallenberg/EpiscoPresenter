@@ -12,7 +12,7 @@ import { cameraLive, cameraVideo } from "/js/camera.js";
 import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
-import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
+import { isAntiphonSlide, isLowerThird, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -561,7 +561,7 @@ function pieces(key, cue, slide) {
     return p;
   }
 
-  if (key === "stream.lower_third") {
+  if (isLowerThird(key)) {
     if (cue.category === "homily" && slide) {
       // The preacher's name in the bar, "The Sermon" and the position above.
       const who = preacher(slide);
@@ -664,7 +664,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     box.style.alignItems = "center";
   };
   if (p.big) {
-    centre(textBox(stage, T, shown, el("div", key === "stream.lower_third" ? "lt-main" : "title-big", p.big), "title-card", {}, key));
+    centre(textBox(stage, T, shown, el("div", isLowerThird(key) ? "lt-main" : "title-big", p.big), "title-card", {}, key));
   } else if (p.text) {
     const hymn = key === "stream.hymn";
     // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
@@ -676,7 +676,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
       ? { labels: false, numbers: false, rubrics: false, bold: T.text.bold !== false }
       : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
     const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
-    if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
+    if (isLowerThird(key)) box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
     // A psalm's antiphon on the sanctuary: its words in the middle.
     if (p.antiphonOnly) centre(box);
     if (blocks.length && blocks.every((b) => b.kind === "image")) {
@@ -975,7 +975,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
 
   const key = slideTypeFor(cue, slide, output, look);
   if (key) {
-    if (!slide && key !== "stream.lower_third") return;
+    if (!slide && !isLowerThird(key)) return;
     return renderTemplated(stage, key, cue, slide, service?.templates);
   }
   if (look.layout === "info_bar") return infoBar(stage, cue, slide);

@@ -13,9 +13,12 @@ tried on the sanctuary Mac itself (step 2 below). What changed from the plan:
   Until one is chosen the app never opens a camera, so a computer without
   one is never asked for camera permission.
 * The warning is on the **Camera** button (**Camera ⚠**), not the 🖥 icon.
-* A lower third on the sanctuary screen is laid out like the stream's
-  (same slide layout, **Lower Third** in Slide layouts…). Before, the
-  sanctuary had no lower-third layout at all.
+* The sanctuary has its own lower-third layout, **Sanctuary · Lower Third
+  (live camera)** in Slide layouts…, starting where the stream's is.
+  Before, the sanctuary had no lower-third layout at all. **The live
+  stream's slides are unchanged:** its own Lower Third is separate, and
+  every stream screen of the example service, with the camera on and off,
+  draws exactly as before this work.
 * wry (the web view layer) already grants camera requests on macOS 12+, so
   no permission code was needed: only `NSCameraUsageDescription` in
   `Info.plist` and the camera entitlement (`src-tauri/Entitlements.plist`).

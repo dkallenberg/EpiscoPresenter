@@ -174,7 +174,27 @@ export const SLIDE_TYPES = [
       people,
     },
   },
+  {
+    // Starts where the stream's lower third is, but is the sanctuary's own.
+    key: "sanctuary.lower_third",
+    output: "sanctuary",
+    label: "Lower Third (live camera)",
+    hint: "The words in a box over the live camera (the look “Live camera, words in a lower third”). The live stream's Lower Third is separate.",
+    layout: "lower_third",
+    background: "camera",
+    sample: "reading",
+    elements: {
+      title: { label: "Title", x: 78, y: 850, w: 1228, h: 44, size: 32, bold: true, color: "#ffffff", valign: "center" },
+      reference: { label: "Reference", x: 78, y: 850, w: 1228, h: 44, size: 30, bold: true, color: "#ffffff", align: "right", valign: "center" },
+      text: { label: "Text", x: 78, y: 894, w: 1228, h: 116, size: 50, color: "#ffffff", align: "center", valign: "center" },
+      labels: labels(30, { color: "#ffffff" }),
+      people,
+    },
+  },
 ];
+
+/** A lower third (the stream's, or the sanctuary's over the live camera). */
+export const isLowerThird = (key) => key === "stream.lower_third" || key === "sanctuary.lower_third";
 
 export const slideType = (key) => SLIDE_TYPES.find((t) => t.key === key);
 
@@ -220,8 +240,9 @@ export function slideTypeFor(cue, slide, output, look) {
   if (output === "sanctuary") {
     // Hymn verses (a hymn's title slide, with no words, keeps the old way).
     if (look.layout === "lyrics") return slide?.blocks?.length ? "sanctuary.hymn" : null;
-    // A lower third (over the live camera) is laid out as on the stream.
-    if (look.layout === "lower_third") return "stream.lower_third";
+    // A lower third over the live camera: its own layout, so changing it
+    // never moves anything on the stream.
+    if (look.layout === "lower_third") return "sanctuary.lower_third";
     if (look.layout === "info_bar") return null;
     if (cue.category === "homily") return "sanctuary.sermon";
     if (!slide || cue.content.kind === "announcements" || !slide.blocks.length) return "sanctuary.title";

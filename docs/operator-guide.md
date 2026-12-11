@@ -344,7 +344,9 @@ camera from the switcher.
    takes it down.
 4. To plan it, give an item (the sermon, a baptism) the sanctuary look
    **Live camera, words in a lower third**, or the background **Live camera
-   (sanctuary)** under **More…**. The stream shows its usual look.
+   (sanctuary)** under **More…**. The stream shows its usual look. The
+   lower third's place and type are set in **Slide layouts… → Sanctuary ·
+   Lower Third (live camera)**, separately from the stream's.
 
 The sanctuary screen opens the camera when it opens and keeps it running,
 so it appears at once. If the camera is unplugged the slide stays up,
