@@ -4,5 +4,7 @@
 <dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>The sanctuary and live-stream computers connect over the local network so that every slide changes on both at once.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>EpiscoPresenter shows the live camera (the video switcher's USB output or a webcam) on the sanctuary screen when you choose it.</string>
 </dict>
 </plist>

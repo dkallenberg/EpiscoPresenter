@@ -8,6 +8,7 @@
 // Sanctuary sizes follow the spec: role labels 48pt italic, text 55pt.
 
 import { assetUrl, backgroundUrl } from "/js/bridge.js";
+import { cameraLive, cameraVideo } from "/js/camera.js";
 import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
@@ -47,6 +48,8 @@ export function backgroundCss(service, cue, value, fit = "fill") {
   const color = cue?.color ?? service?.color ?? "Green";
   if (!value) return "#000";
   if (value === "key") return keyColor(service);
+  // The live camera, in a preview or a thumbnail.
+  if (value === "camera") return CAMERA_STILL;
   if (/^(#|rgb|hsl)/i.test(value)) return value;
   const url = builtinUrl(value, color, seasonOf(service, cue), service?.background_set) ?? backgroundUrl(service, value);
   const size = { fill: "cover", fit: "contain", stretch: "100% 100%" }[fit] ?? "cover";
@@ -68,6 +71,28 @@ function paintLowerThirdFrame(stage, service, cue) {
   const layer = el("div", "bg lt-frame");
   layer.style.background = `url("${lowerThirdFrame(color, seasonOf(service, cue), service?.background_set)}") center / 100% 100% no-repeat`;
   stage.append(layer);
+}
+
+// ---------- the live camera (sanctuary) ----------
+
+const CAMERA_STILL = "#1d2229 radial-gradient(circle at 50% 42%, #3a4350 0 9%, transparent 9.5%) no-repeat";
+
+/** The live camera on the stage. In the sanctuary window it is the one
+ *  running camera; elsewhere (previews) a still marked "Live camera".
+ *  Returns false when the sanctuary window has no picture from it. */
+function cameraLayer(stage, opts) {
+  if (!opts.live) {
+    const still = el("div", "bg camera-still");
+    still.style.background = CAMERA_STILL;
+    still.append(el("span", "camera-tag", "● Live camera"));
+    stage.append(still);
+    return true;
+  }
+  if (!cameraLive()) return false;
+  const v = cameraVideo();
+  stage.append(v);
+  if (v.paused) v.play().catch(() => {});
+  return true;
 }
 
 export const isVideo = (value) => /\.(mp4|m4v|mov|webm|ogv)$/i.test(value ?? "");
@@ -104,6 +129,18 @@ function videoLayer(stage, service, look, opts) {
 }
 
 function paintBackground(stage, service, cue, look, opts = {}) {
+  // The camera behind the slide: the sanctuary only (the stream carries it
+  // from the video switcher, on the key colour).
+  if (look.background === "camera") {
+    if (opts.output === "stream") {
+      stage.style.background = keyColor(service);
+    } else {
+      stage.style.background = "#000";
+      cameraLayer(stage, opts);
+    }
+    if (look.layout === "lower_third") paintLowerThirdFrame(stage, service, cue);
+    return;
+  }
   if (isVideo(look.background)) {
     stage.style.background = "#000";
     return videoLayer(stage, service, look, opts);
@@ -894,6 +931,9 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
 
   // Blackout is for the sanctuary screen only; the live stream carries on.
   if (st.blackout && output === "sanctuary") return;
+  // The camera in place of the slide (sanctuary only). With no picture from
+  // the camera the slide stays up.
+  if (st.camera && output === "sanctuary" && cameraLayer(stage, opts)) return;
 
   const cue = active?.cue;
   if (!cue) return renderPreService(stage, service, output, { ...opts, keepDeck }, st);
@@ -903,7 +943,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
   const look = slide?.[output] ?? cue[output];
   if (!look) return;
   // A season's lower-third box may be light (White): its words are dark.
-  const boxText = look.layout === "lower_third" && look.background === "key" && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue), service?.background_set) : null;
+  const boxText = look.layout === "lower_third" && (look.background === "key" || look.background === "camera") && look.tone === "light" ? lowerThirdText(cue.color ?? service?.color, seasonOf(service, cue), service?.background_set) : null;
   stage.classList.add(`layout-${look.layout}`, `tone-${boxText ?? look.tone}`, `cat-${cue.category}`);
   lightBox = boxText === "dark";
   // Planned blank (or an item for the other screen only): black on the
@@ -923,7 +963,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
     return webVideo(stage, web, output, { ...opts, keepWeb });
   }
 
-  if (!st.media_cleared) paintBackground(stage, service, cue, look, { ...opts, keepVideo, sound: output === "sanctuary" });
+  if (!st.media_cleared) paintBackground(stage, service, cue, look, { ...opts, keepVideo, output, sound: output === "sanctuary" });
   else if (look.layout === "lower_third" || output === "stream") stage.style.background = keyColor(service);
   if (st.text_cleared) return;
 

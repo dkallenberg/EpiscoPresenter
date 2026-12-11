@@ -141,6 +141,7 @@ function renderArmed() {
   const st = app.state;
   const set = (cmd, on) => document.querySelector(`[data-cmd="${cmd}"]`)?.classList.toggle("armed", Boolean(on));
   set("toggle_blackout", st.blackout);
+  set("toggle_camera", st.camera);
   // Locked: the button shows its state but cannot change it.
   const lock = document.getElementById("blackout-lock");
   const blackout = document.querySelector('[data-cmd="toggle_blackout"]');

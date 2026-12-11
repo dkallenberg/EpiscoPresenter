@@ -97,8 +97,9 @@ pub enum Fit {
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Look {
     /// An image path (relative to the service plan's folder, or absolute), a
-    /// built-in background (`builtin:glass-light`, …), a colour (`#000000`)
-    /// or `key` for the stream key colour.
+    /// built-in background (`builtin:glass-light`, …), a colour (`#000000`),
+    /// `key` for the stream key colour, or `camera` for the live camera
+    /// (sanctuary; the stream shows the key colour).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -208,6 +209,10 @@ pub const BUILTIN_BACKGROUNDS: [&str; 8] = [
 /// The stream key colour (configured per service; blue by default).
 pub const KEY_BACKGROUND: &str = "key";
 pub const DEFAULT_KEY_COLOR: &str = "#0000ff";
+/// The live camera chosen on this computer (⚙ Settings → Sanctuary camera…),
+/// behind the slide on the sanctuary. The stream shows the key colour, as
+/// the video switcher already puts the camera there.
+pub const CAMERA_BACKGROUND: &str = "camera";
 
 fn builtin_for(layout: Layout) -> &'static str {
     match layout {

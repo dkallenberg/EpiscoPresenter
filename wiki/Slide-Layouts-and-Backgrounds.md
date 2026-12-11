@@ -10,14 +10,15 @@ one **Look**:
 | As usual for the item's type | As usual for the item's type |
 | Stained glass: light, colour or charcoal | Text on the left, camera on the right |
 | Black, as for hymn lyrics | Wide text on the left (hymns) |
-| Blank: a black screen | Bar across the bottom |
-| | Lower third over the camera |
+| Live camera, words in a lower third | Bar across the bottom |
+| Blank: a black screen | Lower third over the camera |
 | | Full screen, like the sanctuary |
 | | Camera only: nothing shown |
 
 **More…** in each card has the details: the **Background** (built-in
-designs in the season's colour, black, the stream's key colour, or a
-picture from the media library), the **Layout**, light or dark **Text**,
+designs in the season's colour, black, the stream's key colour, the
+[live camera](Live-Camera) on the sanctuary, or a picture from the media
+library), the **Layout**, light or dark **Text**,
 and how the picture **Fits**.
 
 * **Use for all … items** makes this look the default for every item of the

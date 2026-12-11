@@ -1,6 +1,24 @@
 # Plan: the live camera on the sanctuary screen
 
-Status: **proposed**. Nothing is built yet.
+Status: **built** (the Camera button and key C, the tablet button, the
+Live camera background and look, ⚙ Settings → Sanctuary camera…). Not yet
+tried on the sanctuary Mac itself (step 2 below). What changed from the plan:
+
+* The camera **comes down on the next slide** (and with Clear All and Before
+  the service), as Clear Text does, so an operator who forgets it cannot
+  leave the congregation without the words. A planned item uses the Live
+  camera look instead.
+* The chosen camera is kept in the app's own storage on that computer
+  (by name), not in `node.json`: it is set in the app, never by hand.
+  Until one is chosen the app never opens a camera, so a computer without
+  one is never asked for camera permission.
+* The warning is on the **Camera** button (**Camera ⚠**), not the 🖥 icon.
+* A lower third on the sanctuary screen is laid out like the stream's
+  (same slide layout, **Lower Third** in Slide layouts…). Before, the
+  sanctuary had no lower-third layout at all.
+* wry (the web view layer) already grants camera requests on macOS 12+, so
+  no permission code was needed: only `NSCameraUsageDescription` in
+  `Info.plist` and the camera entitlement (`src-tauri/Entitlements.plist`).
 
 The ATEM Mini Extreme plugs into the **live-stream computer** by USB and shows
 up there as a webcam. The **sanctuary screen** is drawn by the **sanctuary

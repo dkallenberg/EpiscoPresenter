@@ -148,6 +148,7 @@ export const BUILTIN_LABELS = {
   "builtin:bar-bottom": "Stream bottom bar",
   "builtin:window": "Welcome window",
   key: "Key colour (lower third)",
+  camera: "Live camera (sanctuary)",
   "#000000": "Black",
 };
 

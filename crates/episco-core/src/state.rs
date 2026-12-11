@@ -35,6 +35,10 @@ pub struct PresentationState {
     /// Message shown to the people on stage (operator → clergy).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage_message: Option<String>,
+    /// The live camera full screen on the sanctuary in place of the slide
+    /// (the live stream carries on). Reset by navigation.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub camera: bool,
 }
 
 /// An operator action. Serialized as `{"type": "next"}`,
@@ -60,8 +64,14 @@ pub enum Command {
     },
     ClearText,
     ClearMedia,
-    /// Hide text and media and lift blackout: an empty background.
+    /// Hide text and media, take the camera down and lift blackout: an
+    /// empty background.
     ClearAll,
+    /// The live camera on the sanctuary screen, on or off.
+    ToggleCamera,
+    SetCamera {
+        on: bool,
+    },
     StageMessage {
         text: String,
     },
@@ -93,6 +103,7 @@ impl PresentationState {
                 self.active = None;
                 self.text_cleared = false;
                 self.media_cleared = false;
+                self.camera = false;
             }
             Command::ToggleBlackout if !self.blackout_locked => self.blackout = !self.blackout,
             Command::SetBlackout { on } if !self.blackout_locked => self.blackout = *on,
@@ -100,9 +111,12 @@ impl PresentationState {
             Command::LockBlackout { on } => self.blackout_locked = *on,
             Command::ClearText => self.text_cleared = true,
             Command::ClearMedia => self.media_cleared = true,
+            Command::ToggleCamera => self.camera = !self.camera,
+            Command::SetCamera { on } => self.camera = *on,
             Command::ClearAll => {
                 self.text_cleared = true;
                 self.media_cleared = true;
+                self.camera = false;
                 if !self.blackout_locked {
                     self.blackout = false;
                 }
@@ -136,6 +150,7 @@ impl PresentationState {
         self.active = Some(pos);
         self.text_cleared = false;
         self.media_cleared = false;
+        self.camera = false;
     }
 }
 
@@ -239,6 +254,38 @@ mod tests {
         assert!(!s.apply(&Command::GoTo { cue: 0, slide: 2 }, &outline));
         assert!(s.apply(&Command::GoTo { cue: 0, slide: 1 }, &outline));
         assert_eq!(s.revision, 1);
+    }
+
+    #[test]
+    fn the_camera_comes_down_on_the_next_slide() {
+        let outline = [3];
+        let mut s = PresentationState::default();
+        s.apply(&Command::Next, &outline);
+        assert!(s.apply(&Command::ToggleCamera, &outline));
+        assert!(s.camera);
+        // Blackout and clearing the words leave it up.
+        s.apply(&Command::ToggleBlackout, &outline);
+        s.apply(&Command::ClearText, &outline);
+        assert!(s.camera);
+        s.apply(&Command::Next, &outline);
+        assert!(!s.camera, "a new slide replaces the camera");
+        s.apply(&Command::SetCamera { on: true }, &outline);
+        assert!(!s.apply(&Command::SetCamera { on: true }, &outline), "no change, no new revision");
+        s.apply(&Command::ClearAll, &outline);
+        assert!(!s.camera);
+        s.apply(&Command::SetCamera { on: true }, &outline);
+        s.apply(&Command::Reset, &outline);
+        assert!(!s.camera);
+    }
+
+    #[test]
+    fn camera_json() {
+        let c: Command = serde_json::from_str(r#"{"type":"set_camera","on":true}"#).unwrap();
+        assert_eq!(c, Command::SetCamera { on: true });
+        assert_eq!(serde_json::to_string(&Command::ToggleCamera).unwrap(), r#"{"type":"toggle_camera"}"#);
+        // Off is left out, so older followers read the state as before.
+        let off = serde_json::to_string(&PresentationState::default()).unwrap();
+        assert!(!off.contains("camera"));
     }
 
     #[test]

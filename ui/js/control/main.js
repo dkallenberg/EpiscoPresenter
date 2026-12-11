@@ -14,6 +14,7 @@ import { openLayouts } from "/js/control/layouts.js";
 import { openBackgroundSets } from "/js/control/bgsets.js";
 import { onArtworkChange } from "/js/backgrounds.js";
 import { initOutputs } from "/js/control/outputs.js";
+import { initCameraButton, openCameraSettings } from "/js/control/camera.js";
 import { deckError, load as loadDeck, onDeckChange, pageCount } from "/js/deckpdf.js";
 import { initLibrary } from "/js/control/library.js";
 import { openServiceSettings } from "/js/control/looks.js";
@@ -112,6 +113,7 @@ $("btn-bgsets").addEventListener("click", () => openBackgroundSets());
 onArtworkChange(() => app.service && app.emit("service"));
 $("btn-connection").addEventListener("click", () => openConnection());
 $("btn-remote").addEventListener("click", () => openRemote());
+$("btn-camera-settings").addEventListener("click", () => openCameraSettings());
 $("btn-parish").addEventListener("click", () => openParish());
 $("btn-help").addEventListener("click", () => openHelp());
 // F1, or ⌘? on the Mac (Ctrl+? elsewhere): the user guide.
@@ -122,6 +124,7 @@ document.addEventListener("keydown", (e) => {
   }
 });
 initOutputs();
+initCameraButton();
 
 // ⚙ Settings: one menu for everything not used every week. Choosing an
 // entry closes it (the day/night switch leaves it open to see the change).
@@ -220,6 +223,7 @@ document.addEventListener("keydown", (e) => {
     ArrowUp: "prev",
     PageUp: "prev",
     b: "toggle_blackout",
+    c: "toggle_camera",
     Escape: "clear_text",
     m: "clear_media",
   }[e.key];

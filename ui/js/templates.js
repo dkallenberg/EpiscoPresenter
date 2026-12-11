@@ -220,7 +220,9 @@ export function slideTypeFor(cue, slide, output, look) {
   if (output === "sanctuary") {
     // Hymn verses (a hymn's title slide, with no words, keeps the old way).
     if (look.layout === "lyrics") return slide?.blocks?.length ? "sanctuary.hymn" : null;
-    if (look.layout === "info_bar" || look.layout === "lower_third") return null;
+    // A lower third (over the live camera) is laid out as on the stream.
+    if (look.layout === "lower_third") return "stream.lower_third";
+    if (look.layout === "info_bar") return null;
     if (cue.category === "homily") return "sanctuary.sermon";
     if (!slide || cue.content.kind === "announcements" || !slide.blocks.length) return "sanctuary.title";
     // The music line before the Gospel is laid out like the psalm's.
