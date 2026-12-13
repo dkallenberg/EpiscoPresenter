@@ -12,7 +12,7 @@ import { cameraLive, cameraVideo } from "/js/camera.js";
 import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
-import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
+import { isAntiphonSlide, resolveTemplate, sanctuaryHymnWrap, slideTypeFor, typeOptions, wrapLine } from "/js/templates.js";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -265,6 +265,11 @@ function renderBlocks(blocks, cue, opts) {
     rows.append(row);
   }
   return rows;
+}
+
+/** A hymn's paragraphs with each line wrapped at `chars` characters. */
+function prewrapped(blocks, chars) {
+  return blocks.map((b) => (b.kind === "paragraph" ? { ...b, lines: b.lines.flatMap((l) => wrapLine(l, chars)) } : b));
 }
 
 /** Shrinks text (via --fit) until `box` no longer overflows. */
@@ -667,7 +672,9 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     const hymn = key === "stream.hymn";
     // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
     const sanctuaryHymn = key === "sanctuary.hymn";
-    const blocks = p.text;
+    // Its lines wrap at whole words where the Editor shows them (and where
+    // fit.rs measured them), not wherever the font happens to fall.
+    const blocks = sanctuaryHymn ? prewrapped(p.text, sanctuaryHymnWrap(templates).chars) : p.text;
     const o = typeOptions(templates, key);
     const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate };
     const words = sanctuaryHymn
@@ -675,6 +682,8 @@ export function renderTemplated(stage, key, cue, slide, templates) {
       : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
     const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
     if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
+    // (Wrapped already: a row too wide for the font shrinks the text.)
+    if (sanctuaryHymn) box.classList.add("prewrapped");
     // A psalm's antiphon on the sanctuary: its words in the middle.
     if (p.antiphonOnly) centre(box);
     if (blocks.length && blocks.every((b) => b.kind === "image")) {

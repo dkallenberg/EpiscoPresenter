@@ -576,7 +576,7 @@ function textOptions(type, T) {
   const t = lt.templates[lt.key] ?? {};
   const o = typeOptions(lt.templates, lt.key);
   const stream = type.output === "stream";
-  const asWritten = type.key === "sanctuary.hymn";
+  const hymn = type.key === "sanctuary.hymn";
   // What the text box holds at its size (line height 1.25), as in fit.rs.
   const holds = Math.max(1, Math.round(T.text.h / (T.text.size * 1.25)));
   const lines = el("input", {
@@ -585,7 +585,7 @@ function textOptions(type, T) {
     max: 30,
     step: 1,
     value: t.max_lines ?? "",
-    placeholder: stream ? `${holds} (fills the box)` : "9 (the Confession's size)",
+    placeholder: stream ? `${holds} (fills the box)` : hymn ? "6 (a longer verse is split)" : "9 (the Confession's size)",
     disabled: app.readonly,
     onchange: (e) => setTypeOption("max_lines", Number(e.target.value) > 0 ? Math.round(Number(e.target.value)) : null),
   });
@@ -607,13 +607,12 @@ function textOptions(type, T) {
     "div.lyt-type-opts",
     {},
     el("h4", {}, `Lines, line breaks and indents on ${type.label} slides`),
-    // The sanctuary's hymn slides are kept as written: a stanza a slide.
-    asWritten ? null : el("label.field", {}, el("span", {}, "Lines per slide"), lines),
+    el("label.field", {}, el("span", {}, "Lines per slide"), lines),
     el(
       "p.muted.small",
       {},
-      asWritten
-        ? "Each slide is a stanza as the hymn was laid out (Hymn words → Apply in the Editor sets how many lines a slide holds); its words shrink to fit the box."
+      hymn
+        ? "A verse a slide. A verse longer than this many lines (a line that wraps counts twice) is split into even parts at the end of a line, on the sanctuary only: the live stream keeps it whole. Lines wrap at whole words, where the Editor shows them; to choose where a verse splits, use ✂ Next slide here in the Editor."
         : stream
           ? "The live stream runs written slides together while they fit and splits longer ones, at the end of a line or the nearest punctuation, keeping a response with the words it answers."
           : "A slide that would need its text more than about 10% smaller than this many lines allows is split, at the end of a line or the nearest punctuation, keeping a response with the words it answers. Shorter slides keep their larger type.",

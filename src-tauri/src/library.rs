@@ -1418,6 +1418,27 @@ pub fn hymn_set_text(
     })
 }
 
+/// How the sanctuary shows a hymn (the Editor's words): how many
+/// characters a line holds, how many lines a slide, and where each slide
+/// after the first begins, as `[block, line]` (a written break, or where a
+/// verse too long is split).
+#[derive(Debug, Serialize)]
+pub struct HymnLayout {
+    chars: usize,
+    lines: f32,
+    starts: Vec<[usize; 2]>,
+}
+
+#[tauri::command]
+pub fn hymn_sanctuary_layout(engine: State<'_, Engine>, document: LiturgyDocument) -> HymnLayout {
+    let none = episco_core::template::Templates::new();
+    let service = engine.service();
+    let templates = service.as_ref().map_or(&none, |s| &s.templates);
+    let cap = episco_core::fit::capacity(Some("sanctuary.hymn"), templates);
+    let starts = episco_core::fit::sanctuary_starts(&document, cap).into_iter().map(|(b, l)| [b, l]).collect();
+    HymnLayout { chars: cap.chars, lines: cap.lines, starts }
+}
+
 /// The sermon's preacher (To do, and the Editor's preacher panel): their
 /// style, name and position, kept with the item and shown on its slide
 /// ("The Very Rev. Jane Doe", then "Dean").

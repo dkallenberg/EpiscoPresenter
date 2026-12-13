@@ -1,6 +1,6 @@
 # Plan: long hymn verses take two slides on the sanctuary
 
-Status: **planned**, not built.
+Status: **built**, with the changes in *As built* at the end.
 
 A hymn's verses are large, bold and centred on the sanctuary screen, one
 verse a slide. A long verse (an eight- or ten-line verse, or one with long
@@ -165,3 +165,31 @@ and can follow separately.
 3. **Per-hymn choice:** is the parish-wide setting plus the existing
    **Sanctuary only** break enough, or do you want a per-hymn **Keep verses
    whole on the sanctuary** tick box?
+
+## As built
+
+The parish's answers changed the plan:
+
+* **Six lines, not eight.** `SANCTUARY_HYMN_LINES` is 6. **Lines per
+  slide** for the sanctuary's Hymn slide type changes it.
+* **The Editor wraps a hymn's lines as the sanctuary does.** A hymn's words
+  are shown in a monospace font, as many characters to a line as the
+  sanctuary's line holds (`hymn_sanctuary_layout`, 44 at the default size).
+  The sanctuary itself now wraps a hymn's lines at those same whole words
+  (`wrapLine` in `ui/js/templates.js`, used by `render.js`) instead of
+  wherever the font falls. A row too wide for the font shrinks the text. The
+  measure in `fit.rs` (`wrapped_rows`) counts the same rows, so the Editor,
+  the split and the screen agree.
+* **The parish chooses where a verse splits.** In the Editor a dashed line
+  marks where the sanctuary begins its next slide inside a verse.
+  **✂ Next slide here** (beside a verse) puts a **Sanctuary only** break at
+  the line the cursor is in, with the verse number on both halves, so the
+  stream and verse selection keep the verse whole. Deleting that break row
+  joins the halves again. The same applies to the both-screens break that
+  pasting used to put in a long verse. This replaces the planned **Join
+  split verses** button.
+* **Pasting no longer splits a verse** (`HymnOptions::default()` is
+  `max_lines: 0`), as planned.
+* **Not built:** a **Split long verses** on/off switch (set **Lines per
+  slide** high to keep verses whole), and a mark on the first half (left
+  out, as planned).

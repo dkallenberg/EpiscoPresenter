@@ -3,7 +3,9 @@
 //! Every slide type holds so many lines of text: the number set in the
 //! Layout tool, or what its text box holds at its type size. The sanctuary
 //! keeps the slides as written (the `---` breaks) and only splits one that
-//! is too long. The live stream's boxes usually hold more, so it runs the
+//! is too long. A hymn verse on the sanctuary is split into even parts (ten
+//! lines: five and five), at the end of a line, measured with its lines
+//! wrapped at whole words as the sanctuary and the Editor wrap them. The live stream's boxes usually hold more, so it runs the
 //! written slides together where they fit (two verses of a hymn, more of
 //! the Creed), and splits where they do not.
 //!
@@ -49,12 +51,22 @@ pub struct Capacity {
     /// (the text shrinks a little to fit): 1.0 when the operator set the
     /// number of lines.
     pub slack: f32,
+    /// A slide too long is split into even parts at line ends, its lines
+    /// wrapped at whole words (a hymn's verses on the sanctuary).
+    pub balance: bool,
 }
 
 impl Capacity {
     /// No fitting: the slides as written.
-    pub const AS_WRITTEN: Capacity =
-        Capacity { lines: f32::INFINITY, chars: 1000, join: false, rubrics: false, pack: false, slack: 1.0 };
+    pub const AS_WRITTEN: Capacity = Capacity {
+        lines: f32::INFINITY,
+        chars: 1000,
+        join: false,
+        rubrics: false,
+        pack: false,
+        slack: 1.0,
+        balance: false,
+    };
 }
 
 /// The built-in text box of each slide type: width, height and type size on
@@ -67,6 +79,7 @@ const TEXT_BOXES: &[(&str, f32, f32, f32, bool)] = &[
     ("stream.hymn", 960.0, 830.0, 52.0, true),
     ("sanctuary.prayer", 1780.0, 718.0, 73.0, false),
     ("sanctuary.psalm", 1780.0, 718.0, 73.0, false),
+    ("sanctuary.hymn", 1700.0, 920.0, 76.0, false),
 ];
 
 /// The slide type an item's slides use on a screen (as `slideTypeFor` in
@@ -74,8 +87,7 @@ const TEXT_BOXES: &[(&str, f32, f32, f32, bool)] = &[
 pub fn slide_type(output: Output, layout: Layout, category: ElementCategory) -> Option<&'static str> {
     match output {
         Output::Sanctuary => match layout {
-            // A hymn's verses: laid out by the Layout tool but kept as
-            // written (a stanza a slide), so not fitted.
+            // A hymn's verses: a verse a slide, a long one split in two.
             Layout::Lyrics => Some("sanctuary.hymn"),
             Layout::InfoBar | Layout::LowerThird => None,
             _ if category == ElementCategory::Homily => Some("sanctuary.sermon"),
@@ -95,6 +107,9 @@ pub fn slide_type(output: Output, layout: Layout, category: ElementCategory) -> 
 /// Lines of text a sanctuary slide holds: the Confession's slides, whose
 /// type size is about right.
 pub const SANCTUARY_LINES: f32 = 9.0;
+
+/// Lines of a hymn verse a sanctuary slide holds: a longer verse is split.
+pub const SANCTUARY_HYMN_LINES: f32 = 6.0;
 
 /// The slide types whose text can be fitted.
 pub fn fits(key: &str) -> bool {
@@ -118,8 +133,11 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
     if !stream {
         // The sanctuary: nine lines a slide, the size of the Confession's
         // slides; a slide that would need text more than about 10% smaller
-        // is split. Shorter slides keep their larger type.
-        let lines = set.map(|n| n as f32).unwrap_or(SANCTUARY_LINES).max(1.0);
+        // is split. Shorter slides keep their larger type. A hymn verse:
+        // six lines, exactly (as `sanctuaryHymnWrap` in `ui/js/templates.js`).
+        let hymn = key == "sanctuary.hymn";
+        let usual = if hymn { SANCTUARY_HYMN_LINES } else { SANCTUARY_LINES };
+        let lines = set.map(|n| n as f32).unwrap_or(usual).max(1.0);
         // The type size at which that many lines (and the room between
         // paragraphs) fill the box (line height 1.25).
         let fill = (h / (lines * 1.25 + 0.6)).min(size);
@@ -129,7 +147,8 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
             join,
             rubrics: false,
             pack: false,
-            slack: 1.1,
+            slack: if hymn { 1.0 } else { 1.1 },
+            balance: hymn,
         };
     }
     // The stream fills its boxes.
@@ -143,6 +162,7 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
         rubrics: false,
         pack: stream,
         slack: if set.is_some() { 1.0 } else { 1.2 },
+        balance: false,
     }
 }
 
@@ -227,7 +247,11 @@ fn layout(doc: &LiturgyDocument, output: Output, cap: Capacity, keep: &dyn Fn(&B
     let mut out = Vec::new();
     for d in packed {
         let too_long = total(d.parts.iter(), &cap) > cap.lines * cap.slack + 0.01;
-        let pieces = if too_long && mergeable(&d) { split(d.parts, &cap) } else { vec![d.parts] };
+        let pieces = match (too_long && mergeable(&d), cap.balance) {
+            (true, true) => balanced(d.parts, &cap),
+            (true, false) => split(d.parts, &cap),
+            _ => vec![d.parts],
+        };
         for (i, parts) in pieces.into_iter().enumerate() {
             let start = if i == 0 { d.start } else { parts.first().map_or(d.start, |p| p.at) };
             let slide = Slide {
@@ -420,12 +444,41 @@ fn rows(b: &Block, cap: &Capacity) -> f32 {
     if is_rubric(b) && !cap.rubrics && !chosen {
         return 0.0;
     }
+    if cap.balance && !is_rubric(b) {
+        // The sanctuary's hymn: no verse numbers, lines wrapped at words.
+        return lines.iter().map(|l| wrapped_rows(l, cap.chars)).sum();
+    }
     let chars = line_chars(b, cap);
     if cap.join || is_rubric(b) {
         let n: usize = lines.iter().map(|l| text_len(l).1 + 1).sum();
         return (n.max(1) as f32 / chars as f32).ceil();
     }
     lines.iter().map(|l| line_rows(l, chars)).sum()
+}
+
+/// Rows a line takes wrapped at whole words, `chars` to a row (a word
+/// longer than a row is broken). As `wrapLine` in `ui/js/templates.js`.
+pub fn wrapped_rows(line: &[Span], chars: usize) -> f32 {
+    let chars = chars.max(1);
+    let (_, bare) = split_indent(line);
+    let text: String = bare.iter().map(|s| s.text.as_str()).collect();
+    let (mut rows, mut used) = (1usize, 0usize);
+    for word in text.split_whitespace() {
+        let mut n = word.chars().count();
+        if used > 0 && used + 1 + n <= chars {
+            used += 1 + n;
+            continue;
+        }
+        if used > 0 {
+            rows += 1;
+        }
+        while n > chars {
+            rows += 1;
+            n -= chars;
+        }
+        used = n;
+    }
+    rows as f32
 }
 
 fn total<'a>(parts: impl Iterator<Item = &'a Part>, cap: &Capacity) -> f32 {
@@ -611,6 +664,103 @@ fn split(parts: Vec<Part>, cap: &Capacity) -> Vec<Vec<Part>> {
     f.slides
 }
 
+/// Splits a slide (a hymn verse) into as few slides as hold it, of about
+/// even length, each starting at the beginning of a line. A break may move
+/// a line from the middle to follow a line that ends a sentence or clause;
+/// otherwise the longer part comes first.
+fn balanced(parts: Vec<Part>, cap: &Capacity) -> Vec<Vec<Part>> {
+    // The lines shown: (part, line, rows, ends a sentence or clause).
+    let mut lines: Vec<(usize, usize, f32, bool)> = Vec::new();
+    for (p, part) in parts.iter().enumerate() {
+        let Block::Paragraph { lines: ls, .. } = &part.block else { continue };
+        if rows(&part.block, cap) <= 0.0 {
+            continue;
+        }
+        for (j, l) in ls.iter().enumerate() {
+            let r = wrapped_rows(l, cap.chars);
+            if r > cap.lines + 0.01 {
+                // One line too long for a slide: split as anything else.
+                return split(parts, cap);
+            }
+            let text: String = l.iter().map(|s| s.text.as_str()).collect();
+            let strong =
+                text.trim_end().trim_end_matches(['"', '\'', '’', '”', ')']).ends_with(['.', ';', ':', '!', '?']);
+            lines.push((p, j, r, strong));
+        }
+    }
+    let total: f32 = lines.iter().map(|l| l.2).sum();
+    let k = (total / cap.lines - 0.01).ceil().max(1.0) as usize;
+    if k < 2 || lines.len() < 2 {
+        return vec![parts];
+    }
+    // Where each slide after the first begins (an index into `lines`).
+    let mut cuts: Vec<usize> = Vec::new();
+    let (mut start, mut done) = (0usize, 0.0f32);
+    for piece in 1..k {
+        // What is left, shared out evenly, the longer parts first.
+        let ideal = done + ((total - done) / (k - piece + 1) as f32 - 0.01).ceil();
+        let mut best: Option<(usize, f32, (u8, i32, u8))> = None;
+        let mut before = 0.0;
+        for c in start + 1..lines.len() {
+            before += lines[c - 1].2;
+            let after = total - done - before;
+            if before > cap.lines + 0.01 {
+                break;
+            }
+            if after > cap.lines * (k - piece) as f32 + 0.01 {
+                continue;
+            }
+            let cum = done + before;
+            let off = cum - ideal;
+            let near_strong = lines[c - 1].3 && off.abs() <= lines[c - 1].2.max(1.0) + 0.01;
+            // Strong punctuation nearby first, then nearest the middle, then
+            // the longer part first.
+            let key = (u8::from(!near_strong), (off.abs() * 100.0) as i32, u8::from(off < 0.0));
+            if best.as_ref().is_none_or(|b| key < b.2) {
+                best = Some((c, before, key));
+            }
+        }
+        let Some((c, before, _)) = best else { return split(parts, cap) };
+        cuts.push(c);
+        start = c;
+        done += before;
+    }
+    let starts: Vec<(usize, usize)> = cuts.iter().map(|&c| (lines[c].0, lines[c].1)).collect();
+    let mut out: Vec<Vec<Part>> = vec![Vec::new()];
+    for (p, part) in parts.into_iter().enumerate() {
+        let here: Vec<usize> = starts.iter().filter(|s| s.0 == p).map(|s| s.1).collect();
+        let Block::Paragraph { on, role, lines: ls } = &part.block else {
+            out.last_mut().expect("one").push(part);
+            continue;
+        };
+        if here.is_empty() {
+            out.last_mut().expect("one").push(part);
+            continue;
+        }
+        let mut from = 0;
+        for j in here.into_iter().chain(std::iter::once(ls.len())) {
+            if j > from {
+                let at = if from == 0 { part.at } else { (part.at.0, from, 0) };
+                let block = Block::Paragraph { on: on.clone(), role: role.clone(), lines: ls[from..j].to_vec() };
+                out.last_mut().expect("one").push(Part { block, at });
+            }
+            if j < ls.len() {
+                out.push(Vec::new());
+            }
+            from = j;
+        }
+    }
+    out.retain(|s| !s.is_empty());
+    out
+}
+
+/// Where the sanctuary begins each slide of a hymn after its first, as
+/// (block, line): the breaks written in it, and where a verse too long is
+/// split (the Editor marks those).
+pub fn sanctuary_starts(doc: &LiturgyDocument, cap: Capacity) -> Vec<(usize, usize)> {
+    layout(doc, Output::Sanctuary, cap, &|_| true).into_iter().skip(1).map(|(_, p)| (p.0, p.1)).collect()
+}
+
 /// Splits a line at the best place at or before `limit` characters: after a
 /// full stop, semicolon, colon, question or exclamation mark; else after a
 /// comma; else at a space. Returns the two halves and how many characters
@@ -666,7 +816,7 @@ mod tests {
     }
 
     fn cap(lines: f32, chars: usize, pack: bool) -> Capacity {
-        Capacity { lines, chars, join: false, rubrics: pack, pack, slack: 1.0 }
+        Capacity { lines, chars, join: false, rubrics: pack, pack, slack: 1.0, balance: false }
     }
 
     fn texts(s: &Slide) -> Vec<String> {
@@ -806,6 +956,78 @@ mod tests {
         }
     }
 
+    fn hymn(cap_lines: f32) -> Capacity {
+        Capacity { lines: cap_lines, chars: 44, join: false, rubrics: false, pack: false, slack: 1.0, balance: true }
+    }
+
+    fn verse(n: usize) -> String {
+        (1..=n).map(|i| format!("Line {i} of the verse,")).collect::<Vec<_>>().join("\n")
+    }
+
+    fn line_counts(f: &Fitted) -> Vec<usize> {
+        f.steps
+            .iter()
+            .map(|s| {
+                s.blocks.iter().map(|b| if let Block::Paragraph { lines, .. } = b { lines.len() } else { 0 }).sum()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_long_hymn_verse_takes_two_even_slides_on_the_sanctuary_only() {
+        let d = doc(&format!("[1] {}\n\n---\n\n[2] {}\n", verse(10), verse(6)));
+        let f = fit(&d, hymn(6.0), cap(20.0, 60, true), &|_| true);
+        assert_eq!(line_counts(&f), [5, 5, 6], "ten lines: five and five; six stay whole");
+        // The second half keeps the verse's number (the sanctuary shows none).
+        assert!(matches!(&f.steps[1].blocks[0], Block::Paragraph { role: Some(Role::Custom(n)), .. } if n == "1"));
+        // The stream keeps the verse whole and holds it.
+        assert_eq!(f.stream_at[..2], [0, 0]);
+        // Seven lines: four, then three.
+        let f = fit(&doc(&format!("[1] {}\n", verse(7))), hymn(6.0), Capacity::AS_WRITTEN, &|_| true);
+        assert_eq!(line_counts(&f), [4, 3]);
+        // Thirteen lines: three slides.
+        let f = fit(&doc(&format!("[1] {}\n", verse(13))), hymn(6.0), Capacity::AS_WRITTEN, &|_| true);
+        assert_eq!(line_counts(&f), [5, 4, 4]);
+    }
+
+    #[test]
+    fn a_hymn_split_falls_after_a_full_stop_near_the_middle() {
+        let text = "[1] One,\nTwo,\nThree.\nFour,\nFive,\nSix,\nSeven,\nEight\n";
+        let f = fit(&doc(text), hymn(6.0), Capacity::AS_WRITTEN, &|_| true);
+        assert_eq!(line_counts(&f), [3, 5], "after “Three.”, not four and four");
+        // Too far from the middle: even halves.
+        let text = "[1] One.\nTwo,\nThree,\nFour,\nFive,\nSix,\nSeven,\nEight\n";
+        assert_eq!(line_counts(&fit(&doc(text), hymn(6.0), Capacity::AS_WRITTEN, &|_| true)), [4, 4]);
+    }
+
+    #[test]
+    fn hymn_lines_are_measured_wrapped_at_words() {
+        let line = |t: &str| vec![Span::plain(t)];
+        assert_eq!(wrapped_rows(&line("O God our help in ages past"), 44), 1.0);
+        assert_eq!(wrapped_rows(&line("aaaa bbbb cccc"), 9), 2.0, "“aaaa bbbb” then “cccc”");
+        assert_eq!(wrapped_rows(&line("aaaaaaaaaaaaaaaaaaaa"), 9), 3.0, "a long word is broken");
+        assert_eq!(wrapped_rows(&line(""), 9), 1.0);
+        // Four lines that each wrap to two rows: eight rows, split in two.
+        let long = "A line long enough that it has to wrap on the sanctuary screen";
+        let text = format!("[1] {long}\n{long}\n{long}\n{long}\n");
+        assert_eq!(line_counts(&fit(&doc(&text), hymn(6.0), Capacity::AS_WRITTEN, &|_| true)), [2, 2]);
+    }
+
+    #[test]
+    fn a_sanctuary_break_placed_in_a_verse_is_kept() {
+        // Seven lines broken by hand after the second: two and five, each
+        // short enough; the stream keeps the verse whole.
+        let text = "[1] One\nTwo\n\n--- sanctuary\n\n[1] Three\nFour\nFive\nSix\nSeven\n";
+        let d = doc(text);
+        let f = fit(&d, hymn(6.0), cap(20.0, 60, true), &|_| true);
+        assert_eq!(line_counts(&f), [2, 5]);
+        assert_eq!(f.stream.len(), 1);
+        assert_eq!(sanctuary_starts(&d, hymn(6.0)).len(), 1);
+        // A verse split automatically: its start is inside the verse.
+        let d = doc(&format!("[1] {}\n", verse(8)));
+        assert_eq!(sanctuary_starts(&d, hymn(6.0)), [(0, 4)]);
+    }
+
     #[test]
     fn capacity_follows_the_layout_tool() {
         let mut t = Templates::new();
@@ -820,6 +1042,8 @@ mod tests {
         );
         assert_eq!(capacity(Some("stream.lower_third"), &t).lines, 3.0);
         assert!(capacity(Some("stream.hymn"), &t).join);
+        let hymn = capacity(Some("sanctuary.hymn"), &t);
+        assert_eq!((hymn.lines, hymn.slack, hymn.balance, hymn.chars), (6.0, 1.0, true, 44));
     }
 }
 
