@@ -14,7 +14,8 @@ in the top bar.
 * **From the planner** (EpiscoPresenter) lists the services marked ready in
   the planner.
 * **Open file…** opens a service from anywhere; **Example** opens a sample
-  service to try things out.
+  service to try things out. To make a service from a bulletin you
+  already have, see [Services from a bulletin, with AI](Services-from-a-Bulletin-with-AI).
 
 ## Schedule services
 

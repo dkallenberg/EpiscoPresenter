@@ -1,6 +1,8 @@
 # Publishes the wiki/ folder to the repository's GitHub wiki whenever it
 # changes (or when run by hand from the Actions tab), so the wiki always
-# matches the pages kept with the code. The wiki is its own repository
+# matches the pages kept with the code. Files for people to download go in
+# the wiki's downloads/ folder: docs/ai-bulletin-to-service.md as
+# ai-bulletin-to-service.txt (a .md would become a wiki page). The wiki is its own repository
 # (<repo>.wiki.git); the workflow's own token may push to it.
 name: Publish the wiki
 
@@ -8,6 +10,7 @@ on:
   push:
     paths:
       - "wiki/**"
+      - "docs/ai-bulletin-to-service.md"
       - ".github/workflows/wiki.yml"
   workflow_dispatch:
 
@@ -30,6 +33,8 @@ jobs:
         run: |
           git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" published
           cp -r wiki/. published/
+          mkdir -p published/downloads
+          cp docs/ai-bulletin-to-service.md published/downloads/ai-bulletin-to-service.txt
           cd published
           git add -A
           if git diff --cached --quiet; then

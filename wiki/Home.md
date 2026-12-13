@@ -33,6 +33,7 @@ after that they keep themselves up to date.
 | Change the words, hymns, readings and psalm | [Editing items](Editing-Items) |
 | Make the bulletin and the script | [Bulletin and script](Bulletin-and-Script) |
 | Keep prayers, hymns, pictures and videos for later | [Library and media](Library-and-Media) |
+| Turn an existing bulletin into a service with an AI assistant | [Services from a bulletin, with AI](Services-from-a-Bulletin-with-AI) |
 | Run the service on Sunday | [Running a service](Running-a-Service) |
 | Use a sanctuary computer and a live-stream computer | [Two computers](Two-Computers) |
 | Step through the service from an iPad or phone | [Tablet remote](Tablet-Remote) |

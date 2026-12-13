@@ -10,6 +10,7 @@
 * [Editing items](Editing-Items)
 * [Bulletin and script](Bulletin-and-Script)
 * [Library and media](Library-and-Media)
+* [Services from a bulletin, with AI](Services-from-a-Bulletin-with-AI)
 
 **Sunday (EpiscoPresenter)**
 * [Running a service](Running-a-Service)

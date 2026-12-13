@@ -3,7 +3,8 @@
 > **For the person using this file:** upload this file and the bulletin
 > (Word, PDF or pasted text) to an AI assistant (Claude, ChatGPT, Gemini,
 > …) and say *"Follow the instructions in this file to make a service from
-> the attached bulletin."* It works best with an assistant that can run
+> the attached bulletin."* (The latest copy of this file, and a guide, are
+> on the wiki page *Services from a bulletin, with AI*.) It works best with an assistant that can run
 > code (it can then take the music pictures out of the bulletin and give
 > you a `.zip`). Otherwise it gives you each file as text to save under
 > the name it gives. If it stops partway, say *"continue"*.
