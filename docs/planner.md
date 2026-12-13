@@ -369,9 +369,9 @@ presentation computer:
 1. In EpiscoPresenter, open **⚙ Settings → Parish library folder…** once and choose the same parish
    library folder (set it to *Available offline* in Google Drive).
 2. Within a minute the service is copied to that computer, with its texts,
-   the pictures and videos it uses, and the slide layouts. It is listed under
-   **From the planner** on the Services screen (*✓ On this computer*) and in
-   the usual list, and runs from that copy.
+   the pictures and videos it uses, and the slide layouts. It is listed in
+   the Services screen's usual list, its card marked *✓ On this computer*,
+   and runs from that copy.
 3. Changes made in the planner afterwards are copied over automatically,
    unless the service is open on the presentation computer or was changed
    there. Then it shows **Updated in the planner** (or **Changed in both**),
@@ -383,6 +383,10 @@ presentation computer:
    yet shows **⇣ Still arriving** and is not copied until they have: a
    service missing a text would not open, so the presentation computer
    keeps the copy it has.
+5. A service for this weekend (today to the coming Sunday) that was *not*
+   marked Ready is listed too, with **⚠ Not marked Ready** and **Download**,
+   in case someone forgot. It is copied only when **Download** is clicked,
+   and later changes are not copied by themselves (use **Refresh**).
 
 A Drive outage, a sync conflict or a late edit in the planner cannot change
 what is on the screens during a service. Taking a service back (click

@@ -16,6 +16,7 @@
       import { mountStage, renderSanctuary } from "/js/render.js";
       import { onDeckChange } from "/js/deckpdf.js";
       import { onArtworkChange } from "/js/backgrounds.js";
+      import { runCamera, onCameraChange } from "/js/camera.js";
       const stage = mountStage(document.getElementById("host"));
       // Esc leaves full screen; a double-click toggles it.
       const fullscreen = (value) => invoke("output_set_fullscreen", { output: "sanctuary", fullscreen: value }).catch(() => {});
@@ -30,6 +31,18 @@
       onDeckChange(() => {
         if (last && stage.querySelector(".deck-frame, .deck-img, .score-missing")) draw(last);
       });
+      // The live camera (⚙ Settings → Sanctuary camera…) runs all the time,
+      // so it is up at once when shown. When it comes or goes, draw again if
+      // it is wanted now (shown, or the background of this slide).
+      const wantsCamera = (snap) => {
+        if (snap?.state?.camera) return true;
+        const a = activeSlide(snap);
+        return (a?.slide?.sanctuary ?? a?.cue?.sanctuary)?.background === "camera";
+      };
+      onCameraChange(() => {
+        if (last && wantsCamera(last)) draw(last);
+      });
+      runCamera();
       // The parish's background sets changed: draw again (not over a
       // playing video, which would start again).
       onArtworkChange(() => {

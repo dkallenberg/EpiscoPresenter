@@ -11,8 +11,12 @@ in the top bar.
   in the church year, its lectionary year and Proper, and its colour.
   Click one to open it. Hover it and click ✕ to delete it.
 * **Past services** are folded away below.
-* **From the planner** (EpiscoPresenter) lists the services marked ready in
-  the planner.
+* In EpiscoPresenter, the services marked ready in the planner are shown in
+  these lists, each card saying where its copy stands (**✓ On this
+  computer**, **Updated in the planner**…) with **Refresh** when needed.
+  One not copied yet shows with a dashed border. This weekend's services
+  that were *not* marked ready show too, with **⚠ Not marked Ready** and
+  **Download** to copy one here now.
 * **Open file…** opens a service from anywhere; **Example** opens a sample
   service to try things out.
 
@@ -132,6 +136,15 @@ places. Everything chosen week by week starts empty, so it is on **To do**
 again: the hymns (but a sung Sanctus), the preacher, the anthems' titles and
 composers, the prelude and postlude, and the announcements' Google Slides
 link. The psalm is the new day's, with no antiphon or setting chosen yet.
+
+**Lessons and Carols.** A ready-made template, *Lessons and Carols with
+Holy Eucharist* (Rite II, for the First Sunday after Christmas Day), is in
+the app's source at `examples/templates/lessons-and-carols-eucharist/`. Copy
+that folder into the `templates` folder of your parish library folder, and
+it is listed with your other templates. Its Nine Lessons are marked
+`fixed: true`, so they stay: the day's Collect, and the day's Gospel read as
+the Ninth Lesson, come from the lectionary, and its other readings and psalm
+are left out. The carols are on **To do** each year.
 
 ## Propers for another day
 

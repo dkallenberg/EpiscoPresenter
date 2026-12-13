@@ -45,13 +45,15 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 
 ### The service didn't arrive on the presentation computer
 
-* In the planner, check the service is marked **✓ Ready**.
+* In the planner, check the service is marked **✓ Ready**. A service for
+  this weekend that isn't shows on the presentation computer with
+  **⚠ Not marked Ready**: click **Download** to copy it there anyway.
 * On the presentation computer, check **⚙ Settings → Parish library folder…**
   is the same shared folder. Hover over it: it should say it is in step.
   With a folder synced by Google Drive for desktop, check Drive is running
   and the folder is **Available offline**.
 * Give it a minute: services are checked for about once a minute.
-* **⇣ Still arriving** beside it in **From the planner** means the plan is
+* **⇣ Still arriving** on its card in the services list means the plan is
   there but some of its texts aren't yet. The presentation computer waits
   for them (and keeps any copy it already has) rather than take half a
   service. On the planner's computer: keep it on and online until its
@@ -115,7 +117,7 @@ mv ~/Library/"Application Support"/org.episcopresenter.planner/google-drive/*.st
 ```
 
 **3. On the presentation computer**, once the service shows **✓ On this
-computer** under **From the planner**, open it (or click **⟳ Updated in
+computer** on its card in the services list, open it (or click **⟳ Updated in
 the planner** if it was already open).
 
 For Sunday morning, print the [Sunday desk checklist](Sunday-Desk-Checklist).

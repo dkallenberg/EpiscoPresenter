@@ -45,6 +45,7 @@ escapes, or `'...'` with `''` for a quote). Lines starting with `#` are comments
 | `media` | A media item (image or video shown full screen) | file path |
 | `rite` | Which rite a text belongs to (shown in the Library) | `I`, `II` |
 | `bible` | Translation of a reading's pasted text | `NRSV`, `NRSVue` |
+| `fixed` | Readings: the service's own, kept when a new service is made from a copy or a template instead of being replaced by the day's lectionary reading (the Nine Lessons of Lessons and Carols). A service with fixed readings takes only the day's propers it has places for, such as the Collect and the Gospel | `true` |
 
 If `color` is omitted it follows the season (Advent → Blue, Christmas/Easter →
 White, Epiphany/Pentecost → Green, Lent → Violet, Holy Week → Red). If

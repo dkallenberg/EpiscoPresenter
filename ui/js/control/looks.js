@@ -48,6 +48,7 @@ const PRESETS = {
     ["glass-colour", "Stained glass, colour (light text)", { layout: "centered", background: "builtin:glass-dark", tone: "light" }],
     ["glass-charcoal", "Stained glass, charcoal (light text)", { layout: "centered", background: "builtin:glass-charcoal", tone: "light" }],
     ["lyrics", "As hymn lyrics", { layout: "lyrics", background: "builtin:lyrics", tone: "light" }],
+    ["camera", "Live camera: what the stream shows (no slide)", { background: "camera" }],
     ["blank", "Blank: a black screen", { blank: true }],
   ],
   stream: [
@@ -306,7 +307,8 @@ async function openPicker(anchor, cue, output, own, autoBackground) {
       el("span.bg-tile-name", {}, name),
     );
 
-  const builtins = [...app.vocab.builtin_backgrounds, "key", "#000000"];
+  // The live camera is for the sanctuary: the stream has it from the switcher.
+  const builtins = [...app.vocab.builtin_backgrounds, "key", ...(output === "sanctuary" ? ["camera"] : []), "#000000"];
   const pop = el(
     "div.bg-picker",
     {},

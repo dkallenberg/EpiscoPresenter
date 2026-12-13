@@ -550,6 +550,7 @@ function showState() {
     );
   }
   if (state?.blackout) flags.push(h("span.flag.black", {}, "Sanctuary screen black"));
+  if (state?.camera) flags.push(h("span.flag.black", {}, "Camera on the sanctuary screen"));
   if (state?.text_cleared) flags.push(h("span.flag", {}, "Words hidden"));
   if (state?.media_cleared) flags.push(h("span.flag", {}, "Pictures hidden"));
   $("flags").replaceChildren(...flags);
@@ -565,6 +566,11 @@ function showControls() {
   blackout.classList.toggle("on", Boolean(state?.blackout));
   blackout.disabled = !link.online || Boolean(state?.blackout_locked);
   blackout.textContent = state?.blackout_locked ? (state.blackout ? "Blackout (locked)" : "Blackout locked") : state?.blackout ? "Blackout on" : "Blackout";
+
+  const camera = $("btn-camera");
+  camera.classList.toggle("on", Boolean(state?.camera));
+  camera.disabled = !link.online;
+  camera.textContent = state?.camera ? "Camera on" : "Camera";
 
   $("btn-next").disabled = !link.online || !nextPosition(active);
   $("btn-prev").disabled = !link.online || !prevPosition(active);
@@ -724,6 +730,7 @@ function press(button, command) {
 $("btn-next").addEventListener("click", (e) => press(e.currentTarget, { type: "next" }));
 $("btn-prev").addEventListener("click", (e) => press(e.currentTarget, { type: "prev" }));
 $("btn-blackout").addEventListener("click", () => send({ type: "toggle_blackout" }));
+$("btn-camera").addEventListener("click", () => send({ type: "toggle_camera" }));
 $("btn-clear-text").addEventListener("click", () => send({ type: "clear_text" }));
 $("btn-clear-all").addEventListener("click", () => send({ type: "clear_all" }));
 

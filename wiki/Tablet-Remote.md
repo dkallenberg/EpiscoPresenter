@@ -32,6 +32,7 @@ then opens full screen like an app.
 | **Next ▶** and **◀ Back** | Step both screens, as the computer's own buttons do. |
 | **Service** (the list) | Every item; tap one to see its slides, tap a slide to show it. **Before the service** goes back to the announcements. |
 | **Blackout** | The sanctuary screen black (the live stream carries on). Locked on the computer, it can't be changed from the tablet. |
+| **Camera** | The [live camera](Live-Camera) full screen on the sanctuary until the next slide (the live stream carries on). |
 | **Hide words** / **Clear all** | As on the computer. |
 | **Message** | A message to the people on stage (*Slow down*, *Mic is off* …). It shows at the top of every remote and on the computer until someone clears it. |
 

@@ -16,6 +16,7 @@
 * [Running a service](Running-a-Service)
 * [Two computers](Two-Computers)
 * [Tablet remote](Tablet-Remote)
+* [Live camera on the sanctuary screen](Live-Camera)
 * [Sunday desk checklist](Sunday-Desk-Checklist)
 
 **More**
