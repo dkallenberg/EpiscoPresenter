@@ -10,7 +10,7 @@ import { renderMedia } from "/js/control/media.js";
 import { ask } from "/js/control/made.js";
 import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
 
-const lib = { entries: [], category: "all", query: "", selected: null, version: null, mine: false, view: "items", rite: "all" };
+const lib = { entries: [], category: "all", query: "", selected: null, version: null, mine: false, view: "items", rite: "all", unfolded: new Set() };
 
 // ---------- versions of Prayer Book items ----------
 
@@ -217,11 +217,12 @@ function render() {
                   : el("span.badge.own", {}, "Mine"),
               e.builtin && !e.default ? el("span.badge.own", { title: "New services use the parish's default version" }, "Parish default") : null,
               isOwnLead(e) && e.version_of && !e.default ? el("span.badge.own", { title: "Adding this item uses its default version" }, `Default: ${versionLabel(defaultOf(e))}`) : null,
-              (e.builtin || isOwnLead(e)) && versionsOf(e).length > 1 ? el("span.muted.small", {}, ` ${versionsOf(e).length} versions`) : null,
+              hasVersions(e) ? foldToggle(e) : null,
               e.dupes?.length ? el("span.badge.dupe", { title: "This item is in the library more than once. Select it to keep one copy." }, `×${e.dupes.length + 1}`) : null,
             ),
             el("div.lib-meta", {}, [titleCase(e.category), e.rite ? `Rite ${e.rite}` : null, e.citation, e.season, `${e.slides} slide${e.slides === 1 ? "" : "s"}`].filter(Boolean).join(" · ")),
             el("div.lib-summary", {}, e.summary),
+            hasVersions(e) && lib.unfolded.has(e.id) ? versionLines(e) : null,
           ),
         )
       : el("p.muted", {}, lib.query || lib.category !== "all" || lib.mine || lib.rite !== "all" ? "Nothing matches: try fewer words, or click All." : "The library is empty."),
@@ -359,7 +360,9 @@ function versionBar(versions, shown) {
   const name = own ? ownLead(shown).id : baseName(shown);
   const pick = (v) => {
     lib.version = v.id;
-    showPreview(lib.selected);
+    // (An unfolded card marks the version shown.)
+    if (lib.unfolded.has(lib.selected)) render();
+    else showPreview(lib.selected);
   };
   const describe = (title, okLabel, value = "") =>
     ask(title, [["What makes this version different", "e.g. St. James, Sung, Said, Lent", value]], okLabel, "Shown in the Library and the Editor to tell the versions apart. Services show only the item's title.");
@@ -428,6 +431,63 @@ function versionBar(versions, shown) {
         : shown.default
           ? el("span.muted.small", {}, own ? "★ Adding this item uses this version" : "★ New services use this version")
           : el("button.small", { disabled: app.readonly, title: own ? "Adding this item from the Library uses this version" : "New services, and adding this item, use this version", onclick: setDefault }, "Set as default"),
+    ),
+  );
+}
+
+/** A card listed with its other versions (a Prayer Book item with copies
+ *  or grouped texts, or one of the parish's own items with copies). */
+const hasVersions = (e) => (e.builtin || isOwnLead(e)) && versionsOf(e).length > 1;
+
+/** "▸ 3 versions": unfolds the card to list them. */
+function foldToggle(e) {
+  const open = lib.unfolded.has(e.id);
+  const n = versionsOf(e).length;
+  return el(
+    "button.lib-fold",
+    {
+      title: open ? "Hide the versions" : "Show the versions and what makes each different",
+      "aria-expanded": String(open),
+      onclick: (ev) => {
+        ev.stopPropagation();
+        if (open) lib.unfolded.delete(e.id);
+        else lib.unfolded.add(e.id);
+        render();
+      },
+      ondblclick: (ev) => ev.stopPropagation(),
+    },
+    `${open ? "▾" : "▸"} ${n} versions`,
+  );
+}
+
+/** The versions under an unfolded card: each by its description, the
+ *  default starred, the one previewed marked. Click to preview one;
+ *  double-click to add that one. */
+function versionLines(e) {
+  const previewed = lib.selected === e.id ? lib.version ?? defaultOf(e).id : null;
+  return el(
+    "ul.lib-version-lines",
+    {},
+    versionsOf(e).map((v) =>
+      el(
+        `li${v.id === previewed ? ".current" : ""}`,
+        {
+          title: v.default ? "The default version" : "Click to see this version; double-click to add it",
+          onclick: (ev) => {
+            ev.stopPropagation();
+            lib.selected = e.id;
+            lib.version = v.id;
+            render();
+          },
+          ondblclick: (ev) => {
+            ev.stopPropagation();
+            const slot = e.category === "hymn" ? emptySlot() : null;
+            return slot && !app.readonly ? fill(v.id, slot, e.title) : add([v.id]);
+          },
+        },
+        el("span.lib-version-name", {}, versionLabel(v), v.default ? " ★" : ""),
+        el("span.muted", {}, v.builtin ? "The Prayer Book's text" : isOwnLead(v) ? "The original" : `Made ${dayLabel(v.created)}`),
+      ),
     ),
   );
 }

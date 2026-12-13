@@ -122,6 +122,12 @@ whether to **update** the version it came from or **save a new** one.
 Deleting the original keeps its copies, and the oldest copy becomes the
 original. **★ Mine** lists every version separately.
 
+**Seeing the versions in the list:** an item with versions shows
+**▸ 3 versions** on its card. Click it to unfold the card and list each
+version by its description (★ marks the default). Click a version to see it,
+or double-click it to add that version. This works for Prayer Book items
+too.
+
 ## Hymns
 
 To bring many hymns into the library at once, save each hymn's words as a

@@ -124,6 +124,12 @@ filling a slot). New services don't add the parish's own items by
 themselves, so that default is the Library's only. **★ Mine** lists each
 version on its own row.
 
+A card with versions (a Prayer Book item with copies or grouped texts, or
+one of the parish's own items with copies) shows **▸ N versions**. Clicking
+it unfolds the card to list each version by its description (★ the
+default, the one previewed highlighted). Click a version to preview it;
+double-click to add that version.
+
 In a service, the Editor's **Version** list switches the item to another
 of its versions (`cue_versions`, `cue_use_version`), and **Save to
 Library** asks whether to update the version it came from or save a new
