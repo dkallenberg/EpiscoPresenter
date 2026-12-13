@@ -30,22 +30,46 @@ const capital = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 /** A title without its description in brackets ("The Lord's Prayer"). */
 const bareTitle = (t) => t.replace(/\s+\([^()]*\)\s*$/, "");
 
+/** Copies by the day they were made ("…--2026-12-13" before "…-2"). */
+const byMade = (a, b) => (a.created ?? "").localeCompare(b.created ?? "") || a.id.length - b.id.length || a.id.localeCompare(b.id);
+
 /** A built-in item (with the Prayer Book texts grouped with it) and the
  *  parish's copies: the Prayer Book's first, then the copies by date. */
 function versionsOf(e) {
+  if (isOwn(e)) return ownVersionsOf(e);
   const group = groupOf(e);
   if (!group) return [e];
   const bcp = lib.entries.filter((x) => x.builtin && groupOf(x) === group);
-  const copies = lib.entries.filter((x) => x.base && groupOf(x) === group).sort((a, b) => (a.created ?? "").localeCompare(b.created ?? "") || a.id.localeCompare(b.id));
+  const copies = lib.entries.filter((x) => x.base && groupOf(x) === group).sort(byMade);
   return [...bcp, ...copies];
 }
 
+// ---------- versions of the parish's own items ----------
+
+/** One of the parish's own items (not a copy of a Prayer Book item). */
+const isOwn = (e) => Boolean(e) && !e.builtin && !e.base;
+/** The original of an own item's versions (itself, if it has none, or
+ *  its original is gone). */
+const ownLead = (e) => (e.version_of && lib.entries.find((x) => x.id === e.version_of)) || e;
+const isOwnLead = (e) => isOwn(e) && ownLead(e) === e;
+/** An own item's original, then its copies by the day they were made. */
+function ownVersionsOf(e) {
+  const lead = ownLead(e);
+  if (!lead.version_of) return [lead];
+  return [lead, ...lib.entries.filter((x) => x !== lead && !x.builtin && !x.base && x.version_of === lead.id).sort(byMade)];
+}
+
 /** What tells a version from the others: "Traditional (BCP)", or "BCP";
- *  a copy's description ("St. James"), else the day it was made. */
+ *  a copy's description ("St. James"), else the day it was made; the
+ *  original of the parish's own item, else "Original". */
 function versionLabel(v) {
   if (v.builtin) return grouped(v) && v.version ? `${capital(v.version)} (BCP)` : "BCP";
+  if (isOwnLead(v)) return v.version ?? "Original";
   return v.version ?? `Copy of ${dayLabel(v.created)}`;
 }
+
+/** The version double-clicking or adding a listed item uses: the default. */
+const defaultOf = (e) => (e.builtin || isOwnLead(e) ? versionsOf(e).find((v) => v.default) ?? e : e);
 
 /** Items | Media switch at the top of the Library. */
 function viewSwitch() {
@@ -124,16 +148,21 @@ function matches(e) {
   // Prayer under the Lord's Prayer).
   if (e.base && !lib.mine) return false;
   if (e.builtin && e.group && e.group !== baseName(e)) return false;
+  // So is a version of one of the parish's own items, under its original.
+  if (isOwn(e) && !lib.mine && !isOwnLead(e)) return false;
   if (lib.rite !== "all" && e.rite && e.rite !== lib.rite) return false;
   if (lib.category !== "all" && e.category !== lib.category) return false;
   const q = lib.query.trim().toLowerCase();
   const text = (x) => `${x.title} ${x.version ?? ""} ${x.citation ?? ""} ${x.summary}`;
-  return !q || (e.builtin ? versionsOf(e) : [e]).map(text).join(" ").toLowerCase().includes(q);
+  return !q || (e.builtin || isOwnLead(e) ? versionsOf(e) : [e]).map(text).join(" ").toLowerCase().includes(q);
 }
 
 function render() {
   const root = document.getElementById("library");
   const cats = ["all", ...new Set(lib.entries.map((e) => e.category))];
+  // A version of one of the parish's own items is shown under its original.
+  const sel = lib.entries.find((e) => e.id === lib.selected);
+  if (sel && isOwn(sel) && !isOwnLead(sel) && !lib.mine) Object.assign(lib, { selected: ownLead(sel).id, version: sel.id });
   const shown = lib.entries.filter(matches);
   if (!shown.some((e) => e.id === lib.selected)) lib.selected = shown[0]?.id ?? null;
 
@@ -171,7 +200,7 @@ function render() {
             {
               onclick: () => { lib.selected = e.id; lib.version = null; render(); },
               ondblclick: () => {
-                const id = e.builtin ? (versionsOf(e).find((v) => v.default) ?? e).id : e.id;
+                const id = defaultOf(e).id;
                 // A hymn on an empty hymn slot fills it (keeping "Entrance Hymn").
                 const slot = e.category === "hymn" ? emptySlot() : null;
                 return slot && !app.readonly ? fill(id, slot, e.title) : add([id]);
@@ -183,11 +212,12 @@ function render() {
               e.builtin && grouped(e) ? bareTitle(e.title) : e.title,
               e.builtin
                 ? el("span.badge", { title: "The Book of Common Prayer's text" }, "BCP")
-                : e.base
+                : e.base || (lib.mine && !isOwnLead(e))
                   ? el("span.badge.own", {}, `Copy · ${versionLabel(e)}`)
                   : el("span.badge.own", {}, "Mine"),
               e.builtin && !e.default ? el("span.badge.own", { title: "New services use the parish's default version" }, "Parish default") : null,
-              e.builtin && versionsOf(e).length > 1 ? el("span.muted.small", {}, ` ${versionsOf(e).length} versions`) : null,
+              isOwnLead(e) && e.version_of && !e.default ? el("span.badge.own", { title: "Adding this item uses its default version" }, `Default: ${versionLabel(defaultOf(e))}`) : null,
+              (e.builtin || isOwnLead(e)) && versionsOf(e).length > 1 ? el("span.muted.small", {}, ` ${versionsOf(e).length} versions`) : null,
               e.dupes?.length ? el("span.badge.dupe", { title: "This item is in the library more than once. Select it to keep one copy." }, `×${e.dupes.length + 1}`) : null,
             ),
             el("div.lib-meta", {}, [titleCase(e.category), e.rite ? `Rite ${e.rite}` : null, e.citation, e.season, `${e.slides} slide${e.slides === 1 ? "" : "s"}`].filter(Boolean).join(" · ")),
@@ -224,7 +254,7 @@ async function showPreview(rowId) {
   const row = lib.entries.find((e) => e.id === rowId);
   // A Prayer Book item: show the chosen version, else the default.
   const versions = row ? versionsOf(row) : [];
-  const chosen = versions.find((v) => v.id === lib.version) ?? (row?.builtin ? versions.find((v) => v.default) : row) ?? row;
+  const chosen = versions.find((v) => v.id === lib.version) ?? (row ? defaultOf(row) : row);
   const id = chosen?.id ?? rowId;
   const entry = chosen;
   const cue = await call("library_preview", { id });
@@ -264,7 +294,7 @@ async function showPreview(rowId) {
     // (replaceChildren would print a null as "null".)
     entry?.dupes?.length ? dupeBar(entry) : "",
     entry && !entry.builtin ? usesBar(entry) : "",
-    baseName(entry ?? {}) ? versionBar(versions, entry) : "",
+    baseName(entry ?? {}) || isOwn(entry) ? versionBar(versions, entry) : "",
     switcher,
     printed ?? el("div.picker-sub", {}, "Sanctuary · Live Stream"),
     printed ?? grid,
@@ -322,9 +352,11 @@ async function showPrinted(host, id, entry, kind, rowId) {
 }
 
 /** The versions of a Prayer Book item: pick one to preview; make a copy,
- *  edit it, or make it the one services use. */
+ *  edit it, or make it the one services use. The parish's own items have
+ *  versions the same way: their default is the one the Library adds. */
 function versionBar(versions, shown) {
-  const name = baseName(shown);
+  const own = isOwn(shown);
+  const name = own ? ownLead(shown).id : baseName(shown);
   const pick = (v) => {
     lib.version = v.id;
     showPreview(lib.selected);
@@ -336,7 +368,7 @@ function versionBar(versions, shown) {
     if (!r) return;
     const id = await call("library_copy", { id: shown.id, version: r[0] || null });
     if (!id) return;
-    toast("Copy made: edit it with “Add & edit”, then Save to Library");
+    toast(own ? "Copy made: change it with Edit" : "Copy made: edit it with “Add & edit”, then Save to Library");
     lib.version = id;
     await refresh();
   };
@@ -350,7 +382,8 @@ function versionBar(versions, shown) {
   const setDefault = async () => {
     const ok = await call("library_set_default", { base: name, id: shown.builtin ? null : shown.id });
     if (ok === undefined) return;
-    toast(`New services use ${shown.builtin && !grouped(shown) ? "the Prayer Book's text" : `“${versionLabel(shown)}”`}`);
+    if (own) toast(`Adding “${ownLead(shown).title}” from the Library uses “${versionLabel(shown)}”`);
+    else toast(`New services use ${shown.builtin && !grouped(shown) ? "the Prayer Book's text" : `“${versionLabel(shown)}”`}`);
     lib.version = shown.id;
     await refresh();
   };
@@ -366,27 +399,35 @@ function versionBar(versions, shown) {
     "div.lib-versions",
     {},
     el("span.muted.small", {}, "Versions"),
-    el(
-      "div.seg",
-      {},
-      versions.map((v) =>
-        el(
-          `button${v.id === shown.id ? ".active" : ""}`,
-          { title: v.builtin ? "The Book of Common Prayer's text" : `The parish's copy, made ${dayLabel(v.created)}`, onclick: () => pick(v) },
-          versionLabel(v),
-          v.default ? " ★" : "",
+    own && versions.length < 2
+      ? el("span.muted.small", {}, "Only this one. Make a copy to keep another version (Sung, Said, for a season …).")
+      : el(
+          "div.seg",
+          {},
+          versions.map((v) =>
+            el(
+              `button${v.id === shown.id ? ".active" : ""}`,
+              {
+                title: v.builtin ? "The Book of Common Prayer's text" : isOwnLead(v) ? "The original" : `The parish's copy, made ${dayLabel(v.created)}`,
+                onclick: () => pick(v),
+              },
+              versionLabel(v),
+              v.default ? " ★" : "",
+            ),
+          ),
         ),
-      ),
-    ),
     el(
       "div.lib-version-actions",
       {},
-      el("button.small", { disabled: app.readonly, title: "A copy of this version for the parish to edit", onclick: copy }, "Make a copy"),
-      shown.builtin ? null : el("button.small", { disabled: app.readonly, title: "Add this copy to the service and open it in the Editor", onclick: edit }, "Add & edit"),
-      shown.builtin ? null : el("button.small", { disabled: app.readonly, title: "Change what tells this version from the others", onclick: rename }, "Describe…"),
-      shown.default
-        ? el("span.muted.small", {}, "★ New services use this version")
-        : el("button.small", { disabled: app.readonly, title: "New services, and adding this item, use this version", onclick: setDefault }, "Set as default"),
+      el("button.small", { disabled: app.readonly, title: own ? "Another version of this item, to change without changing this one" : "A copy of this version for the parish to edit", onclick: copy }, "Make a copy"),
+      // (One of the parish's own items has Edit above.)
+      shown.builtin || own ? null : el("button.small", { disabled: app.readonly, title: "Add this copy to the service and open it in the Editor", onclick: edit }, "Add & edit"),
+      shown.builtin || (own && versions.length < 2) ? null : el("button.small", { disabled: app.readonly, title: "Change what tells this version from the others", onclick: rename }, "Describe…"),
+      own && versions.length < 2
+        ? null
+        : shown.default
+          ? el("span.muted.small", {}, own ? "★ Adding this item uses this version" : "★ New services use this version")
+          : el("button.small", { disabled: app.readonly, title: own ? "Adding this item from the Library uses this version" : "New services, and adding this item, use this version", onclick: setDefault }, "Set as default"),
     ),
   );
 }
@@ -578,7 +619,10 @@ function syncLine() {
 }
 
 async function remove(entry) {
-  const ok = await call("confirm", { title: "Delete from library", message: `Delete “${entry.title}” from your library?`, okLabel: "Delete" });
+  const copies = isOwnLead(entry) ? versionsOf(entry).length - 1 : 0;
+  const also = copies ? ` Its ${copies === 1 ? "copy" : `${copies} copies`} stay${copies === 1 ? "s" : ""}, and the oldest becomes the original.` : "";
+  const what = isOwn(entry) && entry.version_of && !isOwnLead(entry) ? `the version “${versionLabel(entry)}” of “${entry.title}”` : `“${entry.title}”`;
+  const ok = await call("confirm", { title: "Delete from library", message: `Delete ${what} from your library?${also}`, okLabel: "Delete" });
   if (!ok) return;
   await call("library_delete", { id: entry.id });
   lib.version = null;
@@ -594,16 +638,18 @@ export async function saveCueToLibrary(cue) {
   } catch (e) {
     const msg = String(e);
     if (msg.startsWith("version:")) {
-      // It came from one of the parish's copies: update it, or keep both.
+      // It came from one of the parish's copies (of a Prayer Book item or
+      // of one of its own): update it, or keep both.
       const [created, , described] = msg.slice(8).split("|");
-      const which = described ? `“${described}”` : `the copy of ${dayLabel(created)}`;
+      const which = described ? `“${described}”` : created ? `the copy of ${dayLabel(created)}` : "the original";
       const how = await choose("Save to Library", `This is the parish's version of “${cue.title}”: ${which}.`, [
         ["update", `Update ${which}`],
         ["new", "Save as a new copy"],
       ]);
       if (!how) return;
       id = await call("library_save_cue", { id: cue.id, replace: false, version: how });
-      if (id) toast(how === "update" ? `Updated ${which}` : "Saved as a new copy. Describe it in the Library; to use it in new services, set it as the default there.");
+      if (id && !based) toast(how === "update" ? `Updated ${which}` : "Saved as a new version. Describe it in the Library, and set it as the default there to add it from the Library.");
+      else if (id) toast(how === "update" ? `Updated ${which}` : "Saved as a new copy. Describe it in the Library; to use it in new services, set it as the default there.");
       return;
     }
     if (!msg.startsWith("exists:")) return toast(msg, "error");

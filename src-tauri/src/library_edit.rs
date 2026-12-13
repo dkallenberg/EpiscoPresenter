@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, State};
 
 use crate::engine::Engine;
-use crate::library::{library_copy_of, load, today, user_dir, user_file, BASED_ON};
+use crate::library::{library_copy_of, load, today, user_dir, user_file, BASED_ON, CREATED, VERSION_OF};
 
 type CmdResult<T> = Result<T, String>;
 
@@ -279,7 +279,8 @@ fn uses_of(app: &AppHandle, doc: &LiturgyDocument, also: Option<&std::path::Path
 
 /// The same item: a hymn by its number and book (else its title); another
 /// item by its kind and title (ignoring case, punctuation and "The"), and
-/// for a parish version, the Prayer Book item it is a version of.
+/// for a parish version, the Prayer Book item it is a version of; for a
+/// version of the parish's own item, that version.
 pub fn same_item(a: &LiturgyDocument, b: &LiturgyDocument) -> bool {
     let (ca, cb) = (a.meta.effective_category(), b.meta.effective_category());
     if ca != cb {
@@ -299,6 +300,11 @@ pub fn same_item(a: &LiturgyDocument, b: &LiturgyDocument) -> bool {
     let (ta, tb) = (norm(&a.meta.title), norm(&b.meta.title));
     if ta.is_empty() || ta != tb {
         return false;
+    }
+    // Versions of one of the parish's own items: the same version (the
+    // original was made on no day).
+    if let (Some(x), Some(y)) = (a.meta.extra(VERSION_OF), b.meta.extra(VERSION_OF)) {
+        return x == y && a.meta.extra(CREATED) == b.meta.extra(CREATED);
     }
     match (a.meta.extra(BASED_ON), b.meta.extra(BASED_ON)) {
         (Some(x), Some(y)) => x == y,
@@ -328,6 +334,16 @@ mod tests {
         let collect = doc("---\ntitle: The Collect for Purity\ntype: collect\n---\n[Celebrant] Almighty God\n");
         assert!(same_item(&doc("---\ntitle: Collect for purity\ntype: collect\n---\n"), &collect));
         assert!(!same_item(&doc("---\ntitle: Collect for Purity\ntype: prayer\n---\n"), &collect));
+        // Versions of the parish's own item: only the same version.
+        let original = doc("---\ntitle: Parish Prayer\ntype: prayer\nversion_of: parish-prayer.ewm\n---\n");
+        let sung =
+            doc("---\ntitle: Parish Prayer\ntype: prayer\nversion_of: parish-prayer.ewm\ncreated: 2026-12-13\n---\n");
+        assert!(!same_item(&original, &sung));
+        assert!(same_item(&sung, &sung.clone()));
+        assert!(
+            same_item(&doc("---\ntitle: Parish Prayer\ntype: prayer\n---\n"), &sung),
+            "added before it had versions"
+        );
     }
 
     #[test]

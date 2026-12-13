@@ -17,7 +17,7 @@ export const EUCHARISTIC_PRAYERS = {
 
 const isPrayersForm = (base) => /^(rite1\/)?prayers-of-the-people/.test(base ?? "");
 const inRite = (e, rite) => !e.rite || !rite || e.rite === rite;
-const label = (e) => (e.base && e.created ? `${e.title} (parish copy)` : e.title);
+const label = (e) => (e.base && e.created ? `${e.title} (parish copy)` : e.version ? `${e.title} (${e.version})` : e.title);
 
 /** The parish's texts for a rite ("I" or "II"): { prayers, eucharistic }
  *  as [library id, label]. */

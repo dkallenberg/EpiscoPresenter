@@ -249,9 +249,10 @@ function prayerBookNotice(c) {
 
 /** Version ▾: for a Prayer Book text or a parish copy of one, the other
  *  versions this service could use (the traditional Lord's Prayer, the
- *  parish's "St. James" copy …). Choosing one changes this service only. */
+ *  parish's "St. James" copy …); the same for one of the parish's own
+ *  items with versions. Choosing one changes this service only. */
 function versionPanel(c) {
-  if (c.content.kind !== "liturgy" || c.id === "library-item" || !extraOf(ed.doc, "based_on")) return null;
+  if (c.content.kind !== "liturgy" || c.id === "library-item" || !(extraOf(ed.doc, "based_on") || extraOf(ed.doc, "version_of"))) return null;
   const slot = el("div.version-panel", { hidden: true });
   call("cue_versions", { id: c.id }).then((versions) => {
     if (!versions || versions.length < 2 || !slot.isConnected) return;

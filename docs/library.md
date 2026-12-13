@@ -111,6 +111,33 @@ file, or `builtin:<name>` for another Prayer Book text of a group sharing
 a default), so every computer using the parish library uses the same
 defaults.
 
+### Versions of the parish's own items
+
+The parish's own items have versions the same way. Under **Versions**,
+**Make a copy** saves another version of the item shown (asking what
+makes it different), and the Library then lists the item once, with
+*Original* (or the original's description) and each copy, by its
+description or the day it was made. **Edit** changes the version shown,
+**Describe…** renames any of them, and **Set as default** makes the version
+shown the one the Library adds (double-click, **Add to service**, a hymn
+filling a slot). New services don't add the parish's own items by
+themselves, so that default is the Library's only. **★ Mine** lists each
+version on its own row.
+
+In a service, the Editor's **Version** list switches the item to another
+of its versions (`cue_versions`, `cue_use_version`), and **Save to
+Library** asks whether to update the version it came from or save a new
+one. After **Save to Library** in the Library's editor, only services using
+that same version are offered the update (`same_item`). Deleting the
+original keeps its copies; the oldest becomes the original, and the default
+moves with it (`promote_own_versions`).
+
+A copy names the original's file in `version_of` and has `created` and
+`version` like a Prayer Book copy (the original gets `version_of` naming
+itself when its first copy is made, so a service's copy of it can be traced
+back). Copies are saved as `<original>--<date>.ewm`. The default is in
+`defaults.json` under `user:<original's file>`.
+
 ## Hymns
 
 The app does not include the Hymnal 1982. The hymnal is a copyrighted

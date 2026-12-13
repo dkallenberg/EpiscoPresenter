@@ -95,8 +95,9 @@ new service, select it in the Library and click **Set as default**. See
 [Library and media](Library-and-Media#versions-of-prayer-book-texts).
 
 An item with other versions (the traditional Lord's Prayer, the parish's
-own copies) has a **Version** list at the top of the Editor: choose one to
-use it in this service only.
+own copies, or the versions of one of your own items) has a **Version**
+list at the top of the Editor: choose one to use it in this service only.
+See [Library and media](Library-and-Media#versions-of-your-own-items).
 
 ## Hymns
 

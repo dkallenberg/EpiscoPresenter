@@ -19,6 +19,10 @@
 //! file whose front matter says what it is a copy of (`based_on`) and when it
 //! was made (`created`); the defaults are in `defaults.json` in the library
 //! folder.
+//!
+//! The parish's **own items** can have versions too: copies of one of them
+//! name its file in `version_of` (so does the original, once it has a
+//! copy), and its default is kept in `defaults.json` under `user:<file>`.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -205,6 +209,10 @@ pub struct LibraryEntry {
     /// Book's, from the end of its title ("traditional").
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<String>,
+    /// For one of the parish's own items that has versions: the original's
+    /// id (`user:<file>`), the same for the original and its copies.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    version_of: Option<String>,
     /// The versions this one is listed with: the built-in item that leads
     /// them (`lords-prayer` for both Lord's Prayers and their copies).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -232,13 +240,16 @@ pub(crate) fn user_dir(app: &AppHandle) -> CmdResult<PathBuf> {
 
 fn entry(id: String, doc: &LiturgyDocument, builtin: bool) -> LibraryEntry {
     let base = if builtin { None } else { doc.meta.extra(BASED_ON).map(String::from) };
-    let created = base.as_ref().and(doc.meta.extra(CREATED)).map(String::from);
+    let version_of =
+        if builtin || base.is_some() { None } else { doc.meta.extra(VERSION_OF).map(|f| format!("user:{f}")) };
+    let versioned = base.is_some() || version_of.is_some();
+    let created = versioned.then(|| doc.meta.extra(CREATED)).flatten().map(String::from);
     let name = if builtin { Some(id.trim_start_matches("builtin:").to_string()) } else { base.clone() };
     let group = name.as_deref().map(|n| group_of(n).to_string());
     let version = if builtin {
         doc.meta.description().map(String::from)
     } else {
-        base.as_ref().and(doc.meta.extra(VERSION)).map(String::from)
+        versioned.then(|| doc.meta.extra(VERSION)).flatten().map(String::from)
     };
     let mut summary: String = doc
         .blocks
@@ -262,6 +273,7 @@ fn entry(id: String, doc: &LiturgyDocument, builtin: bool) -> LibraryEntry {
         base,
         created,
         version,
+        version_of,
         group,
         default: false,
         summary,
@@ -275,7 +287,7 @@ fn entry(id: String, doc: &LiturgyDocument, builtin: bool) -> LibraryEntry {
 /// the kind and title (ignoring case, punctuation and "The"). Versions of a
 /// Prayer Book item are meant to be several, so they have none.
 fn same_key(e: &LibraryEntry) -> Option<String> {
-    if e.builtin || e.base.is_some() {
+    if e.builtin || e.base.is_some() || e.version_of.is_some() {
         return None;
     }
     let norm = |t: &str| {
@@ -315,6 +327,9 @@ pub const CREATED: &str = "created";
 /// Front matter: what tells a parish copy from the other versions
 /// ("St. James", "Sung").
 pub const VERSION: &str = "version";
+/// Front matter: the file of the parish's own item that this one is a
+/// version of (the original names itself).
+pub const VERSION_OF: &str = "version_of";
 const DEFAULTS: &str = "defaults.json";
 
 /// Prayer Book texts listed as versions of one another: the first leads
@@ -411,6 +426,118 @@ fn save_version(dir: &Path, name: &str, mut doc: LiturgyDocument, version: Optio
     Ok(format!("user:{file}"))
 }
 
+fn write_doc(path: &Path, doc: &LiturgyDocument) -> CmdResult<()> {
+    std::fs::write(path, ewm::to_string(doc)).map_err(|e| format!("could not save {}: {e}", path.display()))
+}
+
+/// The original of one of the parish's own items (`file`, with `doc` its
+/// text): the file its `version_of` names, if that is still there, else
+/// itself.
+fn own_lead(dir: &Path, file: &str, doc: &LiturgyDocument) -> String {
+    doc.meta
+        .extra(VERSION_OF)
+        .filter(|f| user_file(&format!("user:{f}")).is_ok() && dir.join(f).is_file())
+        .unwrap_or(file)
+        .to_string()
+}
+
+/// Saves `doc` as a new version of the parish's own item `lead` (a file
+/// in `dir`), described as `version`. The original is marked as having
+/// versions, if it was not yet.
+fn save_own_version(dir: &Path, lead: &str, mut doc: LiturgyDocument, version: Option<String>) -> CmdResult<String> {
+    let lead_path = dir.join(lead);
+    let mut original = ewm::load_file(&lead_path).map_err(|e| e.to_string())?.document;
+    if original.meta.extra(VERSION_OF) != Some(lead) {
+        original.meta.extra.retain(|(k, _)| k != VERSION_OF);
+        original.meta.extra.push((VERSION_OF.into(), lead.into()));
+        write_doc(&lead_path, &original)?;
+    }
+    let date = today();
+    doc.meta.extra.retain(|(k, _)| k != VERSION_OF && k != CREATED && k != VERSION);
+    doc.meta.extra.push((VERSION_OF.into(), lead.into()));
+    doc.meta.extra.push((CREATED.into(), date.clone()));
+    if let Some(v) = clean_version(version) {
+        doc.meta.extra.push((VERSION.into(), v));
+    }
+    let stem = lead.strip_suffix(&format!(".{}", ewm::EXTENSION)).unwrap_or(lead);
+    let file = version_file(dir, stem, &date);
+    write_doc(&dir.join(&file), &doc)?;
+    Ok(format!("user:{file}"))
+}
+
+/// The parish's own items that are versions of `lead` (the original
+/// first, then the copies by the day they were made): (file, document).
+fn own_versions(dir: &Path, lead: &str) -> Vec<(String, LiturgyDocument)> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut out: Vec<(String, LiturgyDocument)> = entries
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().and_then(|e| e.to_str()) == Some(ewm::EXTENSION))
+        .filter_map(|p| {
+            let file = p.file_name()?.to_str()?.to_string();
+            let doc = ewm::load_file(&p).ok()?.document;
+            (doc.meta.extra(VERSION_OF) == Some(lead) || file == lead).then_some((file, doc))
+        })
+        .collect();
+    out.sort_by(|(fa, a), (fb, b)| {
+        (fa != lead)
+            .cmp(&(fb != lead))
+            .then(a.meta.extra(CREATED).cmp(&b.meta.extra(CREATED)))
+            // "…--2026-12-13.ewm" before "…--2026-12-13-2.ewm".
+            .then(fa.len().cmp(&fb.len()))
+            .then(fa.cmp(fb))
+    });
+    out
+}
+
+/// Which of `lead`'s versions a service's copy of one came from: the one
+/// made the same day (the original: none) with the same title.
+fn find_own_version(dir: &Path, lead: &str, doc: &LiturgyDocument) -> Option<String> {
+    own_versions(dir, lead).into_iter().find_map(|(file, d)| {
+        (d.meta.extra(CREATED) == doc.meta.extra(CREATED) && d.meta.title == doc.meta.title).then_some(file)
+    })
+}
+
+/// The original of the parish's own item `doc` came from, if it has
+/// versions and the original is still in `dir`.
+fn own_family(dir: &Path, doc: &LiturgyDocument) -> Option<String> {
+    if doc.meta.extra(BASED_ON).is_some() {
+        return None;
+    }
+    doc.meta
+        .extra(VERSION_OF)
+        .filter(|f| user_file(&format!("user:{f}")).is_ok() && dir.join(f).is_file())
+        .map(String::from)
+}
+
+/// The original as a version: its description, else "Original".
+fn own_label(file: &str, lead: &str, doc: &LiturgyDocument) -> String {
+    match doc.meta.extra(VERSION) {
+        Some(v) => v.to_string(),
+        None if file == lead => "Original".into(),
+        None => copy_label(doc),
+    }
+}
+
+/// After the original of the parish's own item is deleted: the oldest of
+/// its copies becomes the original, and the default follows.
+fn promote_own_versions(dir: &Path, gone: &str) -> CmdResult<()> {
+    let rest: Vec<(String, LiturgyDocument)> = own_versions(dir, gone).into_iter().filter(|(f, _)| f != gone).collect();
+    let Some((lead, _)) = rest.first().cloned() else { return Ok(()) };
+    for (file, mut doc) in rest {
+        doc.meta.extra.retain(|(k, _)| k != VERSION_OF);
+        doc.meta.extra.push((VERSION_OF.into(), lead.clone()));
+        write_doc(&dir.join(&file), &doc)?;
+    }
+    let mut map = read_defaults(dir);
+    if let Some(default) = map.remove(&format!("user:{gone}")) {
+        if default != lead {
+            map.insert(format!("user:{lead}"), default);
+        }
+        write_defaults(dir, &map)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn user_file(id: &str) -> CmdResult<&str> {
     let file = id.strip_prefix("user:").ok_or("bad library id")?;
     if file.contains(['/', '\\']) || file.starts_with('.') {
@@ -419,35 +546,40 @@ pub(crate) fn user_file(id: &str) -> CmdResult<&str> {
     Ok(file)
 }
 
-/// Makes a copy of a built-in item (or of one of its copies) for the
-/// parish to edit, described as `version` ("St. James"). Returns the
-/// copy's id.
+/// Makes a copy of a built-in item (or of one of its copies), or of one of
+/// the parish's own items (or of one of its versions), for the parish to
+/// edit, described as `version` ("St. James"). Returns the copy's id.
 #[tauri::command]
 pub fn library_copy(app: AppHandle, id: String, version: Option<String>) -> CmdResult<String> {
     crate::sync::soon();
     let doc = load(&app, &id)?;
-    let name = doc.meta.extra(BASED_ON).map(String::from).ok_or("only Prayer Book items have versions")?;
+    let Some(name) = doc.meta.extra(BASED_ON).map(String::from) else {
+        let dir = user_dir(&app)?;
+        let file = user_file(&id)?;
+        return save_own_version(&dir, &own_lead(&dir, file, &doc), doc, version);
+    };
     // Places for names as markers ([, especially {Sick}]), which the
     // Editor shows and keeps as text.
     let doc = episco_core::names::places_to_markers(&doc);
     save_version(&user_dir(&app)?, &name, doc, version)
 }
 
-/// Describes a parish copy ("St. James", "Sung"); empty: it is known by
-/// the day it was made again.
+/// Describes a parish copy ("St. James", "Sung"), or one of the versions of
+/// the parish's own item; empty: it is known by the day it was made again
+/// (the original: as the original).
 #[tauri::command]
 pub fn library_set_version(app: AppHandle, id: String, version: Option<String>) -> CmdResult<()> {
     crate::sync::soon();
     let path = user_dir(&app)?.join(user_file(&id)?);
     let mut doc = ewm::load_file(&path).map_err(|e| e.to_string())?.document;
-    if doc.meta.extra(BASED_ON).is_none() {
-        return Err("only versions of Prayer Book items have a description".into());
+    if doc.meta.extra(BASED_ON).is_none() && doc.meta.extra(VERSION_OF).is_none() {
+        return Err("only an item with versions has a description".into());
     }
     doc.meta.extra.retain(|(k, _)| k != VERSION);
     if let Some(v) = clean_version(version) {
         doc.meta.extra.push((VERSION.into(), v));
     }
-    std::fs::write(&path, ewm::to_string(&doc)).map_err(|e| format!("could not save {}: {e}", path.display()))
+    write_doc(&path, &doc)
 }
 
 /// One of the versions an item in a service can use (the Editor's
@@ -497,13 +629,25 @@ fn copy_label(doc: &LiturgyDocument) -> String {
 
 /// The versions of a service item that is a Prayer Book text or a parish
 /// copy of one: the Prayer Book's (both Lord's Prayers, the three Opening
-/// Acclamations) and the parish's copies. Empty for any other item.
+/// Acclamations) and the parish's copies; or, for one of the parish's own
+/// items, its original and copies. Empty for any other item.
 #[tauri::command]
 pub fn cue_versions(app: AppHandle, engine: State<'_, Engine>, id: String) -> CmdResult<Vec<CueVersion>> {
     let service = engine.service().ok_or("no service is loaded")?;
     let doc = service.cue(&id).and_then(|c| c.document()).ok_or("no such item")?;
     let Some(base) = doc.meta.extra(BASED_ON).filter(|b| BUILTIN.iter().any(|(n, _)| n == b)) else {
-        return Ok(Vec::new());
+        // One of the parish's own items with versions.
+        let dir = user_dir(&app)?;
+        let Some(lead) = own_family(&dir, doc) else { return Ok(Vec::new()) };
+        let current = find_own_version(&dir, &lead, doc);
+        return Ok(own_versions(&dir, &lead)
+            .into_iter()
+            .map(|(file, d)| CueVersion {
+                label: own_label(&file, &lead, &d),
+                current: current.as_deref() == Some(file.as_str()),
+                id: format!("user:{file}"),
+            })
+            .collect());
     };
     let lead = group_of(base);
     let members: Vec<&str> = BUILTIN.iter().map(|(n, _)| *n).filter(|n| group_of(n) == lead).collect();
@@ -527,7 +671,7 @@ pub fn cue_versions(app: AppHandle, engine: State<'_, Engine>, id: String) -> Cm
                 .then(|| (d.meta.extra(CREATED).unwrap_or_default().to_string(), file, d))
         })
         .collect();
-    copies.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    copies.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.len().cmp(&b.1.len())).then(a.1.cmp(&b.1)));
     for (_, file, d) in copies {
         let mut label = copy_label(&d);
         // Copies of different texts with the same description.
@@ -554,12 +698,24 @@ pub fn cue_versions(app: AppHandle, engine: State<'_, Engine>, id: String) -> Cm
 pub fn cue_use_version(app: AppHandle, engine: State<'_, Engine>, id: String, version: String) -> CmdResult<()> {
     let service = engine.service().ok_or("no service is loaded")?;
     let doc = service.cue(&id).and_then(|c| c.document()).ok_or("no such item")?;
-    let base = doc.meta.extra(BASED_ON).ok_or("this item has no other versions")?.to_string();
     let mut new = load(&app, &version)?;
-    if new.meta.extra(BASED_ON).map(group_of) != Some(group_of(&base)) {
-        return Err("that is not a version of this item".into());
-    }
-    let prayers = crate::services::PRAYERS_FORMS.contains(&base.as_str());
+    let prayers = match doc.meta.extra(BASED_ON) {
+        Some(base) => {
+            if new.meta.extra(BASED_ON).map(group_of) != Some(group_of(base)) {
+                return Err("that is not a version of this item".into());
+            }
+            crate::services::PRAYERS_FORMS.contains(&base)
+        }
+        // One of the parish's own items: another of its versions.
+        None => {
+            let lead = own_family(&user_dir(&app)?, doc).ok_or("this item has no other versions")?;
+            let file = user_file(&version)?;
+            if file != lead && new.meta.extra(VERSION_OF) != Some(lead.as_str()) {
+                return Err("that is not a version of this item".into());
+            }
+            new.meta.extra(USES) == Some(PRAYERS_OF_THE_PEOPLE)
+        }
+    };
     if prayers && version.starts_with("user:") {
         // Its own places for names, not the Prayer Book form's.
         new.meta.extra.push((crate::prayer_list::WOVEN_FROM.into(), version.clone()));
@@ -594,10 +750,15 @@ pub fn cue_make_version(app: AppHandle, engine: State<'_, Engine>, id: String) -
 }
 
 /// Makes a version the default for its built-in item; `None` (or the
-/// built-in item itself) goes back to the Prayer Book's text.
+/// built-in item itself) goes back to the Prayer Book's text. For one of
+/// the parish's own items (`base` is the original's `user:` id), one of its
+/// versions; `None` (or the original) goes back to the original.
 #[tauri::command]
 pub fn library_set_default(app: AppHandle, base: String, id: Option<String>) -> CmdResult<()> {
     crate::sync::soon();
+    if base.starts_with("user:") {
+        return set_own_default(&user_dir(&app)?, &base, id.as_deref());
+    }
     if !BUILTIN.iter().any(|(n, _)| *n == base) {
         return Err("no such built-in item".into());
     }
@@ -623,6 +784,26 @@ pub fn library_set_default(app: AppHandle, base: String, id: Option<String>) -> 
         }
     }
     write_defaults(&dir, &map)
+}
+
+/// [`library_set_default`] for the parish's own item `lead` (`user:<file>`).
+fn set_own_default(dir: &Path, lead: &str, id: Option<&str>) -> CmdResult<()> {
+    let lead_file = user_file(lead)?;
+    let mut map = read_defaults(dir);
+    match id.filter(|i| *i != lead) {
+        Some(id) => {
+            let file = user_file(id)?;
+            let doc = ewm::load_file(dir.join(file)).map_err(|e| e.to_string())?.document;
+            if doc.meta.extra(BASED_ON).is_some() || doc.meta.extra(VERSION_OF) != Some(lead_file) {
+                return Err("that item is not a version of this one".into());
+            }
+            map.insert(lead.to_string(), file.to_string());
+        }
+        None => {
+            map.remove(lead);
+        }
+    }
+    write_defaults(dir, &map)
 }
 
 fn user_files(app: &AppHandle) -> Vec<PathBuf> {
@@ -691,7 +872,8 @@ fn list_library(app: &AppHandle) -> Vec<LibraryEntry> {
         .collect();
     // ("-3": entries now say what an item is used for, and a version's
     // description and group.)
-    let mut cache = crate::cache::Cache::open(app, "library-3");
+    // ("-4": and which of the parish's own items they are versions of.)
+    let mut cache = crate::cache::Cache::open(app, "library-4");
     for path in user_files(app) {
         let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else { continue };
         let Some(stamp) = crate::cache::file_stamp(&path) else { continue };
@@ -713,6 +895,15 @@ fn list_library(app: &AppHandle) -> Vec<LibraryEntry> {
     for e in &mut out {
         e.default = match (&e.base, e.builtin) {
             (Some(base), false) => defaults.get(default_key(base)).is_some_and(|f| e.id == format!("user:{f}")),
+            // One of the parish's own items with versions: the one chosen,
+            // else (none, or its file is gone) the original.
+            (None, false) => match &e.version_of {
+                Some(lead) => match defaults.get(lead).map(|f| format!("user:{f}")) {
+                    Some(f) if ids.iter().any(|(i, _)| *i == f) => e.id == f,
+                    _ => e.id == *lead,
+                },
+                None => false,
+            },
             (None, true) => {
                 let name = e.id.trim_start_matches("builtin:");
                 let key = default_key(name);
@@ -833,8 +1024,26 @@ pub fn library_save_cue(
             _ => save_version(&dir, name, doc.clone(), None),
         };
     }
+    // One of the parish's own items with versions: that version, or a new one.
+    if let Some(lead) = own_family(&dir, doc) {
+        let existing = find_own_version(&dir, &lead, doc);
+        return match (version, existing) {
+            (None, Some(file)) => Err(format!(
+                "version:{}|{file}|{}",
+                doc.meta.extra(CREATED).unwrap_or_default(),
+                doc.meta.extra(VERSION).unwrap_or_default()
+            )),
+            (Some(VersionSave::Update), Some(file)) => {
+                write_doc(&dir.join(&file), doc)?;
+                Ok(format!("user:{file}"))
+            }
+            _ => save_own_version(&dir, &lead, doc.clone(), None),
+        };
+    }
     std::fs::create_dir_all(&dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
-    let (doc, name) = library_copy_of(doc)?;
+    let (mut doc, name) = library_copy_of(doc)?;
+    // A version of an item no longer in the library: an item of its own.
+    doc.meta.extra.retain(|(k, _)| k != VERSION_OF && k != CREATED && k != VERSION);
     let path = dir.join(&name);
     if path.exists() && !replace {
         return Err(format!("exists:{}", doc.meta.title));
@@ -973,8 +1182,13 @@ pub fn library_delete(app: AppHandle, id: String) -> CmdResult<()> {
     let file = user_file(&id)?;
     let dir = user_dir(&app)?;
     let path = dir.join(file);
+    let was_original = ewm::load_file(&path).is_ok_and(|p| p.document.meta.extra(VERSION_OF) == Some(file));
     std::fs::remove_file(&path).map_err(|e| format!("could not delete {}: {e}", path.display()))?;
-    // A deleted default: back to the Prayer Book's text.
+    // The original of the parish's own item: its oldest copy takes its place.
+    if was_original {
+        promote_own_versions(&dir, file)?;
+    }
+    // A deleted default: back to the Prayer Book's text (or the original).
     let mut map = read_defaults(&dir);
     let before = map.len();
     map.retain(|_, f| f != file);
@@ -1557,6 +1771,63 @@ mod tests {
         // A missing file falls back.
         std::fs::remove_file(dir.join(file_a)).unwrap();
         assert!(default_doc(&dir, "nicene-creed").is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn versions_of_the_parishs_own_items() {
+        let dir = std::env::temp_dir().join(format!("episco-own-versions-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let original =
+            ewm::parse("---\ntitle: Prayer for the Parish\ncategory: prayer\n---\nO God, bless St. James.\n")
+                .unwrap()
+                .document;
+        write_doc(&dir.join("prayer-for-the-parish.ewm"), &original).unwrap();
+        let lead = "prayer-for-the-parish.ewm";
+        // A copy: dated, described, and the original now has versions.
+        let sung = save_own_version(&dir, lead, original.clone(), Some(" Sung ".into())).unwrap();
+        assert!(sung.starts_with(&format!("user:prayer-for-the-parish--{}", today())), "{sung}");
+        let sung_file = user_file(&sung).unwrap().to_string();
+        let sung_doc = ewm::load_file(dir.join(&sung_file)).unwrap().document;
+        assert_eq!(sung_doc.meta.extra(VERSION_OF), Some(lead));
+        assert_eq!(sung_doc.meta.extra(VERSION), Some("Sung"));
+        let lead_doc = ewm::load_file(dir.join(lead)).unwrap().document;
+        assert_eq!(lead_doc.meta.extra(VERSION_OF), Some(lead));
+        assert_eq!(own_family(&dir, &lead_doc).as_deref(), Some(lead));
+        // A copy of a copy belongs to the same original.
+        assert_eq!(own_lead(&dir, &sung_file, &sung_doc), lead);
+        let plain = save_own_version(&dir, lead, sung_doc.clone(), None).unwrap();
+        let plain_file = user_file(&plain).unwrap().to_string();
+        // Listed original first, then by the day made; labelled.
+        let all = own_versions(&dir, lead);
+        assert_eq!(
+            all.iter().map(|(f, _)| f.as_str()).collect::<Vec<_>>(),
+            [lead, sung_file.as_str(), plain_file.as_str()]
+        );
+        assert_eq!(own_label(lead, lead, &all[0].1), "Original");
+        assert_eq!(own_label(&sung_file, lead, &all[1].1), "Sung");
+        assert_eq!(own_label(&plain_file, lead, &all[2].1), format!("Copy of {}", day_label(&today())));
+        // A service's copy is traced to its version (for "Update").
+        assert_eq!(find_own_version(&dir, lead, &sung_doc).as_deref(), Some(sung_file.as_str()));
+        assert_eq!(find_own_version(&dir, lead, &lead_doc).as_deref(), Some(lead));
+        // Versions are not duplicates of one another.
+        let e = entry(sung.clone(), &sung_doc, false);
+        assert_eq!(e.version_of.as_deref(), Some(&*format!("user:{lead}")));
+        assert!(same_key(&e).is_none());
+        // The default: one of its versions, not anything else.
+        let lead_id = format!("user:{lead}");
+        set_own_default(&dir, &lead_id, Some(&sung)).unwrap();
+        assert_eq!(read_defaults(&dir).get(&lead_id), Some(&sung_file));
+        assert!(set_own_default(&dir, &lead_id, Some("user:other.ewm")).is_err());
+        // Deleting the original: the oldest copy takes its place, and the
+        // default goes with it.
+        std::fs::remove_file(dir.join(lead)).unwrap();
+        promote_own_versions(&dir, lead).unwrap();
+        let rest = own_versions(&dir, &sung_file);
+        assert_eq!(rest.len(), 2);
+        assert!(rest.iter().all(|(_, d)| d.meta.extra(VERSION_OF) == Some(sung_file.as_str())));
+        assert!(read_defaults(&dir).is_empty(), "the new original is the default by itself");
         let _ = std::fs::remove_dir_all(dir);
     }
 
