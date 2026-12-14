@@ -17,7 +17,7 @@ import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js
 const STAGE_W = 1920;
 const STAGE_H = 1080;
 
-/** The live stream's bundled font (Carlito, Calibri's widths: output.css),
+/** The outputs' bundled font (Carlito, Calibri's widths: output.css),
  *  loaded now. Text is measured and fitted as it is drawn, so a page draws
  *  again once this settles (a slide drawn before would be fitted to
  *  another font). */

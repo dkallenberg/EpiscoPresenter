@@ -20,7 +20,7 @@ sent to the live-stream computer with the service.
 Every piece also has **Speaker labels & verse numbers** and **People (bold)
 lines** styles, which apply inside the text box.
 
-The Live Stream's text is set in Calibri when it is installed system-wide;
+Both outputs set their text in Calibri when it is installed system-wide;
 otherwise the app uses its own copy of Carlito (`ui/fonts/carlito`, SIL Open
 Font License), whose letters are exactly as wide as Calibri's, so lines break
 in the same places on every computer.
