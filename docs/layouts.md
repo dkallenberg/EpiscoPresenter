@@ -67,6 +67,10 @@ The slides of each item are made to fit:
   verses of a hymn or more of a prayer to a slide, and splits a slide that is
   clearly too long (one only a little long shrinks to fit, as before). A new
   section (a heading), a picture or a title slide always starts a new slide.
+  In a hymn, a block with the same verse number as the one before it (a
+  long verse written in two, perhaps with a slide break between for the
+  sanctuary) is the rest of that verse on the stream: one block under one
+  number, on the same slide. A break for the live stream only is kept.
 * A split falls at the end of a line where it can, otherwise at the
   punctuation nearest the end of the room (a full stop, semicolon or colon
   before a comma, a comma before a space). A short response stays on the

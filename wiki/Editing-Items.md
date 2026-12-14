@@ -133,6 +133,12 @@ renames its place.
    it. The library keeps it by number and title, so it can be the entrance
    hymn this week and the closing hymn next time.
 
+**A long verse over two sanctuary slides:** give both blocks the same
+verse number (two **Verse 1** blocks) with a **new slide** between them.
+The sanctuary shows them as two slides. The live stream joins them into
+one verse under one number, on one slide (unless a break says **Live
+stream only**).
+
 **Verses sung.** A hymn with numbered verses has **Verses sung** in the
 Editor, under its title and number: a tick for each verse, all ticked to start. Untick
 a verse that is not sung and it is left out of the slides, the bulletin
