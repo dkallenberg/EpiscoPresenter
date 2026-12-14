@@ -19,6 +19,14 @@
   --fit: 1;
 }
 
+/* Carlito (ui/fonts/carlito, SIL Open Font License): the letter widths of
+   Calibri, the live stream's font, bundled so every computer draws and fits
+   the stream's text alike. Calibri itself is used where it is installed. */
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-BoldItalic.ttf") format("truetype"); font-weight: 700; font-style: italic; font-display: block; }
+
 .bg { position: absolute; inset: 0; }
 
 .box {
