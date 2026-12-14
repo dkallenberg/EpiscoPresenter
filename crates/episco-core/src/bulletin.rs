@@ -885,13 +885,29 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
                     }
                 }
                 Some(Role::Custom(n)) if n.chars().next().is_some_and(|c| c.is_ascii_digit()) => {
-                    out.push(Piece::Verse {
-                        number: n.clone(),
-                        lines: keep_asterisks(lines_at(lines, false, i)),
-                        indents: verse_indents(n, lines),
-                        tail: None,
-                        hang: cue.category != ElementCategory::Hymn,
-                    });
+                    let new = keep_asterisks(lines_at(lines, false, i));
+                    match out.last_mut() {
+                        // A hymn verse written in two blocks with the same
+                        // number (a long verse split for the sanctuary): one
+                        // verse, under one number, as on the live stream.
+                        Some(Piece::Verse { number, lines: prev, indents, tail: None, .. })
+                            if cue.category == ElementCategory::Hymn && number == n =>
+                        {
+                            let more = verse_indents(n, lines);
+                            if !more.is_empty() || !indents.is_empty() {
+                                indents.resize(prev.len(), 0);
+                                indents.extend(if more.is_empty() { vec![0; new.len()] } else { more });
+                            }
+                            prev.extend(new);
+                        }
+                        _ => out.push(Piece::Verse {
+                            number: n.clone(),
+                            lines: new,
+                            indents: verse_indents(n, lines),
+                            tail: None,
+                            hang: cue.category != ElementCategory::Hymn,
+                        }),
+                    }
                 }
                 Some(Role::Custom(a)) if a.eq_ignore_ascii_case("antiphon") || a.eq_ignore_ascii_case("refrain") => {
                     out.push(Piece::Speech {
@@ -2302,6 +2318,40 @@ mod tests {
         assert!(!verses.contains(&"4") && verses.contains(&"5"), "{verses:?}");
         let CueContent::Liturgy { slides, .. } = &s.cues[0].content else { panic!() };
         assert_eq!(slides.len(), 4, "four slides");
+    }
+
+    #[test]
+    fn a_hymn_verse_written_in_two_is_printed_as_one() {
+        for between in ["\n", "\n---\n\n", "\n--- sanctuary\n\n"] {
+            let mut s = Service::default();
+            s.insert_cue(0, cue(&format!("---\ntitle: H\ntype: hymn\nhymn_number: 1\n---\n[1] One\nTwo\n{between}[1] Three\n\n---\n\n[2] Four\n")));
+            s.cues[0].overrides.bulletin = Some(BulletinStyle::Full);
+            s.rebuild_all();
+            let b = bulletin(&s, &ParishInfo::default());
+            let verses: Vec<(&str, usize)> = b.entries[0]
+                .pieces
+                .iter()
+                .filter_map(|p| {
+                    if let Piece::Verse { number, lines, .. } = p {
+                        Some((number.as_str(), lines.len()))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            assert_eq!(verses, [("1", 3), ("2", 1)], "{between:?}");
+            // So does the script.
+            let sc = script(&s, &ParishInfo::default());
+            let n = sc.entries[0]
+                .pieces
+                .iter()
+                .filter(|p| matches!(p, Piece::Verse { number, .. } if number == "1"))
+                .count();
+            assert_eq!(n, 1, "{between:?}");
+            // Each line still edits its own block.
+            let html = item_html(&s.cues[0], DocKind::Bulletin, None);
+            assert!(html.contains("data-src=\"0:1\"") && html.matches("class=\"num\">1<").count() == 1, "{html}");
+        }
     }
 
     #[test]

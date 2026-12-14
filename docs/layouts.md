@@ -71,6 +71,7 @@ The slides of each item are made to fit:
   long verse written in two, perhaps with a slide break between for the
   sanctuary) is the rest of that verse on the stream: one block under one
   number, on the same slide. A break for the live stream only is kept.
+  The bulletin and script print it as one verse too.
 * A split falls at the end of a line where it can, otherwise at the
   punctuation nearest the end of the room (a full stop, semicolon or colon
   before a comma, a comma before a space). A short response stays on the
