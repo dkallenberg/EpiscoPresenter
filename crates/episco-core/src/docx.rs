@@ -397,17 +397,16 @@ impl Writer<'_> {
         // parish's own bulletin has it).
     }
 
-    /// The title, day and date's paragraphs (`left`: not centred, and the
-    /// title without the space above it).
-    fn titles(&mut self, c: &Cover, left: bool) {
-        let jc = if left { "<w:jc w:val=\"left\"/>" } else { "" };
-        let title_ppr = if left { format!("{jc}<w:spacing w:before=\"0\" w:after=\"240\"/>") } else { String::new() };
-        self.para("Title", &title_ppr, &text_run(&c.title, ""));
+    /// The title, day and date's paragraphs, centred (`beside`: the title
+    /// without the space above it).
+    fn titles(&mut self, c: &Cover, beside: bool) {
+        let title_ppr = if beside { "<w:spacing w:before=\"0\" w:after=\"240\"/>" } else { "" };
+        self.para("Title", title_ppr, &text_run(&c.title, ""));
         if let Some(d) = &c.day {
-            self.para("Cover", jc, &text_run(d, ""));
+            self.para("Cover", "", &text_run(d, ""));
         }
         if let Some(w) = &c.when {
-            self.para("Cover", jc, &text_run(w, "<w:i/>"));
+            self.para("Cover", "", &text_run(w, "<w:i/>"));
         }
     }
 
@@ -421,8 +420,8 @@ impl Writer<'_> {
         title_lines * title + 240 + n * (line + 120) - if n > 0 { 120 } else { 0 }
     }
 
-    /// The picture at the left, as tall as the title, day and date beside it
-    /// (a table of two columns without borders).
+    /// The picture at the left, as tall as the title, day and date centred
+    /// in the rest of the width beside it (a table of two columns without borders).
     fn cover_beside(&mut self, c: &Cover, logo: &Path) {
         const GAP: u32 = 288;
         let Some(size) = std::fs::read(logo).ok().as_deref().and_then(image_size).filter(|s| s.0 > 0 && s.1 > 0) else {

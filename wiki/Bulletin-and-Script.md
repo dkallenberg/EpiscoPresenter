@@ -155,7 +155,7 @@ beyond what the parish's use of the translation allows.
   with half-inch margins (unless the cover is a title page, below).
 * **Cover** sets where the cover's picture goes for this service: **Logo
   above the title** (the usual), **Logo beside the title** (at the left, as
-  tall as the title, day and date), or **Title page** (the first page to
+  tall as the title, day and date, which are centred beside it), or **Title page** (the first page to
   itself: the title, day and date, and the picture filling the rest of the
   page; the service starts on the next page). Parish details holds the
   parish's usual way. The script's cover never has a page to itself.

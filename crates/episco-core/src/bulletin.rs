@@ -1718,7 +1718,7 @@ const WEB_CSS: &str = "\
 .episco-bulletin .cover p{margin:.2em 0;font-size:1.1em}\
 .episco-bulletin .cover .when{font-style:italic}\
 .episco-bulletin img.logo{display:block;max-width:min(60%,220px);height:auto;margin:0 auto 1em}\
-.episco-bulletin .cover.beside{display:flex;align-items:center;gap:1em;text-align:left}\
+.episco-bulletin .cover.beside{display:flex;align-items:center;gap:1em}\
 .episco-bulletin .cover.beside .cover-pic{flex:none;max-width:35%}\
 .episco-bulletin .cover.beside img.logo{height:100%;width:auto;max-width:100%;object-fit:contain;margin:0}\
 .episco-bulletin .cover.beside .titles{flex:1;min-width:0}\

@@ -47,9 +47,10 @@
 .doc .cover p { margin: 0.2em 0; font-size: 1.15em; }
 .doc .cover .when { font-style: italic; }
 .doc img.logo { max-width: 40%; max-height: 1.6in; display: block; margin: 0 auto 0.2in; }
-/* The logo beside the title, as tall as the title, day and date (the
-   picture's height is measured in bulletin.js). */
-.doc .cover.beside { display: flex; align-items: center; gap: 0.2in; text-align: left; }
+/* The logo beside the title, as tall as the title, day and date, which are
+   centred in the rest of the width (the picture's height is measured in
+   bulletin.js). */
+.doc .cover.beside { display: flex; align-items: center; gap: 0.2in; }
 .doc .cover.beside .cover-pic { flex: none; max-width: 50%; }
 .doc .cover.beside img.logo { height: 100%; width: auto; max-width: 100%; max-height: none; object-fit: contain; margin: 0; }
 .doc .cover.beside .titles { flex: 1; min-width: 0; }
