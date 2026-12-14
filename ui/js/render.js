@@ -610,7 +610,11 @@ function pieces(key, cue, slide) {
   p.title = cue.title;
   const ref = reference(cue);
   if (ref && ref !== cue.title) p.reference = ref;
-  const sub = meta.title && meta.title !== cue.title ? meta.title : heading && heading !== cue.title ? heading : "";
+  // The item's own title when the service calls it something else; only
+  // its description when that is all that differs ("The Prayers of the
+  // People (Form I)" under "The Prayers of the People": "Form I").
+  const own = meta.title && meta.title !== cue.title ? describedAs(meta.title, cue.title) ?? meta.title : "";
+  const sub = own || (heading && heading !== cue.title ? heading : "");
   if (sub && !(heading && /^verse\b/i.test(heading) && sub === heading)) p.subtitle = sub;
   if (titleSlide) p.big = citation ?? "";
   else p.text = slide.blocks;
@@ -619,6 +623,62 @@ function pieces(key, cue, slide) {
     if (c) p.credits = c;
   }
   return p;
+}
+
+/** "Form I" from "The Prayers of the People (Form I)" shown as "The
+ *  Prayers of the People" (the end of a title in brackets, when the rest is
+ *  the title shown); else null. */
+function describedAs(full, shownTitle) {
+  const m = /^(.*?)\s*\(([^()]+)\)\s*$/.exec(full ?? "");
+  if (!m || m[1].trim().toLowerCase() !== (shownTitle ?? "").trim().toLowerCase()) return null;
+  const d = m[2].trim();
+  return d[0].toUpperCase() + d.slice(1);
+}
+
+/** The width of `text` on one line at an element's full size (before it
+ *  would shrink to fit). */
+function naturalWidth(stage, spec, text) {
+  const node = el("div", "piece");
+  styleElement(node, { ...spec, w: 4000 });
+  node.style.visibility = "hidden";
+  const inner = el("div", "piece-text", text);
+  Object.assign(inner.style, { whiteSpace: "nowrap", alignSelf: "flex-start", width: "max-content" });
+  node.append(inner);
+  stage.append(node);
+  const w = inner.offsetWidth;
+  node.remove();
+  return w;
+}
+
+/**
+ * The title and the reference (BCP 383, Hymn 436) share a line, the
+ * reference at the right. When both do not fit, the reference goes down a
+ * line: beside the subtitle if that has room, else on a line of its own,
+ * with the subtitle and the text moved down to make room. Changes `T`.
+ */
+function placeReference(stage, T, p, shown) {
+  const [title, ref, sub] = [T.title, T.reference, T.subtitle];
+  if (!shown.has("title") || !shown.has("reference")) return;
+  const sameLine = ref.y < title.y + title.h && title.y < ref.y + ref.h && ref.x < title.x + title.w && title.x < ref.x + ref.w;
+  if (!sameLine) return;
+  const gap = (ref.size ?? 30) * 0.8;
+  const refW = naturalWidth(stage, ref, p.reference);
+  if (naturalWidth(stage, title, p.title) + gap + refW <= Math.max(title.x + title.w, ref.x + ref.w) - Math.min(title.x, ref.x)) return;
+  const below = title.y + title.h;
+  // Beside the subtitle, on its line.
+  if (shown.has("subtitle") && sub.y >= below - 2 && naturalWidth(stage, sub, p.subtitle) + gap + refW <= sub.w) {
+    Object.assign(ref, { y: sub.y, h: sub.h });
+    return;
+  }
+  // A line of its own, under the title.
+  const h = Math.round((ref.size ?? 30) * 1.5);
+  Object.assign(ref, { y: below, h });
+  for (const name of ["subtitle", "text"]) {
+    const e = T[name];
+    if (!e || e.y < below - 2 || (name === "subtitle" && !shown.has("subtitle"))) continue;
+    e.y += h;
+    if (name === "text") e.h = Math.max(0, e.h - h);
+  }
 }
 
 /** Renders a slide with a slide type's layout. */
@@ -632,6 +692,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     if (!T[name] || T[name].hidden) continue;
     shown.add(name);
   }
+  placeReference(stage, T, p, shown);
   for (const name of shown) {
     const spec = T[name];
     const value = p[name];
