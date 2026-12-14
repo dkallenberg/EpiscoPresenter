@@ -3,7 +3,8 @@
 // * The slide maker (an Editor panel): an item of simple slides, each a
 //   Title slide, Information with a title, or Information without one; the
 //   information is text, or a picture from the media library shown in the
-//   middle, the box's width, the box's height or full screen.
+//   middle, the box's width, the box's height or full screen. "+ Picture"
+//   adds a slide of a picture alone, choosing the picture first.
 // * + Add → Slides from a PDF (a PowerPoint, Keynote or Google Slides
 //   presentation saved as PDF), Google Slides (a link), Web video.
 //
@@ -219,10 +220,19 @@ export function slideMakerPanel(cue, doc, onChange) {
     restructure();
     list.lastElementChild?.querySelector("input, textarea")?.focus();
   };
+  // A slide of a picture alone: choose it first (from the media library,
+  // imported into it, or any file).
+  const addPicture = async () => {
+    const path = await pickMedia({ kind: "image", title: "Choose a picture for the new slide" });
+    if (!path) return;
+    cards.push({ ...newCard("plain"), content: "image", image: { src: path, alt: "", fit: "center" } });
+    restructure();
+    list.lastElementChild?.scrollIntoView({ block: "nearest" });
+  };
   const panel = el(
     "section.section.maker",
     {},
-    el("div.maker-intro", {}, el("strong", {}, "Slides"), el("span.muted.small", {}, " · each slide: a Title, Information with a title, or Information alone (text or a picture)")),
+    el("div.maker-intro", {}, el("strong", {}, "Slides"), el("span.muted.small", {}, " · each slide: a Title, Information with a title, or Information alone; Information shows text or a picture (Show)")),
     list,
     ro
       ? null
@@ -231,6 +241,7 @@ export function slideMakerPanel(cue, doc, onChange) {
           {},
           el("span.muted.small", {}, "Add a slide:"),
           LAYOUTS.map(([v, l]) => el("button.small", { onclick: () => add(v) }, `+ ${l}`)),
+          el("button.small", { onclick: addPicture, title: "A slide showing a picture: from the media library, or Import… a file from your computer" }, "+ Picture"),
         ),
   );
   draw();

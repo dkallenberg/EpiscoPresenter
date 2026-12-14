@@ -24,7 +24,9 @@ the **Editor**, where each slide is a card with a preview:
 | Information without title | The information alone, using the whole screen |
 
 The information is **Text** (a blank line starts a new paragraph) or a
-**Picture** from the media library, sized:
+**Picture** (**Show → Picture**), from the media library or **Import…**ed
+into it from the computer. **+ Picture**, beside the buttons that add a
+slide, chooses a picture and adds a slide of it alone. A picture is sized:
 
 | Size | The picture |
 | --- | --- |
