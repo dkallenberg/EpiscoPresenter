@@ -378,7 +378,9 @@ impl Writer<'_> {
         let c = &doc.cover;
         match (c.layout, &c.logo) {
             (CoverLayout::Beside, Some(logo)) => return self.cover_beside(c, logo),
-            (CoverLayout::TitlePage, Some(logo)) if doc.kind != DocKind::Script => return self.title_page(c, logo),
+            (layout, Some(logo)) if layout.is_title_page() && doc.kind != DocKind::Script => {
+                return self.title_page(c, logo)
+            }
             _ => {}
         }
         if let Some(logo) = &doc.cover.logo {
@@ -464,27 +466,53 @@ impl Writer<'_> {
         self.para("Cover", "<w:spacing w:after=\"240\"/>", "");
     }
 
-    /// The first page to itself: the title, day and date, and the picture
-    /// filling the rest of the page; the service starts on the next.
+    /// The first page to itself, the service starting on the next: a table
+    /// of one row as tall as the page, its cells centred top to bottom. The
+    /// picture at the left, the page's height, the titles centred beside it
+    /// ([`CoverLayout::TitlePage`]); or the picture, of the size chosen,
+    /// above the titles ([`CoverLayout::TitlePageTop`]).
     fn title_page(&mut self, c: &Cover, logo: &Path) {
-        self.titles(c, false);
+        const GAP: u32 = 360;
         let p = self.page;
-        let letters = c.title.chars().count() as u32 * p.size * 9;
-        let lines = letters.div_ceil(p.text.max(1)).max(1);
-        // The Title's 1 in above, the titles, the space before the
-        // picture, and a little to spare.
-        let used = 1440 + self.titles_height(c, lines) + 240 + 360;
-        let room = p.height.saturating_sub(2 * p.margin + used);
-        match self.picture(logo, p.text, room, true) {
-            // The page break in the picture's paragraph: a paragraph of its
-            // own might not fit, and would leave a blank page.
-            Some((pic, _, _)) => self.para(
-                "Picture",
-                "<w:spacing w:before=\"240\" w:after=\"0\"/>",
-                &format!("{pic}<w:r><w:br w:type=\"page\"/></w:r>"),
-            ),
-            None => self.page_break(),
+        // Room left at the foot for the paragraph that ends the page (one
+        // that did not fit would leave a blank page).
+        let height = p.height.saturating_sub(2 * p.margin + 480);
+        let cell =
+            |w: u32| format!("<w:tc><w:tcPr><w:tcW w:w=\"{w}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>");
+        let table = |cols: &[u32]| {
+            let grid: String = cols.iter().map(|w| format!("<w:gridCol w:w=\"{w}\"/>")).collect();
+            format!(
+                "<w:tbl><w:tblPr><w:tblW w:w=\"{t}\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>\
+<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>\
+<w:tblGrid>{grid}</w:tblGrid><w:tr><w:trPr><w:trHeight w:val=\"{height}\" w:hRule=\"exact\"/></w:trPr>",
+                t = p.text
+            )
+        };
+        if c.layout == CoverLayout::TitlePageTop {
+            let room = (height as f32 * c.size.share()) as u32;
+            let Some((pic, _, _)) = self.picture(logo, p.text, room, true) else {
+                self.titles(c, false);
+                return self.page_break();
+            };
+            self.body.push_str(&table(&[p.text]));
+            self.body.push_str(&cell(p.text));
+            self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"360\"/>", &pic);
+        } else {
+            let Some((pic, w, _)) = self.picture(logo, p.text / 2, height, true) else {
+                self.titles(c, false);
+                return self.page_break();
+            };
+            let first = w + GAP;
+            let second = p.text.saturating_sub(first);
+            self.body.push_str(&table(&[first, second]));
+            self.body.push_str(&cell(first));
+            self.para("Picture", "<w:jc w:val=\"left\"/><w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
+            self.body.push_str("</w:tc>");
+            self.body.push_str(&cell(second));
         }
+        self.titles(c, true);
+        self.body.push_str("</w:tc></w:tr></w:tbl>");
+        self.page_break();
     }
 
     fn back(&mut self, p: &ParishInfo) {

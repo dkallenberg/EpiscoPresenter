@@ -36,7 +36,8 @@ const KINDS = {
 const COVER_LAYOUTS = [
   ["above", "Logo above the title"],
   ["beside", "Logo beside the title"],
-  ["title_page", "Title page"],
+  ["title_page", "Title page: picture at the left"],
+  ["title_page_top", "Title page: picture above"],
 ];
 
 const views = {};
@@ -88,6 +89,16 @@ function makeView(kind) {
           COVER_LAYOUTS.map(([v, l]) => el("option", { value: v }, l)),
         )
       : null;
+  // The size of the picture above the title on a title page.
+  const coverSize =
+    kind === "bulletin"
+      ? el(
+          "select.doc-cover-size",
+          { title: "How large the picture above the title is", onchange: () => call("set_service_cover_size", { size: coverSize.value === "medium" ? null : coverSize.value }) },
+          [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v }, l)),
+        )
+      : null;
+  const coverSizeField = coverSize ? el("label.field.inline", { hidden: true }, el("span", {}, "Size"), coverSize) : null;
   const coverPic =
     kind === "bulletin"
       ? el("button.doc-cover-pic", { onclick: () => call("pick_service_cover_image"), title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
@@ -101,6 +112,7 @@ function makeView(kind) {
     {},
     el("label.field.inline", {}, el("span", {}, "Service time"), time),
     cover ? el("label.field.inline", {}, el("span", {}, "Cover"), cover) : null,
+    coverSizeField,
     coverPic,
     coverReset,
     paper
@@ -138,7 +150,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
   wireEditing(v);
   views[kind] = v;
   return v;
@@ -247,6 +259,10 @@ async function renderTodo(v) {
   const parish = (await call("parish_get")) ?? {};
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
   if (v.cover && document.activeElement !== v.cover) v.cover.value = s.cover_layout ?? parish.cover_layout ?? "above";
+  if (v.coverSize) {
+    v.coverSizeField.hidden = (s.cover_layout ?? parish.cover_layout ?? "above") !== "title_page_top";
+    if (document.activeElement !== v.coverSize) v.coverSize.value = s.cover_size ?? "medium";
+  }
   if (v.coverReset) {
     v.coverReset.hidden = !s.cover_image;
     const name = s.cover_image?.split("/").pop();

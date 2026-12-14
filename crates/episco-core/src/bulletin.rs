@@ -202,9 +202,13 @@ pub enum CoverLayout {
     Above,
     /// To the left of the title, as tall as the title, day and date.
     Beside,
-    /// The first page to itself: the title, and the picture filling the
-    /// rest of the page; the service starts on the next page.
+    /// The first page to itself: the picture at the left, the page's full
+    /// height, and the title, day and date centred beside it; the service
+    /// starts on the next page.
     TitlePage,
+    /// The first page to itself: the picture above the title, day and date
+    /// (its size: [`CoverSize`]), all centred on the page.
+    TitlePageTop,
 }
 
 impl CoverLayout {
@@ -213,11 +217,46 @@ impl CoverLayout {
             CoverLayout::Above => "above",
             CoverLayout::Beside => "beside",
             CoverLayout::TitlePage => "title_page",
+            CoverLayout::TitlePageTop => "title_page_top",
         }
+    }
+
+    /// The first page is the cover alone.
+    pub fn is_title_page(self) -> bool {
+        matches!(self, CoverLayout::TitlePage | CoverLayout::TitlePageTop)
     }
 
     pub fn is_above(&self) -> bool {
         *self == CoverLayout::Above
+    }
+}
+
+/// How large the picture above the title on a title page is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverSize {
+    Small,
+    #[default]
+    Medium,
+    Large,
+}
+
+impl CoverSize {
+    pub fn key(self) -> &'static str {
+        match self {
+            CoverSize::Small => "small",
+            CoverSize::Medium => "medium",
+            CoverSize::Large => "large",
+        }
+    }
+
+    /// The picture's height, as a share of the page's (within its margins).
+    pub fn share(self) -> f32 {
+        match self {
+            CoverSize::Small => 0.3,
+            CoverSize::Medium => 0.45,
+            CoverSize::Large => 0.6,
+        }
     }
 }
 
@@ -456,12 +495,21 @@ pub struct Cover {
     pub logo: Option<PathBuf>,
     /// Where the picture goes.
     pub layout: CoverLayout,
+    /// Its size, above the title on a title page.
+    pub size: CoverSize,
 }
 
 impl Cover {
     /// A cover with just a title (no picture).
     pub fn plain(title: impl Into<String>) -> Cover {
-        Cover { title: title.into(), day: None, when: None, logo: None, layout: CoverLayout::Above }
+        Cover {
+            title: title.into(),
+            day: None,
+            when: None,
+            logo: None,
+            layout: CoverLayout::Above,
+            size: CoverSize::Medium,
+        }
     }
 }
 
@@ -656,7 +704,7 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         .filter(|p| p.is_file());
     let logo = own.or_else(|| parish.logo.clone());
     let layout = service.cover_layout.unwrap_or(parish.cover_layout);
-    Cover { title, day, when, logo, layout }
+    Cover { title, day, when, logo, layout, size: service.cover_size.unwrap_or_default() }
 }
 
 // ---------------------------------------------------------------------------
@@ -1350,7 +1398,7 @@ pub fn script(service: &Service, parish: &ParishInfo) -> Doc {
     entries.extend(postlude_entry(service, true));
     // The script's cover never has a page to itself.
     let mut cover = cover(service, parish);
-    if cover.layout == CoverLayout::TitlePage {
+    if cover.layout.is_title_page() {
         cover.layout = CoverLayout::Above;
     }
     Doc { kind: DocKind::Script, cover, entries, back: None }
@@ -1583,10 +1631,21 @@ pub fn to_html(doc: &Doc) -> String {
                 picture("logo")
             ));
         }
-        // The page to itself: the titles, then the picture filling the rest.
+        // The page to itself: the picture at the left, the page's height,
+        // the titles centred beside it.
         CoverLayout::TitlePage => {
             h.push_str(&format!(
-                "<header class=\"cover title-page\">{titles}<div class=\"cover-pic\">{}</div></header>",
+                "<header class=\"cover title-page left\"><div class=\"cover-pic\">{}</div><div class=\"titles\">{titles}</div></header>",
+                picture("cover-art")
+            ));
+            h.push_str("<hr class=\"page-break\">");
+        }
+        // The page to itself: the picture (of the size chosen) above the
+        // titles, all in the middle of the page.
+        CoverLayout::TitlePageTop => {
+            h.push_str(&format!(
+                "<header class=\"cover title-page top size-{}\"><div class=\"cover-pic\">{}</div><div class=\"titles\">{titles}</div></header>",
+                c.size.key(),
                 picture("cover-art")
             ));
             h.push_str("<hr class=\"page-break\">");
@@ -1722,7 +1781,14 @@ const WEB_CSS: &str = "\
 .episco-bulletin .cover.beside .cover-pic{flex:none;max-width:35%}\
 .episco-bulletin .cover.beside img.logo{height:100%;width:auto;max-width:100%;object-fit:contain;margin:0}\
 .episco-bulletin .cover.beside .titles{flex:1;min-width:0}\
-.episco-bulletin img.cover-art{display:block;max-width:100%;max-height:85vh;height:auto;margin:1em auto 0}\
+.episco-bulletin .cover.title-page.left{display:flex;align-items:center;gap:1em}\
+.episco-bulletin .cover.title-page.left .cover-pic{flex:none;max-width:45%}\
+.episco-bulletin .cover.title-page.left .titles{flex:1;min-width:0}\
+.episco-bulletin img.cover-art{display:block;max-width:100%;max-height:85vh;height:auto;margin:0 auto}\
+.episco-bulletin .cover.top img.cover-art{margin-bottom:1em}\
+.episco-bulletin .cover.top.size-small img.cover-art{max-height:30vh}\
+.episco-bulletin .cover.top.size-medium img.cover-art{max-height:45vh}\
+.episco-bulletin .cover.top.size-large img.cover-art{max-height:60vh}\
 .episco-bulletin h2{font-size:1.15em;font-weight:normal;font-variant:small-caps;letter-spacing:.04em;text-align:center;margin:1.6em 0 .5em}\
 .episco-bulletin .entry{margin:0 0 .4em}\
 .episco-bulletin .line{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1em;margin:1.1em 0 .35em}\
@@ -2510,8 +2576,21 @@ mod tests {
         let b = bulletin(&s, &parish);
         assert_eq!(b.cover.logo, Some(dir.join("media/advent.png")));
         let html = to_html(&b);
-        assert!(html.contains("<div class=\"cover-pic\"><img class=\"cover-art\""), "{html}");
+        assert!(
+            html.contains("<header class=\"cover title-page left\"><div class=\"cover-pic\"><img class=\"cover-art\""),
+            "{html}"
+        );
         assert!(html.contains("</header><hr class=\"page-break\">"), "{html}");
+        assert!(crate::docx::to_docx(&b).is_ok());
+        // Or above the titles: medium unless chosen.
+        s.cover_layout = Some(CoverLayout::TitlePageTop);
+        assert!(to_html(&bulletin(&s, &parish)).contains("<header class=\"cover title-page top size-medium\">"));
+        s.cover_size = Some(CoverSize::Large);
+        let b = bulletin(&s, &parish);
+        assert!(to_html(&b).contains("<header class=\"cover title-page top size-large\">"));
+        assert!(crate::docx::to_docx(&b).is_ok());
+        assert_eq!(script(&s, &parish).cover.layout, CoverLayout::Above);
+        s.cover_layout = Some(CoverLayout::TitlePage);
         let mut asked = Vec::new();
         let web_html = to_web_html(&web(&s, &parish), |p, logo| {
             asked.push((p.to_path_buf(), logo));
@@ -2537,7 +2616,10 @@ mod tests {
             "{text}"
         );
         let back = Service::from_plan_str(&text, &dir).unwrap().service;
-        assert_eq!((back.cover_layout, back.cover_image), (s.cover_layout, s.cover_image.clone()));
+        assert_eq!(
+            (back.cover_layout, back.cover_size, back.cover_image),
+            (s.cover_layout, s.cover_size, s.cover_image.clone())
+        );
         std::fs::remove_dir_all(&dir).ok();
     }
 

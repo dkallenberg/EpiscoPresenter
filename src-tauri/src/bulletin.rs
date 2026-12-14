@@ -275,6 +275,17 @@ pub fn set_service_cover(engine: State<'_, Engine>, layout: Option<bulletin::Cov
     })
 }
 
+/// Sets the size of the picture above the title on this service's title
+/// page (`None`: medium).
+#[tauri::command]
+pub fn set_service_cover_size(engine: State<'_, Engine>, size: Option<bulletin::CoverSize>) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        s.cover_size = size;
+        s.modified = true;
+        Ok(())
+    })
+}
+
 /// A picked picture inside the parish library folder: one outside it is
 /// copied into its `media` folder, so every computer can find it.
 fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {

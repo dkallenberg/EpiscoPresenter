@@ -108,6 +108,9 @@ pub struct Service {
     /// Where the bulletin's cover picture goes, when not as the parish has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover_layout: Option<crate::bulletin::CoverLayout>,
+    /// The picture's size above the title on a title page (`None`: medium).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_size: Option<crate::bulletin::CoverSize>,
     /// The bulletin's cover picture in place of the parish logo
     /// (`library:…` inside the parish library folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -900,6 +903,7 @@ impl Service {
             preface: plan.preface.filter(|p| !p.trim().is_empty()),
             paper: plan.paper,
             cover_layout: plan.cover_layout,
+            cover_size: plan.cover_size,
             cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
             ..Default::default()
         };
@@ -1084,6 +1088,7 @@ impl Service {
             preface: self.preface.clone(),
             paper: self.paper,
             cover_layout: self.cover_layout,
+            cover_size: self.cover_size,
             cover_image: self.cover_image.clone(),
             looks: self.looks.clone(),
             cues,
@@ -1156,6 +1161,9 @@ struct ServicePlan {
     /// Where the bulletin's cover picture goes, when not the parish's way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_layout: Option<crate::bulletin::CoverLayout>,
+    /// The picture's size above the title on a title page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_size: Option<crate::bulletin::CoverSize>,
     /// The bulletin's cover picture, when not the parish logo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_image: Option<String>,

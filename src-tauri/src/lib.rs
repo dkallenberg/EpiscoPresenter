@@ -216,6 +216,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::set_cue_script,
             bulletin::set_service_paper,
             bulletin::set_service_cover,
+            bulletin::set_service_cover_size,
             bulletin::pick_service_cover_image,
             bulletin::clear_service_cover_image,
             bulletin::set_service_time,
