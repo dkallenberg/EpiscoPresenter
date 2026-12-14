@@ -19,6 +19,14 @@
   --fit: 1;
 }
 
+/* Carlito (ui/fonts/carlito, SIL Open Font License): the letter widths of
+   Calibri, the live stream's font, bundled so every computer draws and fits
+   the stream's text alike. Calibri itself is used where it is installed. */
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-Italic.ttf") format("truetype"); font-weight: 400; font-style: italic; font-display: block; }
+@font-face { font-family: "Carlito"; src: url("/fonts/carlito/Carlito-BoldItalic.ttf") format("truetype"); font-weight: 700; font-style: italic; font-display: block; }
+
 .bg { position: absolute; inset: 0; }
 
 .box {
@@ -74,7 +82,7 @@
 
 /* ---------------- Sanctuary ---------------- */
 
-.out-sanctuary { font-family: Tahoma, Verdana, "DejaVu Sans", sans-serif; --body: 73px; --label: 64px; }
+.out-sanctuary { font-family: Calibri, Carlito, "Segoe UI", "Open Sans", "Helvetica Neue", Arial, sans-serif; --body: 73px; --label: 64px; }
 
 /* Between the top and bottom glass bands. */
 .out-sanctuary.layout-centered .box,
@@ -84,11 +92,11 @@
 
 .s-header { display: flex; justify-content: space-between; font-size: 0.95em; margin-bottom: 0.3em; }
 
-.out-sanctuary.layout-lyrics { font-family: Arial, Helvetica, "Liberation Sans", sans-serif; --body: 76px; }
+.out-sanctuary.layout-lyrics { --body: 76px; }
 .out-sanctuary.layout-lyrics .box { left: 110px; right: 110px; top: 70px; bottom: 90px; text-align: center; line-height: 1.6; }
 .out-sanctuary.layout-lyrics .rows { display: block; }
 .out-sanctuary.layout-lyrics .text { margin: 0.3em 0; font-weight: 700; }
-.lyrics-caption { position: absolute; left: 12px; bottom: 8px; font: 18px Arial, sans-serif; color: #fff; }
+.lyrics-caption { position: absolute; left: 12px; bottom: 8px; font-size: 18px; color: #fff; }
 
 .out-sanctuary.tone-dark { color: #404040; }
 .out-sanctuary.tone-dark .people .text { color: #000; }

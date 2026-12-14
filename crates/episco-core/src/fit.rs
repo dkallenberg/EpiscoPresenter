@@ -96,6 +96,9 @@ pub fn slide_type(output: Output, layout: Layout, category: ElementCategory) -> 
 /// type size is about right.
 pub const SANCTUARY_LINES: f32 = 9.0;
 
+/// The sanctuary font's average letter width, as a share of its size.
+const SANCTUARY_EM: f32 = 0.42;
+
 /// The slide types whose text can be fitted.
 pub fn fits(key: &str) -> bool {
     TEXT_BOXES.iter().any(|t| t.0 == key)
@@ -125,7 +128,9 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
         let fill = (h / (lines * 1.25 + 0.6)).min(size);
         return Capacity {
             lines,
-            chars: ((w / (fill * 0.5)) as usize).max(10),
+            // Carlito (Calibri's widths) averages about 0.41 of its size
+            // a letter over liturgical text, regular and bold.
+            chars: ((w / (fill * SANCTUARY_EM)) as usize).max(10),
             join,
             rubrics: false,
             pack: false,
@@ -318,9 +323,30 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
     };
     // Music carrying its own words: the music or the words, by the item's rule.
     let shown = crate::shows::shown(doc, output.into());
+    // A hymn on the stream: a block with the same verse number as the one
+    // before it (a long verse written in two) is the rest of that verse,
+    // on the same slide under one number, even across a slide break for
+    // both screens. (A break for the stream only is kept.)
+    let hymn_stream = output == Output::Stream && doc.meta.effective_category() == ElementCategory::Hymn;
+    let same_verse = |i: usize, j: usize| match (doc.blocks.get(i), doc.blocks.get(j)) {
+        (
+            Some(Block::Paragraph { on: o1, role: Some(r1), .. }),
+            Some(Block::Paragraph { on: o2, role: Some(r2), .. }),
+        ) => hymn_stream && r1 == r2 && o1 == o2 && r1.label().starts_with(|c: char| c.is_ascii_digit()),
+        _ => false,
+    };
     for (i, block) in doc.blocks.iter().enumerate() {
-        let rejoin = std::mem::take(&mut g.rejoin);
+        let rejoin = std::mem::take(&mut g.rejoin) || (i > 0 && same_verse(i - 1, i));
         match block {
+            Block::SlideBreak
+                if i > 0
+                    && same_verse(i - 1, i + 1)
+                    && shown[i + 1]
+                    && (g.keep)(&doc.blocks[i + 1])
+                    && !g.parts.is_empty() =>
+            {
+                g.rejoin = true;
+            }
             Block::SlideBreak => {
                 let pushed = g.flush();
                 g.begins = if pushed { Begins::Break } else { g.begins.max(Begins::Break) };
@@ -804,6 +830,37 @@ mod tests {
             assert_eq!(rows(&d.blocks[0], &cap), 0.0, "{key}");
             assert!(rows(&d.blocks[1], &cap) > 0.0, "{key}");
         }
+    }
+
+    #[test]
+    fn a_hymn_verse_written_in_two_is_one_on_the_stream() {
+        let head = "---\ntitle: H\ntype: hymn\n---\n";
+        let stream = cap(20.0, 60, true);
+        let lines = |b: &Block| match b {
+            Block::Paragraph { lines, .. } => lines.len(),
+            _ => 0,
+        };
+        for between in ["\n", "\n---\n\n"] {
+            let d = crate::ewm::parse(&format!("{head}[1] One\nTwo\n{between}[1] Three\nFour\n\n---\n\n[2] Five\n"))
+                .unwrap()
+                .document;
+            let f = fit(&d, Capacity::AS_WRITTEN, stream, &|_| true);
+            let slides = if f.stream.is_empty() { &f.steps } else { &f.stream };
+            // Verse 1 is one block of four lines (one number); verse 2 follows.
+            assert_eq!(slides[0].blocks.iter().map(lines).collect::<Vec<_>>(), [4, 1], "{between:?}");
+            // The sanctuary keeps them as written.
+            let sanctuary = f.steps.iter().map(|s| s.blocks.len()).sum::<usize>();
+            assert_eq!(sanctuary, 3, "{between:?}");
+        }
+        // A break for the stream only is kept; another verse is not joined.
+        let d = crate::ewm::parse(&format!("{head}[1] One\n\n--- stream\n\n[1] Two\n\n[2] Three\n")).unwrap().document;
+        let f = fit(&d, Capacity::AS_WRITTEN, Capacity::AS_WRITTEN, &|_| true);
+        let slides = if f.stream.is_empty() { &f.steps } else { &f.stream };
+        assert_eq!(slides.len(), 2);
+        assert_eq!(slides[1].blocks.len(), 2, "verse 2 is not joined to verse 1");
+        // Not a hymn: as written.
+        let d = doc("[1] One\n\n[1] Two\n");
+        assert_eq!(fit(&d, Capacity::AS_WRITTEN, stream, &|_| true).steps[0].blocks.len(), 2);
     }
 
     #[test]

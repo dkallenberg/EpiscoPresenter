@@ -23,8 +23,12 @@ Editor, where each slide is a card with a preview. Choose a layout:
 | **Information without title** | The information alone, using the whole screen |
 
 The information is **Text** (a blank line starts a new paragraph) or a
-**Picture** from the media library, sized **In the middle**, to the **Box
-width**, the **Box height**, or **Full screen**.
+**Picture**: set **Show** to **Picture**, then **Choose…** one from the
+media library (**Import…** there adds one from your computer). Size it **In
+the middle**, to the **Box width**, the **Box height**, or **Full screen**.
+
+**+ Picture**, at the end of the buttons that add a slide, does it in one
+step: choose the picture and a slide of it is added.
 
 **+ Add a slide** adds a card; ↑ ↓ move it, ⧉ copies it, ✕ deletes it. Set
 the background and text colour in **Appearance**.

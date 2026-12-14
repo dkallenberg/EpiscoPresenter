@@ -13,7 +13,7 @@
     <div id="host"></div>
     <script type="module">
       import { connectStore, activeSlide, invoke } from "/js/bridge.js";
-      import { mountStage, renderSanctuary } from "/js/render.js";
+      import { fontsReady, mountStage, renderSanctuary } from "/js/render.js";
       import { onDeckChange } from "/js/deckpdf.js";
       import { onArtworkChange } from "/js/backgrounds.js";
       import { runCamera, onCameraChange } from "/js/camera.js";
@@ -46,6 +46,11 @@
       // The parish's background sets changed: draw again (not over a
       // playing video, which would start again).
       onArtworkChange(() => {
+        if (last && !stage.querySelector("video")) draw(last);
+      });
+      // The bundled font has loaded: draw again, fitted to it (not over a
+      // playing video).
+      fontsReady.then(() => {
         if (last && !stage.querySelector("video")) draw(last);
       });
     </script>

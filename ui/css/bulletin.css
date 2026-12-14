@@ -4,6 +4,7 @@
 .doc-view { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
 .doc-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .doc-toolbar input[type="time"] { width: 110px; }
+.doc-toolbar .doc-cover-caption { width: 260px; }
 .doc-body { flex: 1; min-height: 0; display: flex; gap: 10px; }
 .doc-body .doc-scroll { flex: 1; }
 .doc-page { position: relative; }
@@ -47,6 +48,35 @@
 .doc .cover p { margin: 0.2em 0; font-size: 1.15em; }
 .doc .cover .when { font-style: italic; }
 .doc img.logo { max-width: 40%; max-height: 1.6in; display: block; margin: 0 auto 0.2in; }
+/* The logo beside the title, as tall as the title, day and date, which are
+   centred in the rest of the width (the picture's height is measured in
+   bulletin.js). */
+.doc .cover.beside { display: flex; align-items: center; gap: 0.2in; }
+.doc .cover.beside .cover-pic { flex: none; max-width: 50%; }
+.doc .cover.beside img.logo { height: 100%; width: auto; max-width: 100%; max-height: none; object-fit: contain; margin: 0; }
+.doc .cover.beside .titles { flex: 1; min-width: 0; }
+/* A title page: the first page to itself (a page's height less its 0.5 in
+   margins), the picture, its caption and the titles in the middle of it. */
+.doc .cover.title-page { --page: 7.5in; display: flex; align-items: center; justify-content: center; box-sizing: border-box; height: var(--page); padding: 0; border-bottom: 0; margin-bottom: 0; }
+.doc.paper-tabloid .cover.title-page { --page: 10in; }
+.doc .cover-side { display: flex; flex-direction: column; align-items: center; }
+.doc .cover-pic { min-height: 0; }
+.doc .cover.title-page img.cover-art { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; margin: 0 auto; }
+/* As wide as the picture (adding nothing to the column's width), and
+   smaller as needed to keep to two lines (bulletin.js). */
+.doc .cover-caption { font-style: italic; font-size: 1.4em; line-height: 1.25; text-align: center; margin: 0.25in 0 0; width: 0; min-width: 100%; }
+/* The picture at the left, the page's full height less its caption; the
+   titles centred in the rest. */
+.doc .cover.title-page.left { gap: 0.25in; }
+.doc .cover.title-page.left .cover-side { flex: none; height: 100%; max-width: 50%; }
+.doc .cover.title-page.left .cover-pic { flex: 1; }
+.doc .cover.title-page.left .titles { flex: 1; min-width: 0; }
+/* The picture above the titles, small, medium or large. */
+.doc .cover.title-page.top { flex-direction: column; }
+.doc .cover.title-page.top .cover-side { margin-bottom: 0.25in; max-width: 100%; }
+.doc .cover.title-page.top .cover-pic { height: calc(var(--page) * 0.45); }
+.doc .cover.title-page.top.size-small .cover-pic { height: calc(var(--page) * 0.3); }
+.doc .cover.title-page.top.size-large .cover-pic { height: calc(var(--page) * 0.6); }
 
 .doc .entry { padding: 2px 6px; margin: 0 -6px; border-radius: 4px; cursor: pointer; }
 .doc .entry:hover { background: rgba(212, 162, 76, .12); }

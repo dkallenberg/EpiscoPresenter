@@ -32,6 +32,14 @@ const KINDS = {
   web: { style: "web", usual: "web_default", set: "set_cue_web", where: "On the website:", out: "Not on the website" },
 };
 
+/** Where the bulletin cover's picture goes (bulletin.rs CoverLayout). */
+const COVER_LAYOUTS = [
+  ["above", "Logo above the title"],
+  ["beside", "Logo beside the title"],
+  ["title_page", "Title page: picture at the left"],
+  ["title_page_top", "Title page: picture above"],
+];
+
 const views = {};
 let styles = new Map(); // cue id → {style, default}
 
@@ -66,10 +74,59 @@ function makeView(kind) {
           [["tabloid", "11 × 17"], ["legal", "8½ × 14"], ["letter", "8½ × 11"]].map(([v, l]) => el("option", { value: v }, l)),
         )
       : null;
+  // The cover: where its picture goes, and this service's own picture.
+  const cover =
+    kind === "bulletin"
+      ? el(
+          "select.doc-cover",
+          {
+            title: "Where the cover's picture goes for this service (the parish's usual way is in Parish details)",
+            onchange: async () => {
+              const info = await call("parish_get");
+              await call("set_service_cover", { layout: cover.value === (info?.cover_layout ?? "above") ? null : cover.value });
+            },
+          },
+          COVER_LAYOUTS.map(([v, l]) => el("option", { value: v }, l)),
+        )
+      : null;
+  // The size of the picture above the title on a title page.
+  const coverSize =
+    kind === "bulletin"
+      ? el(
+          "select.doc-cover-size",
+          { title: "How large the picture above the title is", onchange: () => call("set_service_cover_size", { size: coverSize.value === "medium" ? null : coverSize.value }) },
+          [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v }, l)),
+        )
+      : null;
+  const coverSizeField = coverSize ? el("label.field.inline", { hidden: true }, el("span", {}, "Size"), coverSize) : null;
+  // A caption under the picture on a title page.
+  const coverCaption =
+    kind === "bulletin"
+      ? el("input.doc-cover-caption", {
+          type: "text",
+          placeholder: "e.g. May angels lead you into paradise.",
+          title: "A line under the picture on the title page (leave empty for none)",
+          onchange: () => call("set_service_cover_caption", { caption: coverCaption.value.trim() || null }),
+        })
+      : null;
+  const coverCaptionField = coverCaption ? el("label.field.inline", { hidden: true }, el("span", {}, "Caption"), coverCaption) : null;
+  const coverPic =
+    kind === "bulletin"
+      ? el("button.doc-cover-pic", { onclick: () => call("pick_service_cover_image"), title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
+      : null;
+  const coverReset =
+    kind === "bulletin"
+      ? el("button.doc-cover-reset", { hidden: true, onclick: () => call("clear_service_cover_image"), title: "Use the parish logo on the cover again" }, "✕ Parish logo")
+      : null;
   const toolbar = el(
     "div.doc-toolbar",
     {},
     el("label.field.inline", {}, el("span", {}, "Service time"), time),
+    cover ? el("label.field.inline", {}, el("span", {}, "Cover"), cover) : null,
+    coverSizeField,
+    coverCaptionField,
+    coverPic,
+    coverReset,
     paper
       ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
       : el(
@@ -105,10 +162,49 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
   wireEditing(v);
   views[kind] = v;
   return v;
+}
+
+/** A picture beside the cover's title is as tall as the title, day and
+ *  date (bulletin.rs guesses; here it is measured, again as the picture's
+ *  width narrows the title's column). */
+function fitCoverPicture(page) {
+  const c = page.querySelector(".cover.beside");
+  const pic = c?.querySelector(".cover-pic");
+  const titles = c?.querySelector(".titles");
+  if (!pic || !titles) return;
+  const fit = () => {
+    for (let i = 0; i < 3; i++) {
+      const h = `${titles.offsetHeight}px`;
+      if (pic.style.height === h) break;
+      pic.style.height = h;
+    }
+  };
+  fit();
+  pic.querySelector("img")?.addEventListener("load", fit, { once: true });
+}
+
+/** A title page's caption: smaller as needed (from 1.4 times the text's
+ *  size down to its size) to keep it to two lines, or to the lines as
+ *  typed. Again once the picture, which sets its width, has loaded. */
+function fitCoverCaption(page) {
+  const cap = page.querySelector(".cover-caption");
+  if (!cap) return;
+  const most = Math.max(2, cap.querySelectorAll("br").length + 1);
+  const fit = () => {
+    for (let em = 1.4; em >= 1; em = Math.round((em - 0.05) * 100) / 100) {
+      cap.style.fontSize = `${em}em`;
+      const line = parseFloat(getComputedStyle(cap).lineHeight);
+      if (cap.offsetHeight <= line * most + 1) break;
+    }
+    // The picture beside it has the rest of the page's height.
+    fitCoverPicture(page);
+  };
+  fit();
+  page.querySelector(".cover.title-page img")?.addEventListener("load", fit, { once: true });
 }
 
 const visible = (v) => document.getElementById(`tab-${v.kind}`)?.classList.contains("active");
@@ -143,6 +239,8 @@ async function refresh(v) {
   const top = v.scroll.scrollTop;
   v.page.innerHTML = html;
   for (const img of v.page.querySelectorAll("img[data-path]")) img.src = assetUrl(null, img.dataset.path);
+  fitCoverPicture(v.page);
+  fitCoverCaption(v.page);
   // A prelude or postlude not named yet, or left out: its place, to fill
   // in or bring back (only here, not in the Word file).
   const entries = v.page.querySelectorAll("section.entry");
@@ -193,6 +291,19 @@ async function renderTodo(v) {
   if (!s) return v.todo.replaceChildren();
   const parish = (await call("parish_get")) ?? {};
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
+  if (v.cover && document.activeElement !== v.cover) v.cover.value = s.cover_layout ?? parish.cover_layout ?? "above";
+  if (v.coverSize) {
+    const layout = s.cover_layout ?? parish.cover_layout ?? "above";
+    v.coverSizeField.hidden = layout !== "title_page_top";
+    v.coverCaptionField.hidden = !layout.startsWith("title_page");
+    if (document.activeElement !== v.coverCaption) v.coverCaption.value = s.cover_caption ?? "";
+    if (document.activeElement !== v.coverSize) v.coverSize.value = s.cover_size ?? "medium";
+  }
+  if (v.coverReset) {
+    v.coverReset.hidden = !s.cover_image;
+    const name = s.cover_image?.split("/").pop();
+    v.coverPic.textContent = name ? `Cover: ${name}` : "Cover picture…";
+  }
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
   if (!parish.name) items.push(["Add the parish's name, logo and details", () => todoParish()]);
@@ -691,6 +802,11 @@ export async function openParish(pane = "main") {
         ["letter", "8½ × 11, folded (5½ × 8½ pages)"],
       ].map(([v, l]) => el("option", { value: v, selected: v === (info.paper ?? "tabloid") }, l)),
     ),
+    cover_layout: el(
+      "select",
+      {},
+      COVER_LAYOUTS.map(([v, l]) => el("option", { value: v, selected: v === (info.cover_layout ?? "above") }, l)),
+    ),
     speaker_labels: el(
       "select",
       {},
@@ -789,6 +905,7 @@ export async function openParish(pane = "main") {
         field("Welcome for visitors", f.welcome, true),
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         field("Bulletin paper (unless a service has its own)", f.paper),
+        field("The logo on the bulletin cover (unless a service has its own way)", f.cover_layout),
       ),
       el(
         "div.parish-pane.parish-services",

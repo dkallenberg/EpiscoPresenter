@@ -20,6 +20,11 @@ sent to the live-stream computer with the service.
 Every piece also has **Speaker labels & verse numbers** and **People (bold)
 lines** styles, which apply inside the text box.
 
+Both outputs set their text in Calibri when it is installed system-wide;
+otherwise the app uses its own copy of Carlito (`ui/fonts/carlito`, SIL Open
+Font License), whose letters are exactly as wide as Calibri's, so lines break
+in the same places on every computer.
+
 ## Using the tool
 
 * Pick a slide type on the left. The preview shows a slide from the open
@@ -67,6 +72,11 @@ The slides of each item are made to fit:
   verses of a hymn or more of a prayer to a slide, and splits a slide that is
   clearly too long (one only a little long shrinks to fit, as before). A new
   section (a heading), a picture or a title slide always starts a new slide.
+  In a hymn, a block with the same verse number as the one before it (a
+  long verse written in two, perhaps with a slide break between for the
+  sanctuary) is the rest of that verse on the stream: one block under one
+  number, on the same slide. A break for the live stream only is kept.
+  The bulletin and script print it as one verse too.
 * A split falls at the end of a line where it can, otherwise at the
   punctuation nearest the end of the room (a full stop, semicolon or colon
   before a comma, a comma before a space). A short response stays on the

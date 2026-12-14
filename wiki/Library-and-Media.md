@@ -99,6 +99,35 @@ whole titles.)
 and choose from **Version** at the top of the Editor. Only that service
 changes; services already made keep the text they were made with.
 
+### Versions of your own items
+
+Your own items (hymns, prayers and other texts you saved) can have
+versions too: a sung and a said form of a parish prayer, or a seasonal
+wording, for example.
+
+1. Select the item. Under **Versions**, click **Make a copy** and say what
+   makes it different (*Sung*, *Lent*). The item is then listed once, with
+   **Original** and each copy under **Versions**.
+2. Pick a version and click **Edit** to change it. The others stay as they
+   were. **Describe…** changes what a version is called, the original's
+   included.
+3. **Set as default** makes the version shown the one the Library adds when
+   you double-click the item or click **Add to service**. (New services
+   don't add your own items by themselves, so the default only affects the
+   Library.)
+
+In a service, **Version** at the top of the Editor switches the item to
+another of its versions, in that service only. **Save to Library** asks
+whether to **update** the version it came from or **save a new** one.
+Deleting the original keeps its copies, and the oldest copy becomes the
+original. **★ Mine** lists every version separately.
+
+**Seeing the versions in the list:** an item with versions shows
+**▸ 3 versions** on its card. Click it to unfold the card and list each
+version by its description (★ marks the default). Click a version to see it,
+or double-click it to add that version. This works for Prayer Book items
+too.
+
 ## Hymns
 
 To bring many hymns into the library at once, save each hymn's words as a

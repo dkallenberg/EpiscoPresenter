@@ -95,8 +95,9 @@ new service, select it in the Library and click **Set as default**. See
 [Library and media](Library-and-Media#versions-of-prayer-book-texts).
 
 An item with other versions (the traditional Lord's Prayer, the parish's
-own copies) has a **Version** list at the top of the Editor: choose one to
-use it in this service only.
+own copies, or the versions of one of your own items) has a **Version**
+list at the top of the Editor: choose one to use it in this service only.
+See [Library and media](Library-and-Media#versions-of-your-own-items).
 
 ## Hymns
 
@@ -131,6 +132,12 @@ renames its place.
 3. Fill in **Hymn #** and **Hymn title**, then **Save to Library** to keep
    it. The library keeps it by number and title, so it can be the entrance
    hymn this week and the closing hymn next time.
+
+**A long verse over two sanctuary slides:** give both blocks the same
+verse number (two **Verse 1** blocks) with a **new slide** between them.
+The sanctuary shows them as two slides. The live stream joins them into
+one verse under one number, on one slide (unless a break says **Live
+stream only**), and the bulletin and script print them as one verse.
 
 **Verses sung.** A hymn with numbered verses has **Verses sung** in the
 Editor, under its title and number: a tick for each verse, all ticked to start. Untick

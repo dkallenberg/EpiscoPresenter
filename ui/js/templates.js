@@ -6,14 +6,16 @@
 // changes from the Layout tool arrive in `service.templates` and are laid
 // over them. Colours left empty follow the look's text tone (light / dark).
 
-export const SANCTUARY_FONT = 'Tahoma, Verdana, "DejaVu Sans", sans-serif';
+// Calibri where it is installed, else the app's own Carlito (the same
+// widths: ui/fonts/carlito), on the stream and the sanctuary.
 export const STREAM_FONT = 'Calibri, Carlito, "Segoe UI", "Open Sans", "Helvetica Neue", Arial, sans-serif';
+const TAHOMA = 'Tahoma, Verdana, "DejaVu Sans", sans-serif';
 
 /** Font choices offered in the Layout tool (any CSS family can be typed). */
 export const FONTS = [
   ["", "Default"],
-  [SANCTUARY_FONT, "Tahoma"],
-  [STREAM_FONT, "Calibri"],
+  [STREAM_FONT, "Calibri (Carlito)"],
+  [TAHOMA, "Tahoma"],
   ['Arial, Helvetica, "Liberation Sans", sans-serif', "Arial"],
   ['"Gill Sans", "Gill Sans MT", Calibri, sans-serif', "Gill Sans"],
   ['Optima, Candara, "Segoe UI", sans-serif', "Optima"],
@@ -150,10 +152,10 @@ export const SLIDE_TYPES = [
     sample: "hymn",
     elements: {
       // As the sanctuary has always shown hymns.
-      text: { label: "Verses", x: 110, y: 70, w: 1700, h: 920, size: 76, bold: true, align: "center", valign: "center", font: 'Arial, Helvetica, "Liberation Sans", sans-serif' },
+      text: { label: "Verses", x: 110, y: 70, w: 1700, h: 920, size: 76, bold: true, align: "center", valign: "center" },
       title: { label: "Hymn title", x: 110, y: 20, w: 1700, h: 60, size: 44, bold: true, align: "center", valign: "center", hidden: true },
       reference: { label: "Hymn number", x: 110, y: 20, w: 1700, h: 60, size: 36, align: "right", valign: "center", hidden: true },
-      caption: { label: "Caption (bottom left)", x: 12, y: 1040, w: 1400, h: 34, size: 18, align: "left", valign: "bottom", font: "Arial, sans-serif" },
+      caption: { label: "Caption (bottom left)", x: 12, y: 1040, w: 1400, h: 34, size: 18, align: "left", valign: "bottom" },
     },
   },
   {

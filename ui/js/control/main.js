@@ -13,6 +13,7 @@ import { initUpdates, openUpdates } from "/js/control/update.js";
 import { openLayouts } from "/js/control/layouts.js";
 import { openBackgroundSets } from "/js/control/bgsets.js";
 import { onArtworkChange } from "/js/backgrounds.js";
+import { fontsReady } from "/js/render.js";
 import { initOutputs } from "/js/control/outputs.js";
 import { initCameraButton, openCameraSettings } from "/js/control/camera.js";
 import { deckError, load as loadDeck, onDeckChange, pageCount } from "/js/deckpdf.js";
@@ -111,6 +112,8 @@ $("btn-layouts").addEventListener("click", openLayouts);
 $("btn-bgsets").addEventListener("click", () => openBackgroundSets());
 // The parish's background sets changed: the previews draw again.
 onArtworkChange(() => app.service && app.emit("service"));
+// The stream's font has loaded: the previews draw again, fitted to it.
+fontsReady.then(() => app.service && app.emit("service"));
 $("btn-connection").addEventListener("click", () => openConnection());
 $("btn-remote").addEventListener("click", () => openRemote());
 $("btn-camera-settings").addEventListener("click", () => openCameraSettings());
