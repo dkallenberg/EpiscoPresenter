@@ -187,6 +187,26 @@ function fitCoverPicture(page) {
   pic.querySelector("img")?.addEventListener("load", fit, { once: true });
 }
 
+/** A title page's caption: smaller as needed (from 1.4 times the text's
+ *  size down to its size) to keep it to two lines, or to the lines as
+ *  typed. Again once the picture, which sets its width, has loaded. */
+function fitCoverCaption(page) {
+  const cap = page.querySelector(".cover-caption");
+  if (!cap) return;
+  const most = Math.max(2, cap.querySelectorAll("br").length + 1);
+  const fit = () => {
+    for (let em = 1.4; em >= 1; em = Math.round((em - 0.05) * 100) / 100) {
+      cap.style.fontSize = `${em}em`;
+      const line = parseFloat(getComputedStyle(cap).lineHeight);
+      if (cap.offsetHeight <= line * most + 1) break;
+    }
+    // The picture beside it has the rest of the page's height.
+    fitCoverPicture(page);
+  };
+  fit();
+  page.querySelector(".cover.title-page img")?.addEventListener("load", fit, { once: true });
+}
+
 const visible = (v) => document.getElementById(`tab-${v.kind}`)?.classList.contains("active");
 
 async function refresh(v) {
@@ -220,6 +240,7 @@ async function refresh(v) {
   v.page.innerHTML = html;
   for (const img of v.page.querySelectorAll("img[data-path]")) img.src = assetUrl(null, img.dataset.path);
   fitCoverPicture(v.page);
+  fitCoverCaption(v.page);
   // A prelude or postlude not named yet, or left out: its place, to fill
   // in or bring back (only here, not in the Word file).
   const entries = v.page.querySelectorAll("section.entry");

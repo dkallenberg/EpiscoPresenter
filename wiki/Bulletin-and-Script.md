@@ -166,7 +166,8 @@ beyond what the parish's use of the translation allows.
 
   On either title page, **Caption** puts a line or two in italics under the
   picture (e.g. *May angels lead you into paradise.*); leave it empty for
-  none.
+  none. A caption that would take more than two lines is set smaller (down
+  to the text's size) to keep it to two.
 
   Parish details holds the parish's usual way; a service set otherwise keeps
   its own. The script's cover never has a page to itself.

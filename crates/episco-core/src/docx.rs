@@ -491,22 +491,29 @@ impl Writer<'_> {
         // The caption under the picture: italic, a little larger than the
         // day and date; its height (lines of `width` twips) taken from the
         // picture's room.
-        let cap_size = p.size + 10;
-        let caption = c.caption.as_deref().map(|t| {
-            let rpr = format!("<w:i/><w:sz w:val=\"{cap_size}\"/><w:szCs w:val=\"{cap_size}\"/>");
-            t.lines().map(|l| text_run(l.trim(), &rpr)).collect::<Vec<_>>().join("<w:r><w:br/></w:r>")
-        });
-        let caption_height = |width: u32| {
-            c.caption.as_deref().map_or(0, |t| {
-                let line = cap_size * 23 / 2;
-                let lines: u32 =
-                    t.lines().map(|l| (l.chars().count() as u32 * cap_size * 9).div_ceil(width.max(1)).max(1)).sum();
-                360 + lines * line
+        // The caption under the picture: italic, a little larger than the
+        // day and date, and smaller as needed (down to the body's size) to
+        // keep it to two lines in `width` twips, or to the lines as typed.
+        // Its size, and height with the space above it.
+        let caption_fit = |width: u32| {
+            c.caption.as_deref().map(|t| {
+                // Italic Garamond averages about 0.42 of its size a letter
+                // (a half-point is 10 twips: 4.2 twips a half-point).
+                let lines = |size: u32| -> u32 {
+                    t.lines()
+                        .map(|l| (l.trim().chars().count() as u32 * size * 42 / 10).div_ceil(width.max(1)).max(1))
+                        .sum()
+                };
+                let most = (t.lines().count() as u32).max(2);
+                let size = (p.size..=p.size + 10).rev().step_by(2).find(|&z| lines(z) <= most).unwrap_or(p.size);
+                (size, 360 + lines(size) * size * 23 / 2)
             })
         };
-        let caption_para = |w: &mut Self| {
-            if let Some(x) = &caption {
-                w.para("Cover", "<w:spacing w:before=\"360\" w:after=\"0\"/>", x);
+        let caption_para = |w: &mut Self, size: u32| {
+            if let Some(t) = c.caption.as_deref() {
+                let rpr = format!("<w:i/><w:sz w:val=\"{size}\"/><w:szCs w:val=\"{size}\"/>");
+                let x = t.lines().map(|l| text_run(l.trim(), &rpr)).collect::<Vec<_>>().join("<w:r><w:br/></w:r>");
+                w.para("Cover", "<w:spacing w:before=\"360\" w:after=\"0\"/>", &x);
             }
         };
         if c.layout == CoverLayout::TitlePageTop {
@@ -518,7 +525,9 @@ impl Writer<'_> {
             self.body.push_str(&table(&[p.text]));
             self.body.push_str(&cell(p.text));
             self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
-            caption_para(self);
+            if let Some((size, _)) = caption_fit(p.text) {
+                caption_para(self, size);
+            }
             // Room between the picture (or caption) and the title.
             self.para("Cover", "<w:spacing w:before=\"0\" w:after=\"0\"/>", "");
         } else {
@@ -530,8 +539,12 @@ impl Writer<'_> {
                 let w = (u64::from(h) * u64::from(size.0) / u64::from(size.1.max(1))) as u32;
                 w.min(p.text / 2)
             };
-            let mut below = caption_height(p.text / 3);
-            below = caption_height(fit(below).max(p.text / 4)).max(below);
+            let mut caption = caption_fit(p.text / 3);
+            for _ in 0..2 {
+                let below = caption.map_or(0, |c| c.1);
+                caption = caption_fit(fit(below).max(p.text / 4));
+            }
+            let below = caption.map_or(0, |c| c.1);
             let Some((pic, w, _)) = self.picture(logo, p.text / 2, height.saturating_sub(below), true) else {
                 self.titles(c, false);
                 return self.page_break();
@@ -548,7 +561,10 @@ impl Writer<'_> {
                 ),
             );
             self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
-            caption_para(self);
+            // Fitted to the picture's width as it came out.
+            if let Some((size, _)) = caption_fit(w) {
+                caption_para(self, size);
+            }
             self.body.push_str("</w:tc>");
             self.body.push_str(&cell(second));
         }
