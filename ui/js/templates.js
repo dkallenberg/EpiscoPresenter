@@ -210,60 +210,6 @@ export function resolveTemplate(templates, key) {
   return out;
 }
 
-/** Lines of a hymn verse a sanctuary slide holds (a longer verse is split
- *  in two), and characters a line holds: as `capacity` in
- *  crates/episco-core/src/fit.rs. */
-export function sanctuaryHymnWrap(templates) {
-  const T = resolveTemplate(templates, "sanctuary.hymn").text;
-  const lines = Math.max(1, templates?.["sanctuary.hymn"]?.max_lines ?? 6);
-  const size = Math.max(8, T.size);
-  // The type size at which that many lines fill the box (line height 1.25).
-  const fill = Math.min(T.h / (lines * 1.25 + 0.6), size);
-  return { lines, chars: Math.max(10, Math.floor(T.w / (fill * 0.5))) };
-}
-
-/** A line wrapped at whole words, `chars` to a row (a longer word is
- *  broken): the rows as lines of spans. As `wrapped_rows` in fit.rs. */
-export function wrapLine(spans, chars) {
-  const text = spans.map((s) => s.text).join("");
-  const rows = [];
-  let start = null;
-  let end = 0;
-  let used = 0;
-  for (const m of text.matchAll(/\S+/g)) {
-    let from = m.index;
-    let n = m[0].length;
-    if (start !== null && used + 1 + n <= chars) {
-      used += 1 + n;
-      end = from + n;
-      continue;
-    }
-    if (start !== null) rows.push([start, end]);
-    while (n > chars) {
-      rows.push([from, from + chars]);
-      from += chars;
-      n -= chars;
-    }
-    [start, end, used] = [from, from + n, n];
-  }
-  if (start !== null) rows.push([start, end]);
-  if (rows.length < 2) return [spans];
-  return rows.map(([a, b]) => sliceSpans(spans, a, b));
-}
-
-/** The spans covering characters a..b of a line. */
-function sliceSpans(spans, a, b) {
-  const out = [];
-  let pos = 0;
-  for (const s of spans) {
-    const n = s.text.length;
-    const [x, y] = [Math.max(a, pos), Math.min(b, pos + n)];
-    if (x < y) out.push({ ...s, text: s.text.slice(x - pos, y - pos) });
-    pos += n;
-  }
-  return out;
-}
-
 const isAntiphonSlide = (slide) =>
   /^(antiphon|gospel acclamation)$/i.test(slide?.heading ?? "") || (slide?.blocks ?? []).some((b) => /^antiphon$/i.test(b.role ?? ""));
 export { isAntiphonSlide };

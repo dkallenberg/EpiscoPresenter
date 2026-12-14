@@ -125,28 +125,13 @@ renames its place.
    * Numbered stanzas become one slide each.
    * A stanza marked `Refrain:` (or `Chorus:`) is the refrain. Tick
      **Repeat the refrain after every stanza** to repeat it.
-   * On the sanctuary, a stanza of more than six lines is split over two
-     slides (the live stream keeps it whole). See *Long verses* below.
+   * Stanzas over eight lines are split over two slides.
    * `Words:` and `Music:` lines and copyright notices fill **Words**,
      **Music** and **Licence notice**, which the live stream shows under the
      hymn.
 3. Fill in **Hymn #** and **Hymn title**, then **Save to Library** to keep
    it. The library keeps it by number and title, so it can be the entrance
    hymn this week and the closing hymn next time.
-
-**Long verses on the sanctuary:** a verse of more than six lines takes two
-slides on the sanctuary, split evenly at the end of a line. A line long
-enough to wrap counts as two. The live stream keeps the verse whole.
-
-* In the Editor, a hymn's words are shown in a typewriter-style font and
-  wrap where they will on the sanctuary screen. A dashed line, *next slide
-  on the sanctuary*, shows where the split will fall.
-* To choose the place yourself, click in the line that should begin the
-  next slide and click **✂ Next slide here** beside the verse. This adds a
-  slide break for the **Sanctuary only**.
-* To put the verse back together, delete that *new slide* row.
-* To change six lines, open **Layouts**, choose the sanctuary's **Hymn**
-  slide type, and set **Lines per slide**.
 
 **Verses sung.** A hymn with numbered verses has **Verses sung** in the
 Editor, under its title and number: a tick for each verse, all ticked to start. Untick

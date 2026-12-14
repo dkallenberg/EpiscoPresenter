@@ -65,7 +65,6 @@ function changed() {
   ed.dirty = true;
   flushSoon();
   renderStatus();
-  if (isHymn()) markSoon();
 }
 
 /** Sends local changes. `force` applies even to an on-air cue. */
@@ -986,8 +985,7 @@ function hymnPanel(c) {
     const n = await call("hymn_set_text", {
       id: c.id,
       text: paste.value,
-      // (A long verse is split on the sanctuary as it is shown, not here.)
-      options: { refrain_after_each: repeat.checked, max_lines: 0 },
+      options: { refrain_after_each: repeat.checked, max_lines: 8 },
     });
     if (n) toast(`Hymn laid out on ${n} slide${n === 1 ? "" : "s"}`);
   };
@@ -1029,11 +1027,6 @@ function hymnPanel(c) {
       credit("words", "Words", "Author, translator"),
       credit("music", "Music", "Tune, composer"),
       credit("license", "Licence notice", "e.g. Reprinted under OneLicense #A-…"),
-    ),
-    el(
-      "p.muted.small",
-      {},
-      "Below, the words wrap where the sanctuary wraps them, and a dashed line marks where the sanctuary begins its next slide: a verse longer than the sanctuary's lines per slide (6, set in Layouts) is split in two. To choose the place yourself, click in the line that should begin the next slide and click ✂ Next slide here. Delete that “new slide” row to put the verse back together.",
     ),
     el(
       "p.muted.small",
@@ -1284,54 +1277,7 @@ function renderBlocks(list = document.getElementById("blocks"), focusIndex = nul
   // Folding redraws the rows: a Prayer Book text stays shown, not edited.
   if (root?.classList.contains("ed-locked")) lockText();
   refreshWordsBar();
-  markSanctuarySlides(list);
   if (focusIndex != null) focusBlock(focusIndex);
-}
-
-// ----- a hymn as the sanctuary shows it: its lines and its slides -----
-
-let sanctuaryAsked = 0;
-const markSoon = debounce(() => markSanctuarySlides(document.getElementById("blocks")), 400);
-
-/** A hymn's words wrap where the sanctuary wraps them (as many characters
- *  to a line), and a dashed line marks where the sanctuary begins its next
- *  slide inside a verse (a verse too long is split: fit.rs). */
-async function markSanctuarySlides(list) {
-  if (!list) return;
-  if (!isHymn() || !ed.doc) {
-    list.classList.remove("hymn-wrap");
-    return;
-  }
-  const asked = ++sanctuaryAsked;
-  const layout = await call("hymn_sanctuary_layout", { document: ed.doc });
-  if (!layout || asked !== sanctuaryAsked || !list.isConnected) return;
-  list.classList.add("hymn-wrap");
-  list.style.setProperty("--hymn-chars", layout.chars);
-  list.title = `Lines wrap here as on the sanctuary: ${layout.chars} characters to a line, ${layout.lines} lines to a slide.`;
-  list.querySelectorAll(".sanct-next").forEach((n) => n.classList.remove("sanct-next"));
-  const written = (b) => b?.kind === "slide_break" || b?.kind === "heading" || (b?.kind === "output_break" && b.output === "sanctuary");
-  for (const [bi, li] of layout.starts) {
-    // A break written in the hymn shows as its own row.
-    if (li === 0 && written(ed.doc.blocks[bi - 1])) continue;
-    list.querySelector(`.brow[data-index="${bi}"] .btext`)?.children[li]?.classList.add("sanct-next");
-  }
-}
-
-/** ✂: the sanctuary's next slide begins at the line the cursor is in (a
- *  break on the sanctuary only; the stream keeps the verse whole). */
-function splitForSanctuary(i, text) {
-  let node = getSelection()?.anchorNode;
-  while (node && node.parentNode !== text) node = node.parentNode;
-  const j = node ? [...text.children].indexOf(node) : -1;
-  if (j <= 0) return toast("Click in the line that should begin the next slide, then click ✂.", "warn");
-  const b = ed.doc.blocks[i];
-  b.lines = domToLines(text);
-  const second = { ...clone(b), lines: b.lines.slice(j) };
-  b.lines = b.lines.slice(0, j);
-  ed.doc.blocks.splice(i + 1, 0, { kind: "output_break", output: "sanctuary" }, second);
-  changed();
-  renderBlocks(undefined, i + 2);
-  toast("The sanctuary starts a new slide there; the live stream keeps the verse whole.");
 }
 
 // ----- sections: a heading and the blocks under it, folded away or shown -----
@@ -1545,23 +1491,7 @@ function rowTools(i) {
       {
         title: "Delete block",
         onclick: () => {
-          const [before, b, after] = [ed.doc.blocks[i - 1], ed.doc.blocks[i], ed.doc.blocks[i + 1]];
-          // A slide break inside a hymn verse (its halves have the same
-          // number, or the second none, as pasting long verses once
-          // split them): the verse is whole again.
-          const rejoin =
-            isHymn() &&
-            (b.kind === "slide_break" || b.kind === "output_break") &&
-            before?.kind === "paragraph" &&
-            after?.kind === "paragraph" &&
-            before.role !== "Rubric" &&
-            ((before.role ?? "") === (after.role ?? "") || (/^\d/.test(before.role ?? "") && !after.role));
-          if (rejoin) {
-            before.lines = [...before.lines, ...after.lines];
-            ed.doc.blocks.splice(i, 2);
-          } else {
-            ed.doc.blocks.splice(i, 1);
-          }
+          ed.doc.blocks.splice(i, 1);
           changed();
           renderBlocks(undefined, Math.max(0, i - 1));
         },
@@ -1703,21 +1633,7 @@ function blockRow(b, i, paraIndex) {
       onkeydown: (e) => blockKeys(e, b, i, text),
     });
     linesToDom(text, b.lines);
-    // A hymn's verse: choose where the sanctuary begins its next slide.
-    const cut =
-      isHymn() && b.role !== "Rubric" && !app.readonly
-        ? el(
-            "button.small.sanct-cut",
-            {
-              title: "Begin the sanctuary's next slide at the line the cursor is in (the live stream keeps the verse whole)",
-              // (Keeps the cursor where it is.)
-              onmousedown: (e) => e.preventDefault(),
-              onclick: () => splitForSanctuary(i, text),
-            },
-            "✂ Next slide here",
-          )
-        : null;
-    row.append(el("div.brow-side", {}, roleSel, who, b.role === "Rubric" ? rubricPlaces(b) : null, cut), text, rowTools(i));
+    row.append(el("div.brow-side", {}, roleSel, who, b.role === "Rubric" ? rubricPlaces(b) : null), text, rowTools(i));
   } else if (b.kind === "heading") {
     row.classList.toggle("antiphon-head", isAntiphonHeading(b));
     const size = sectionSize(i);

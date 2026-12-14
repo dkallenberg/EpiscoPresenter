@@ -10,16 +10,24 @@ use crate::document::{Block, LiturgyDocument, Span};
 use crate::role::Role;
 
 /// How a pasted hymn is laid out.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct HymnOptions {
     /// Repeat the refrain after every stanza (else only where it was pasted).
     #[serde(default)]
     pub refrain_after_each: bool,
-    /// Split stanzas longer than this many lines over two slides on both
-    /// screens (0: never, the default: the sanctuary splits a long verse
-    /// itself, and the stream and the bulletin keep it whole; see `fit.rs`).
-    #[serde(default)]
+    /// Split stanzas longer than this many lines over two slides (0: never).
+    #[serde(default = "eight")]
     pub max_lines: usize,
+}
+
+fn eight() -> usize {
+    8
+}
+
+impl Default for HymnOptions {
+    fn default() -> Self {
+        HymnOptions { refrain_after_each: false, max_lines: 8 }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -494,11 +502,7 @@ Reprinted under OneLicense #A-000000. All rights reserved.";
     #[test]
     fn long_stanzas_split_and_documents_round_trip() {
         let long = (1..=10).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
-        // Kept whole by default: the sanctuary splits it as it is shown.
         let (blocks, _) = hymn_blocks(&format!("1 {long}"), &HymnOptions::default());
-        let doc = LiturgyDocument { meta: Default::default(), blocks };
-        assert_eq!(doc.slides().len(), 1);
-        let (blocks, _) = hymn_blocks(&format!("1 {long}"), &HymnOptions { refrain_after_each: false, max_lines: 8 });
         let doc = LiturgyDocument { meta: Default::default(), blocks };
         assert_eq!(doc.slides().len(), 2);
 

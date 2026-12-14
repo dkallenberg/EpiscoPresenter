@@ -228,15 +228,6 @@ body.planner .slide-size { display: none; }
 .brow.people .btext { color: #000; font-weight: 700; }
 .brow.rubric .btext { color: #8b1a1a; font-style: italic; }
 .btext:empty::before, .btext > div:only-child:has(> br:only-child)::before { content: "Type text…"; color: #aaa; font-weight: 400; }
-/* A hymn's words as the sanctuary sets them: as many characters to a line
-   (monospace, so a character is 1ch), and where it begins its next slide. */
-.hymn-wrap .brow-paragraph:not(.rubric) { overflow-x: auto; }
-.hymn-wrap .brow-paragraph:not(.rubric) .btext { font-family: ui-monospace, Menlo, Consolas, "Liberation Mono", monospace; font-size: 16px;
-  width: calc(var(--hymn-chars, 44) * 1ch + 8px); box-sizing: border-box; white-space: pre-wrap; overflow-wrap: break-word; }
-.btext > div.sanct-next { position: relative; margin-top: 20px; border-top: 2px dashed #7a9cc6; padding-top: 2px; }
-.btext > div.sanct-next::before { content: "next slide on the sanctuary"; position: absolute; top: -17px; left: 0; font: 11px system-ui, sans-serif; color: #5a7cab; pointer-events: none; }
-.sanct-cut { display: block; margin-top: 6px; font-size: 11px; opacity: 0; transition: opacity .1s; }
-.brow:hover .sanct-cut, .brow:focus-within .sanct-cut { opacity: 1; }
 .brow-tools { display: flex; gap: 2px; opacity: 0; transition: opacity .1s; }
 .brow:hover .brow-tools, .brow:focus-within .brow-tools { opacity: 1; }
 .brow-tools button { background: #fff; color: #333; border-color: #ccc; }

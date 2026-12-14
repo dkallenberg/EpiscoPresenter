@@ -51,7 +51,7 @@ sets, for each slide type with a text box (the live stream's included):
 
 | Setting | What it does |
 | --- | --- |
-| Lines per slide | How many lines of text a slide holds. Empty on the live stream: what the text box holds at its type size (Left side 14, Bottom Bar 6, Lower Third 2, Hymn 13); moving or resizing the text box, or changing its size, changes it. Empty on the sanctuary: 9, the size of the Confession's slides; 6 for the sanctuary's hymn verses. |
+| Lines per slide | How many lines of text a slide holds. Empty on the live stream: what the text box holds at its type size (Left side 14, Bottom Bar 6, Lower Third 2, Hymn 13); moving or resizing the text box, or changing its size, changes it. Empty on the sanctuary: 9, the size of the Confession's slides. |
 | Line breaks | *Each line on its own line* (the Prayer Book's sense lines) or *Run a paragraph's lines together* (the default for the stream's hymn verses). |
 | Hanging indent for long lines | A line too long for the box carries on indented under itself, as the Prayer Book prints the Creed, the Lord's Prayer and the psalms. Text written as one long paragraph wraps as usual. |
 | Indent every other psalm verse | Even-numbered verses are indented a step (on for the stream, off for the sanctuary; always on in the bulletin and script). Both halves of a verse start at the same indent; a half that runs onto another line carries on a step in. |
@@ -63,19 +63,6 @@ The slides of each item are made to fit:
   of the Confession's slides. Text shrinks a little to fit, but a slide that
   would need it more than about 10% smaller is split; shorter slides keep
   their larger type.
-* **A hymn on the sanctuary** shows a verse a slide. A verse of more than
-  six lines (or **Lines per slide** for the Hymn slide type) is split into
-  even parts at the end of a line (ten lines: five and five; seven: four and
-  three), on the sanctuary only: the live stream keeps the verse whole and
-  holds it while the sanctuary shows the second part. A split may move a
-  line from the middle to follow a line ending in a full stop, semicolon,
-  colon, question or exclamation mark. Lines wrap at whole words, as many
-  characters to a line as the box holds at its type size (44 by default),
-  and a line that wraps counts as two. The Editor shows a hymn's words
-  wrapped the same way, with a dashed line where the sanctuary begins its
-  next slide; **✂ Next slide here** chooses the place instead (a break on
-  the sanctuary only). `fit.rs` (`balanced`, `wrapped_rows`) and
-  `ui/js/templates.js` (`sanctuaryHymnWrap`, `wrapLine`) must agree.
 * **The live stream** runs the written slides together while they fit, two
   verses of a hymn or more of a prayer to a slide, and splits a slide that is
   clearly too long (one only a little long shrinks to fit, as before). A new

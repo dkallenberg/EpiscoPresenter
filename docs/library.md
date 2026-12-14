@@ -156,9 +156,7 @@ edition, a OneLicense or CCLI reprint licence, …):
   the words into **Hymn words** and click **Apply**: numbered stanzas become
   one slide each with the number as a label, a stanza marked `Refrain:` (or
   `Chorus:`) is the refrain (tick **Repeat the refrain after every stanza** to
-  repeat it). Each verse stays whole in the item; the sanctuary splits a
-  verse of more than six lines over two slides as it shows it (see
-  [layouts.md](layouts.md#how-much-text-a-slide-holds)).
+  repeat it), and stanzas over eight lines are split over two slides.
   `Words:` / `Music:` lines and copyright notices go into **Words**, **Music**
   and **Licence notice**, which the stream shows under the hymn.
 * **Many at once.** **Library → ＋ New… → Import hymns from files…** takes text files, one per

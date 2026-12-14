@@ -54,9 +54,6 @@
 /* Lines: indented as written (tabs), sense lines hanging under themselves. */
 .text .ln { padding-left: calc(var(--in, 0) * 1.1em); }
 .text .ln.hang { padding-left: calc((var(--in, 0) + 1) * 1.1em); text-indent: -1.1em; }
-/* The sanctuary's hymn: wrapped at whole words already (templates.js
-   wrapLine), so a row never wraps again; one too wide shrinks the text. */
-.prewrapped .text .ln { white-space: nowrap; }
 .lt-center .ln, .antiphon-words .ln { padding-left: 0; text-indent: 0; }
 
 .score { display: block; max-width: 100%; max-height: 520px; object-fit: contain; background: #fff; justify-self: center; }

@@ -342,7 +342,6 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bgsets::background_set_add_pictures,
             bgsets::background_set_remove_picture,
             library::hymn_set_text,
-            library::hymn_sanctuary_layout,
             library::library_import_hymns,
             library::library_create_from_text,
             library::gospel_set_music,
