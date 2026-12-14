@@ -96,6 +96,9 @@ pub fn slide_type(output: Output, layout: Layout, category: ElementCategory) -> 
 /// type size is about right.
 pub const SANCTUARY_LINES: f32 = 9.0;
 
+/// The sanctuary font's average letter width, as a share of its size.
+const SANCTUARY_EM: f32 = 0.42;
+
 /// The slide types whose text can be fitted.
 pub fn fits(key: &str) -> bool {
     TEXT_BOXES.iter().any(|t| t.0 == key)
@@ -125,7 +128,9 @@ pub fn capacity(key: Option<&str>, templates: &Templates) -> Capacity {
         let fill = (h / (lines * 1.25 + 0.6)).min(size);
         return Capacity {
             lines,
-            chars: ((w / (fill * 0.5)) as usize).max(10),
+            // Carlito (Calibri's widths) averages about 0.41 of its size
+            // a letter over liturgical text, regular and bold.
+            chars: ((w / (fill * SANCTUARY_EM)) as usize).max(10),
             join,
             rubrics: false,
             pack: false,
