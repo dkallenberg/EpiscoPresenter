@@ -152,7 +152,18 @@ beyond what the parish's use of the translation allows.
   service's; a regular service can have its own, and Parish details holds
   the parish's usual one.
 * The service starts on the first page, under the title, in Garamond 12 pt
-  with half-inch margins.
+  with half-inch margins (unless the cover is a title page, below).
+* **Cover** sets where the cover's picture goes for this service: **Logo
+  above the title** (the usual), **Logo beside the title** (at the left, as
+  tall as the title, day and date), or **Title page** (the first page to
+  itself: the title, day and date, and the picture filling the rest of the
+  page; the service starts on the next page). Parish details holds the
+  parish's usual way. The script's cover never has a page to itself.
+* **Cover picture…** uses a different picture on this service's cover in
+  place of the parish logo (PNG or JPEG). One from outside the library
+  folder is copied into its `media` folder, so every computer has it.
+  **✕ Parish logo** goes back to the logo. The back page keeps the parish
+  logo.
 * **Service time** goes on the cover, e.g. *November 9, 2025 at 8 o'clock in
   the morning*, with the Sunday's name from the date.
 * **Export to Word** saves a `.docx` (in the library's `bulletins` folder,

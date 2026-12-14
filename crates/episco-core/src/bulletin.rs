@@ -87,6 +87,9 @@ pub struct ParishInfo {
     /// A logo image (PNG or JPEG) for the cover and back page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub logo: Option<PathBuf>,
+    /// Where the logo goes on the cover (a service may choose its own).
+    #[serde(skip_serializing_if = "CoverLayout::is_above")]
+    pub cover_layout: CoverLayout,
     /// The cover title; default "The Holy Eucharist".
     pub liturgy_title: String,
     /// How often a speaker's label is printed in the bulletin and script.
@@ -186,6 +189,35 @@ impl BulletinPaper {
             BulletinPaper::Letter => "letter",
             BulletinPaper::Legal => "legal",
         }
+    }
+}
+
+/// Where the bulletin's cover picture (the parish logo, or a service's own
+/// picture) goes.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverLayout {
+    /// Centred above the title.
+    #[default]
+    Above,
+    /// To the left of the title, as tall as the title, day and date.
+    Beside,
+    /// The first page to itself: the title, and the picture filling the
+    /// rest of the page; the service starts on the next page.
+    TitlePage,
+}
+
+impl CoverLayout {
+    pub fn key(self) -> &'static str {
+        match self {
+            CoverLayout::Above => "above",
+            CoverLayout::Beside => "beside",
+            CoverLayout::TitlePage => "title_page",
+        }
+    }
+
+    pub fn is_above(&self) -> bool {
+        *self == CoverLayout::Above
     }
 }
 
@@ -419,8 +451,18 @@ pub struct Cover {
     /// "November 9, 2025 at 8 o'clock in the morning".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub when: Option<String>,
+    /// The cover picture: the service's own, else the parish logo.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub logo: Option<PathBuf>,
+    /// Where the picture goes.
+    pub layout: CoverLayout,
+}
+
+impl Cover {
+    /// A cover with just a title (no picture).
+    pub fn plain(title: impl Into<String>) -> Cover {
+        Cover { title: title.into(), day: None, when: None, logo: None, layout: CoverLayout::Above }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -606,7 +648,15 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         Some(t) => format!("{} at {t}", long_date(d)),
         None => long_date(d),
     });
-    Cover { title, day, when, logo: parish.logo.clone() }
+    // The service's own picture, if its file is there; else the parish's.
+    let own = service
+        .cover_image
+        .as_deref()
+        .and_then(|v| crate::portable::resolve(v, service.library_root.as_deref()))
+        .filter(|p| p.is_file());
+    let logo = own.or_else(|| parish.logo.clone());
+    let layout = service.cover_layout.unwrap_or(parish.cover_layout);
+    Cover { title, day, when, logo, layout }
 }
 
 // ---------------------------------------------------------------------------
@@ -1269,12 +1319,7 @@ pub fn script_style_of(cue: &Cue) -> BulletinStyle {
 pub fn item_html(cue: &Cue, kind: DocKind, root: Option<&Path>) -> String {
     let script = kind == DocKind::Script;
     let style = if script { script_style_of(cue) } else { BulletinStyle::Full };
-    let doc = Doc {
-        kind,
-        cover: Cover { title: String::new(), day: None, when: None, logo: None },
-        entries: vec![entry(cue, style, script, root)],
-        back: None,
-    };
+    let doc = Doc { kind, cover: Cover::plain(""), entries: vec![entry(cue, style, script, root)], back: None };
     let html = to_html(&doc);
     // No cover for one item.
     match (html.find("<header class=\"cover\">"), html.find("</header>")) {
@@ -1303,7 +1348,12 @@ pub fn script(service: &Service, parish: &ParishInfo) -> Doc {
         entries.push(e);
     }
     entries.extend(postlude_entry(service, true));
-    Doc { kind: DocKind::Script, cover: cover(service, parish), entries, back: None }
+    // The script's cover never has a page to itself.
+    let mut cover = cover(service, parish);
+    if cover.layout == CoverLayout::TitlePage {
+        cover.layout = CoverLayout::Above;
+    }
+    Doc { kind: DocKind::Script, cover, entries, back: None }
 }
 
 // ---------------------------------------------------------------------------
@@ -1506,18 +1556,42 @@ pub fn to_html(doc: &Doc) -> String {
     };
     h.push_str(&format!("<article class=\"doc {kind}{paper}\">"));
     // Cover
-    h.push_str("<header class=\"cover\">");
-    if let Some(logo) = &doc.cover.logo {
-        h.push_str(&format!("<img class=\"logo\" data-path=\"{}\" alt=\"\">", escape(&logo.to_string_lossy())));
+    let c = &doc.cover;
+    let layout = if c.logo.is_some() { c.layout } else { CoverLayout::Above };
+    let picture = |class: &str| {
+        c.logo
+            .as_ref()
+            .map(|l| format!("<img class=\"{class}\" data-path=\"{}\" alt=\"\">", escape(&l.to_string_lossy())))
+            .unwrap_or_default()
+    };
+    let mut titles = format!("<h1>{}</h1>", escape(&c.title));
+    if let Some(d) = &c.day {
+        titles.push_str(&format!("<p class=\"day\">{}</p>", escape(d)));
     }
-    h.push_str(&format!("<h1>{}</h1>", escape(&doc.cover.title)));
-    if let Some(d) = &doc.cover.day {
-        h.push_str(&format!("<p class=\"day\">{}</p>", escape(d)));
+    if let Some(w) = &c.when {
+        titles.push_str(&format!("<p class=\"when\">{}</p>", escape(w)));
     }
-    if let Some(w) = &doc.cover.when {
-        h.push_str(&format!("<p class=\"when\">{}</p>", escape(w)));
+    match layout {
+        CoverLayout::Above => h.push_str(&format!("<header class=\"cover\">{}{titles}</header>", picture("logo"))),
+        // The picture as tall as the titles: their height in ems (the
+        // title on one line; the preview measures it again once drawn).
+        CoverLayout::Beside => {
+            let lines = usize::from(c.day.is_some()) + usize::from(c.when.is_some());
+            let em = 3.1 + 1.7 * lines as f32;
+            h.push_str(&format!(
+                "<header class=\"cover beside\"><div class=\"cover-pic\" style=\"height:{em:.1}em\">{}</div><div class=\"titles\">{titles}</div></header>",
+                picture("logo")
+            ));
+        }
+        // The page to itself: the titles, then the picture filling the rest.
+        CoverLayout::TitlePage => {
+            h.push_str(&format!(
+                "<header class=\"cover title-page\">{titles}<div class=\"cover-pic\">{}</div></header>",
+                picture("cover-art")
+            ));
+            h.push_str("<hr class=\"page-break\">");
+        }
     }
-    h.push_str("</header>");
     for e in &doc.entries {
         let cue = e.cue.as_deref().map(|c| format!(" data-cue=\"{}\"", escape(c))).unwrap_or_default();
         h.push_str(&format!("<section class=\"entry {}\"{cue}>", e.style.key()));
@@ -1644,6 +1718,11 @@ const WEB_CSS: &str = "\
 .episco-bulletin .cover p{margin:.2em 0;font-size:1.1em}\
 .episco-bulletin .cover .when{font-style:italic}\
 .episco-bulletin img.logo{display:block;max-width:min(60%,220px);height:auto;margin:0 auto 1em}\
+.episco-bulletin .cover.beside{display:flex;align-items:center;gap:1em;text-align:left}\
+.episco-bulletin .cover.beside .cover-pic{flex:none;max-width:35%}\
+.episco-bulletin .cover.beside img.logo{height:100%;width:auto;max-width:100%;object-fit:contain;margin:0}\
+.episco-bulletin .cover.beside .titles{flex:1;min-width:0}\
+.episco-bulletin img.cover-art{display:block;max-width:100%;max-height:85vh;height:auto;margin:1em auto 0}\
 .episco-bulletin h2{font-size:1.15em;font-weight:normal;font-variant:small-caps;letter-spacing:.04em;text-align:center;margin:1.6em 0 .5em}\
 .episco-bulletin .entry{margin:0 0 .4em}\
 .episco-bulletin .line{display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1em;margin:1.1em 0 .35em}\
@@ -1688,7 +1767,7 @@ fn attr(tag: &str, name: &str) -> Option<(String, std::ops::Range<usize>)> {
 /// The bulletin as one piece of HTML for a website (e.g. a Squarespace Code
 /// Block): its styles with it, under [`WEB_CLASS`]; each picture as
 /// `image(path, logo)` gives it (a `data:` URL; `None` leaves it out), the
-/// parish logo only once (on the cover); and nothing that belongs to the
+/// cover picture only once (the back page leaves out the same logo); and nothing that belongs to the
 /// preview (what can be edited or clicked, the places for readings still to
 /// be added).
 pub fn to_web_html(doc: &Doc, mut image: impl FnMut(&Path, bool) -> Option<String>) -> String {
@@ -1696,7 +1775,9 @@ pub fn to_web_html(doc: &Doc, mut image: impl FnMut(&Path, bool) -> Option<Strin
     let mut out = String::with_capacity(html.len() + WEB_CSS.len() + 64);
     out.push_str(&format!("<div class=\"{WEB_CLASS}\"><style>{WEB_CSS}</style>"));
     let mut rest = html.as_str();
-    let mut logo_shown = false;
+    // The cover's picture, once: the back page's logo is left out when it
+    // is the same picture.
+    let mut pictures_shown: Vec<String> = Vec::new();
     while let Some(lt) = rest.find('<') {
         out.push_str(&rest[..lt]);
         let Some(gt) = rest[lt..].find('>') else {
@@ -1727,12 +1808,16 @@ pub fn to_web_html(doc: &Doc, mut image: impl FnMut(&Path, bool) -> Option<Strin
         }
         if tag.starts_with("<img") {
             let logo = tag.starts_with("<img class=\"logo\"");
-            if logo && logo_shown {
+            let cover = logo || tag.starts_with("<img class=\"cover-art\"");
+            let Some((path, at)) = attr(&tag, "data-path") else { continue };
+            let path = unescape(&path);
+            if cover && pictures_shown.contains(&path) {
                 continue;
             }
-            let Some((path, at)) = attr(&tag, "data-path") else { continue };
-            let src = image(Path::new(&unescape(&path)), logo);
-            logo_shown |= logo && src.is_some();
+            let src = image(Path::new(&path), logo);
+            if cover && src.is_some() {
+                pictures_shown.push(path);
+            }
             match src {
                 Some(src) => tag.replace_range(at, &format!(" src=\"{}\"", escape(&src))),
                 None => continue,
@@ -1904,7 +1989,7 @@ mod tests {
         assert!(hymn.iter().all(|(_, hang)| !hang));
         let html = to_html(&Doc {
             kind: DocKind::Bulletin,
-            cover: Cover { title: String::new(), day: None, when: None, logo: None },
+            cover: Cover::plain(""),
             entries: vec![entry(
                 &cue("---\ntitle: Hymn\ntype: hymn\n---\n[1] One\n"),
                 BulletinStyle::Full,
@@ -1943,13 +2028,8 @@ mod tests {
             full.pieces
         );
         assert!(matches!(&full.pieces[4], Piece::Speech { label: Some(l), .. } if l == "Deacon"));
-        assert!(to_html(&Doc {
-            kind: DocKind::Bulletin,
-            cover: Cover { title: String::new(), day: None, when: None, logo: None },
-            entries: vec![full],
-            back: None
-        })
-        .contains("The text of Matthew 25:1-13 goes here"));
+        assert!(to_html(&Doc { kind: DocKind::Bulletin, cover: Cover::plain(""), entries: vec![full], back: None })
+            .contains("The text of Matthew 25:1-13 goes here"));
 
         let r = entry(&gospel, BulletinStyle::Responses, false, None);
         let said: Vec<String> = r.pieces[1..]
@@ -2391,6 +2471,74 @@ mod tests {
         let mut t = Service::default();
         t.insert_cue(0, cue("---\ntitle: Entrance Hymn\ntype: hymn\n---\n"));
         assert_eq!(script_default(&t.cues[0]), BulletinStyle::Title);
+    }
+
+    #[test]
+    fn the_cover_picture_goes_where_chosen() {
+        let dir = std::env::temp_dir().join(format!("episco-cover-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("media")).unwrap();
+        // A 2 × 3 PNG header is enough to be measured.
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend([0, 0, 0, 2, 0, 0, 0, 3]);
+        let logo = dir.join("parish-logo.png");
+        std::fs::write(&logo, &png).unwrap();
+        std::fs::write(dir.join("media/advent.png"), &png).unwrap();
+        let mut s = Service { date: Some("2026-12-13".into()), library_root: Some(dir.clone()), ..Default::default() };
+        let mut parish = ParishInfo { logo: Some(logo.clone()), ..Default::default() };
+
+        // Above the title, as always.
+        let b = bulletin(&s, &parish);
+        assert_eq!((b.cover.layout, b.cover.logo.as_deref()), (CoverLayout::Above, Some(logo.as_path())));
+        assert!(to_html(&b).contains("<header class=\"cover\"><img class=\"logo\""));
+
+        // Beside the title, for the parish: a box as tall as the titles.
+        parish.cover_layout = CoverLayout::Beside;
+        let b = bulletin(&s, &parish);
+        let html = to_html(&b);
+        assert!(
+            html.contains(
+                "<header class=\"cover beside\"><div class=\"cover-pic\" style=\"height:6.5em\"><img class=\"logo\""
+            ),
+            "{html}"
+        );
+        assert!(crate::docx::to_docx(&b).is_ok());
+
+        // A service's own picture on its own title page; the service starts
+        // on the next page, and the back page keeps the parish logo.
+        s.cover_layout = Some(CoverLayout::TitlePage);
+        s.cover_image = Some("library:media/advent.png".into());
+        let b = bulletin(&s, &parish);
+        assert_eq!(b.cover.logo, Some(dir.join("media/advent.png")));
+        let html = to_html(&b);
+        assert!(html.contains("<div class=\"cover-pic\"><img class=\"cover-art\""), "{html}");
+        assert!(html.contains("</header><hr class=\"page-break\">"), "{html}");
+        let mut asked = Vec::new();
+        let web_html = to_web_html(&web(&s, &parish), |p, logo| {
+            asked.push((p.to_path_buf(), logo));
+            Some("data:,".into())
+        });
+        assert_eq!(asked, [(dir.join("media/advent.png"), false), (logo.clone(), true)]);
+        assert_eq!(web_html.matches("<img").count(), 2);
+        // The script's cover has no page to itself.
+        assert_eq!(script(&s, &parish).cover.layout, CoverLayout::Above);
+
+        // A picture that is not there: the parish logo.
+        s.cover_image = Some("library:media/gone.png".into());
+        assert_eq!(bulletin(&s, &parish).cover.logo.as_deref(), Some(logo.as_path()));
+        // No picture at all: plain titles, whatever the layout.
+        let html = to_html(&bulletin(&s, &ParishInfo::default()));
+        assert!(html.contains("<header class=\"cover\"><h1>") && !html.contains("page-break"), "{html}");
+
+        // Kept in the plan.
+        let plan = dir.join("plan.toml");
+        let text = s.to_plan_toml(&plan).unwrap();
+        assert!(
+            text.contains("cover_layout = \"title_page\"") && text.contains("cover_image = \"library:media/gone.png\""),
+            "{text}"
+        );
+        let back = Service::from_plan_str(&text, &dir).unwrap().service;
+        assert_eq!((back.cover_layout, back.cover_image), (s.cover_layout, s.cover_image.clone()));
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

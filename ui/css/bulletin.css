@@ -47,6 +47,18 @@
 .doc .cover p { margin: 0.2em 0; font-size: 1.15em; }
 .doc .cover .when { font-style: italic; }
 .doc img.logo { max-width: 40%; max-height: 1.6in; display: block; margin: 0 auto 0.2in; }
+/* The logo beside the title, as tall as the title, day and date (the
+   picture's height is measured in bulletin.js). */
+.doc .cover.beside { display: flex; align-items: center; gap: 0.2in; text-align: left; }
+.doc .cover.beside .cover-pic { flex: none; max-width: 50%; }
+.doc .cover.beside img.logo { height: 100%; width: auto; max-width: 100%; max-height: none; object-fit: contain; margin: 0; }
+.doc .cover.beside .titles { flex: 1; min-width: 0; }
+/* A title page: the first page to itself, the picture filling what the
+   title leaves (a page's height less its 0.5 in margins). */
+.doc .cover.title-page { display: flex; flex-direction: column; box-sizing: border-box; height: 7.5in; border-bottom: 0; margin-bottom: 0; }
+.doc.paper-tabloid .cover.title-page { height: 10in; }
+.doc .cover.title-page .cover-pic { flex: 1; min-height: 0; position: relative; margin-top: 0.2in; }
+.doc .cover.title-page img.cover-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
 .doc .entry { padding: 2px 6px; margin: 0 -6px; border-radius: 4px; cursor: pointer; }
 .doc .entry:hover { background: rgba(212, 162, 76, .12); }

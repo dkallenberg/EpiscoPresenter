@@ -224,6 +224,13 @@ do ✓" when it is ready.
   offers them for one service and makes each one that is ticked for the
   weeks ahead; every service card shows its time. The Bulletin tab's
   **Paper** is this service's (the parish's is the usual one).
+* **Cover** (Bulletin tab): the logo above the title, beside it (as tall as
+  the title, day and date), or a **Title page** (the first page to itself,
+  the picture filling the rest; the service starts on the next). Saved in
+  the plan as `cover_layout` when it is not the parish's usual way (Parish
+  details). **Cover picture…** puts this service's own picture in place of
+  the logo (`cover_image` in the plan, copied into the library's `media`
+  folder if it is outside it).
 * **Day and night**: **⚙ Settings → Day colours / Night colours** switches the planner's colours
   (at first it follows the computer's setting). EpiscoPresenter is always
   dark.

@@ -265,6 +265,80 @@ pub fn set_service_paper(engine: State<'_, Engine>, paper: Option<bulletin::Bull
     })
 }
 
+/// Sets where this service's cover picture goes (`None`: as the parish has it).
+#[tauri::command]
+pub fn set_service_cover(engine: State<'_, Engine>, layout: Option<bulletin::CoverLayout>) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        s.cover_layout = layout;
+        s.modified = true;
+        Ok(())
+    })
+}
+
+/// A picked picture inside the parish library folder: one outside it is
+/// copied into its `media` folder, so every computer can find it.
+fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
+    if file.starts_with(root) {
+        return Ok(file.to_path_buf());
+    }
+    let dir = root.join("media");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = file.file_name().ok_or("no file name")?;
+    let stem = file.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let ext = file.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    let bytes = std::fs::read(file).map_err(|e| format!("could not read {}: {e}", file.display()))?;
+    let mut dest = dir.join(name);
+    let mut n = 2;
+    // A different picture of the same name already there: a new name.
+    while dest.exists() && std::fs::read(&dest).ok().as_deref() != Some(&bytes[..]) {
+        dest = dir.join(format!("{stem}-{n}.{ext}"));
+        n += 1;
+    }
+    if !dest.exists() {
+        std::fs::write(&dest, &bytes).map_err(|e| format!("could not copy the picture: {e}"))?;
+    }
+    Ok(dest)
+}
+
+/// Asks for a picture for this service's bulletin cover, in place of the
+/// parish logo (PNG or JPEG: Word cannot take the others). Returns whether
+/// one was chosen.
+#[tauri::command]
+pub async fn pick_service_cover_image(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<bool> {
+    use tauri_plugin_dialog::DialogExt;
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Choose a picture for this service's bulletin cover")
+        .add_filter("Picture", &["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"])
+        .blocking_pick_file()
+    else {
+        return Ok(false);
+    };
+    let file = file.into_path().map_err(|e| e.to_string())?;
+    let root = crate::storage::local_root(&app)?;
+    let path = into_library(&root, &file)?;
+    crate::sync::soon();
+    let value = episco_core::portable::to_portable(&path.to_string_lossy(), &root)
+        .unwrap_or_else(|| path.to_string_lossy().into_owned());
+    engine.edit_service(|s| {
+        s.cover_image = Some(value);
+        s.modified = true;
+        Ok(())
+    })?;
+    Ok(true)
+}
+
+/// Goes back to the parish logo on this service's bulletin cover.
+#[tauri::command]
+pub fn clear_service_cover_image(engine: State<'_, Engine>) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        s.cover_image = None;
+        s.modified = true;
+        Ok(())
+    })
+}
+
 /// Sets how a hymn appears in the script (`None`: its default).
 #[tauri::command]
 pub fn set_cue_script(engine: State<'_, Engine>, id: String, style: Option<BulletinStyle>) -> CmdResult<()> {

@@ -14,7 +14,7 @@ use std::path::Path;
 
 use zip::write::SimpleFileOptions;
 
-use crate::bulletin::{escape, BulletinPaper, Doc, DocKind, ParishInfo, Piece, Run};
+use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, ParishInfo, Piece, Run};
 
 /// Layout numbers for one kind of document (twentieths of a point).
 struct Page {
@@ -248,13 +248,23 @@ impl Writer<'_> {
 
     /// An inline picture at most `max_w` twips wide (and the page tall).
     fn image(&mut self, path: &Path, max_w: u32, max_h: u32) -> Option<String> {
+        self.picture(path, max_w, max_h, false).map(|(x, _, _)| x)
+    }
+
+    /// An inline picture fitted into `max_w` × `max_h` twips: at 96 dpi at
+    /// most, or (`fill`) as large as the box allows. With its width and
+    /// height.
+    fn picture(&mut self, path: &Path, max_w: u32, max_h: u32, fill: bool) -> Option<(String, u32, u32)> {
         let bytes = std::fs::read(path).ok()?;
         let size = image_size(&bytes)?;
+        if size.0 == 0 || size.1 == 0 {
+            return None;
+        }
         let ext = if bytes.starts_with(&[0xFF, 0xD8]) { "jpeg" } else { "png" };
         let n = self.media.len() + 1;
         let name = format!("image{n}.{ext}");
         // Full width for wide images (lines of music); otherwise 96 dpi.
-        let natural_w = size.0 * 15;
+        let natural_w = if fill { max_w } else { size.0 * 15 };
         let mut w = natural_w.min(max_w);
         let mut h = (u64::from(w) * u64::from(size.1) / u64::from(size.0)) as u32;
         if h > max_h {
@@ -264,8 +274,9 @@ impl Writer<'_> {
         let (cx, cy) = (u64::from(w) * 635, u64::from(h) * 635);
         self.media.push(Media { name: name.clone(), bytes });
         let rid = format!("rIdImg{n}");
-        Some(format!(
-            "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
+        Some((
+            format!(
+                "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
 <wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{n}\" name=\"Picture {n}\"/>\
 <a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">\
 <a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
@@ -275,6 +286,9 @@ impl Writer<'_> {
 <pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
 <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>\
 </wp:inline></w:drawing></w:r>"
+            ),
+            w,
+            h,
         ))
     }
 
@@ -361,6 +375,12 @@ impl Writer<'_> {
     }
 
     fn cover(&mut self, doc: &Doc) {
+        let c = &doc.cover;
+        match (c.layout, &c.logo) {
+            (CoverLayout::Beside, Some(logo)) => return self.cover_beside(c, logo),
+            (CoverLayout::TitlePage, Some(logo)) if doc.kind != DocKind::Script => return self.title_page(c, logo),
+            _ => {}
+        }
         if let Some(logo) = &doc.cover.logo {
             if let Some(x) = self.image(logo, self.page.text / 2, 2880) {
                 self.para("Cover", "", &x);
@@ -375,6 +395,97 @@ impl Writer<'_> {
         }
         // The service starts on the first page, under the title (as the
         // parish's own bulletin has it).
+    }
+
+    /// The title, day and date's paragraphs (`left`: not centred, and the
+    /// title without the space above it).
+    fn titles(&mut self, c: &Cover, left: bool) {
+        let jc = if left { "<w:jc w:val=\"left\"/>" } else { "" };
+        let title_ppr = if left { format!("{jc}<w:spacing w:before=\"0\" w:after=\"240\"/>") } else { String::new() };
+        self.para("Title", &title_ppr, &text_run(&c.title, ""));
+        if let Some(d) = &c.day {
+            self.para("Cover", jc, &text_run(d, ""));
+        }
+        if let Some(w) = &c.when {
+            self.para("Cover", jc, &text_run(w, "<w:i/>"));
+        }
+    }
+
+    /// The titles' height in twips, the title in `title_lines` lines
+    /// (Word's single spacing is about 1.15 × the type size).
+    fn titles_height(&self, c: &Cover, title_lines: u32) -> u32 {
+        let s = self.page.size; // half-points: the title is s points
+        let title = s * 23;
+        let line = (s + 4) * 23 / 2;
+        let n = u32::from(c.day.is_some()) + u32::from(c.when.is_some());
+        title_lines * title + 240 + n * (line + 120) - if n > 0 { 120 } else { 0 }
+    }
+
+    /// The picture at the left, as tall as the title, day and date beside it
+    /// (a table of two columns without borders).
+    fn cover_beside(&mut self, c: &Cover, logo: &Path) {
+        const GAP: u32 = 288;
+        let Some(size) = std::fs::read(logo).ok().as_deref().and_then(image_size).filter(|s| s.0 > 0 && s.1 > 0) else {
+            return self.titles(c, false);
+        };
+        // The title's lines in the column left beside the picture (Garamond
+        // averages about 0.45 of its size a letter).
+        let letters = c.title.chars().count() as u32 * self.page.size * 9; // twips
+        let mut lines = 1;
+        let (mut height, mut width) = (0, 0);
+        for _ in 0..3 {
+            height = self.titles_height(c, lines);
+            width = (u64::from(height) * u64::from(size.0) / u64::from(size.1)) as u32;
+            width = width.min(self.page.text / 2);
+            let column = self.page.text.saturating_sub(width + GAP).max(1);
+            let need = letters.div_ceil(column).max(1);
+            if need == lines {
+                break;
+            }
+            lines = need;
+        }
+        let Some((pic, w, _)) = self.picture(logo, width, height, true) else {
+            return self.titles(c, false);
+        };
+        let first = w + GAP;
+        let second = self.page.text.saturating_sub(first);
+        // Room above, as above the title of the other covers.
+        self.para("Cover", "<w:spacing w:before=\"720\" w:after=\"0\"/>", "");
+        self.body.push_str(&format!(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"{t}\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>\
+<w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>\
+<w:tblGrid><w:gridCol w:w=\"{first}\"/><w:gridCol w:w=\"{second}\"/></w:tblGrid><w:tr>\
+<w:tc><w:tcPr><w:tcW w:w=\"{first}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>\
+<w:p><w:pPr><w:pStyle w:val=\"Cover\"/><w:jc w:val=\"left\"/><w:spacing w:after=\"0\"/></w:pPr>{pic}</w:p></w:tc>\
+<w:tc><w:tcPr><w:tcW w:w=\"{second}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>",
+            t = self.page.text
+        ));
+        self.titles(c, true);
+        self.body.push_str("</w:tc></w:tr></w:tbl>");
+        self.para("Cover", "<w:spacing w:after=\"240\"/>", "");
+    }
+
+    /// The first page to itself: the title, day and date, and the picture
+    /// filling the rest of the page; the service starts on the next.
+    fn title_page(&mut self, c: &Cover, logo: &Path) {
+        self.titles(c, false);
+        let p = self.page;
+        let letters = c.title.chars().count() as u32 * p.size * 9;
+        let lines = letters.div_ceil(p.text.max(1)).max(1);
+        // The Title's 1 in above, the titles, the space before the
+        // picture, and a little to spare.
+        let used = 1440 + self.titles_height(c, lines) + 240 + 360;
+        let room = p.height.saturating_sub(2 * p.margin + used);
+        match self.picture(logo, p.text, room, true) {
+            // The page break in the picture's paragraph: a paragraph of its
+            // own might not fit, and would leave a blank page.
+            Some((pic, _, _)) => self.para(
+                "Picture",
+                "<w:spacing w:before=\"240\" w:after=\"0\"/>",
+                &format!("{pic}<w:r><w:br w:type=\"page\"/></w:r>"),
+            ),
+            None => self.page_break(),
+        }
     }
 
     fn back(&mut self, p: &ParishInfo) {

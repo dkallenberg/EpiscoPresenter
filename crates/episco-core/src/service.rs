@@ -105,6 +105,13 @@ pub struct Service {
     /// service, or chosen in the Bulletin tab).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paper: Option<crate::bulletin::BulletinPaper>,
+    /// Where the bulletin's cover picture goes, when not as the parish has it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_layout: Option<crate::bulletin::CoverLayout>,
+    /// The bulletin's cover picture in place of the parish logo
+    /// (`library:…` inside the parish library folder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_image: Option<String>,
     /// The names read in its Prayers of the People (see [`crate::names`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer_names: Option<crate::names::ServiceNames>,
@@ -892,6 +899,8 @@ impl Service {
             prayer_names: plan.prayer_names,
             preface: plan.preface.filter(|p| !p.trim().is_empty()),
             paper: plan.paper,
+            cover_layout: plan.cover_layout,
+            cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
             ..Default::default()
         };
 
@@ -1074,6 +1083,8 @@ impl Service {
             prayer_names: self.prayer_names.clone(),
             preface: self.preface.clone(),
             paper: self.paper,
+            cover_layout: self.cover_layout,
+            cover_image: self.cover_image.clone(),
             looks: self.looks.clone(),
             cues,
         };
@@ -1142,6 +1153,12 @@ struct ServicePlan {
     /// The bulletin's paper, when not the parish's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     paper: Option<crate::bulletin::BulletinPaper>,
+    /// Where the bulletin's cover picture goes, when not the parish's way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_layout: Option<crate::bulletin::CoverLayout>,
+    /// The bulletin's cover picture, when not the parish logo.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_image: Option<String>,
     // Tables must follow plain values in TOML.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     prelude: Option<crate::music::Music>,
