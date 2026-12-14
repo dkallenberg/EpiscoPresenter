@@ -622,7 +622,10 @@ fn split(parts: Vec<Part>, cap: &Capacity) -> Vec<Vec<Part>> {
         }
         // Too long for one slide: split the words, keeping the response(s)
         // at the end with the last of them.
-        let responses = g.iter().rev().take_while(|p| is_response(&p.block)).count().min(g.len() - 1);
+        // Only words that answer something: a long [All] after a rubric
+        // alone is the text itself, split as any other.
+        let first_text = g.iter().position(|p| !is_rubric(&p.block)).unwrap_or(0);
+        let responses = g.iter().rev().take_while(|p| is_response(&p.block)).count().min(g.len() - 1 - first_text);
         let lead = g.len() - responses;
         let reserve = if responses > 0 { total(g[lead..].iter(), cap) + gap(cap) } else { 0.0 };
         for (k, p) in g.into_iter().enumerate() {
@@ -774,6 +777,17 @@ mod tests {
         assert_eq!(all.join(" "), d.blocks[0].plain_text());
         // The sanctuary holds its one slide.
         assert!(f.steps.iter().all(|s| s == &f.steps[0]));
+    }
+
+    #[test]
+    fn a_long_people_s_part_after_a_rubric_is_split() {
+        let lines: Vec<String> = (1..=17).map(|n| format!("**Line {n} of the people's prayer,**")).collect();
+        let d = doc(&format!("[Rubric] *The Celebrant continues*\n\n[All] {}\n", lines.join("\n")));
+        let f = fit(&d, cap(9.0, 60, false), Capacity::AS_WRITTEN, &|_| true);
+        let lines = |sl: &Slide| -> usize { texts(sl).iter().map(|t| t.lines().count()).sum() };
+        assert!(f.steps.iter().all(|sl| lines(sl) <= 10), "split: {:?}", f.steps.iter().map(texts).collect::<Vec<_>>());
+        assert_eq!(texts(&f.steps[0])[0], "The Celebrant continues", "the rubric leads the words");
+        assert!(texts(&f.steps[0]).len() == 2, "and is not on a slide alone");
     }
 
     #[test]
