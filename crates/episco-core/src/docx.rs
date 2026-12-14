@@ -488,6 +488,27 @@ impl Writer<'_> {
                 t = p.text
             )
         };
+        // The caption under the picture: italic, a little larger than the
+        // day and date; its height (lines of `width` twips) taken from the
+        // picture's room.
+        let cap_size = p.size + 10;
+        let caption = c.caption.as_deref().map(|t| {
+            let rpr = format!("<w:i/><w:sz w:val=\"{cap_size}\"/><w:szCs w:val=\"{cap_size}\"/>");
+            t.lines().map(|l| text_run(l.trim(), &rpr)).collect::<Vec<_>>().join("<w:r><w:br/></w:r>")
+        });
+        let caption_height = |width: u32| {
+            c.caption.as_deref().map_or(0, |t| {
+                let line = cap_size * 23 / 2;
+                let lines: u32 =
+                    t.lines().map(|l| (l.chars().count() as u32 * cap_size * 9).div_ceil(width.max(1)).max(1)).sum();
+                360 + lines * line
+            })
+        };
+        let caption_para = |w: &mut Self| {
+            if let Some(x) = &caption {
+                w.para("Cover", "<w:spacing w:before=\"360\" w:after=\"0\"/>", x);
+            }
+        };
         if c.layout == CoverLayout::TitlePageTop {
             let room = (height as f32 * c.size.share()) as u32;
             let Some((pic, _, _)) = self.picture(logo, p.text, room, true) else {
@@ -496,17 +517,38 @@ impl Writer<'_> {
             };
             self.body.push_str(&table(&[p.text]));
             self.body.push_str(&cell(p.text));
-            self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"360\"/>", &pic);
+            self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
+            caption_para(self);
+            // Room between the picture (or caption) and the title.
+            self.para("Cover", "<w:spacing w:before=\"0\" w:after=\"0\"/>", "");
         } else {
-            let Some((pic, w, _)) = self.picture(logo, p.text / 2, height, true) else {
+            // The picture's width, and the caption's lines under it, depend
+            // on each other: a guess, then once more.
+            let size = std::fs::read(logo).ok().as_deref().and_then(image_size).unwrap_or((1, 1));
+            let fit = |below: u32| {
+                let h = height.saturating_sub(below);
+                let w = (u64::from(h) * u64::from(size.0) / u64::from(size.1.max(1))) as u32;
+                w.min(p.text / 2)
+            };
+            let mut below = caption_height(p.text / 3);
+            below = caption_height(fit(below).max(p.text / 4)).max(below);
+            let Some((pic, w, _)) = self.picture(logo, p.text / 2, height.saturating_sub(below), true) else {
                 self.titles(c, false);
                 return self.page_break();
             };
             let first = w + GAP;
             let second = p.text.saturating_sub(first);
             self.body.push_str(&table(&[first, second]));
-            self.body.push_str(&cell(first));
-            self.para("Picture", "<w:jc w:val=\"left\"/><w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
+            // The gap at the picture's right, so the caption centres under it.
+            // (Word wants the margins before vAlign.)
+            self.body.push_str(
+                &cell(first).replace(
+                    "<w:vAlign",
+                    &format!("<w:tcMar><w:right w:w=\"{GAP}\" w:type=\"dxa\"/></w:tcMar><w:vAlign"),
+                ),
+            );
+            self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
+            caption_para(self);
             self.body.push_str("</w:tc>");
             self.body.push_str(&cell(second));
         }

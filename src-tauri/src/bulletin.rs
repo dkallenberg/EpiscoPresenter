@@ -286,6 +286,18 @@ pub fn set_service_cover_size(engine: State<'_, Engine>, size: Option<bulletin::
     })
 }
 
+/// Sets the caption under the picture on this service's title page (empty:
+/// none).
+#[tauri::command]
+pub fn set_service_cover_caption(engine: State<'_, Engine>, caption: Option<String>) -> CmdResult<()> {
+    let caption = caption.map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+    engine.edit_service(|s| {
+        s.cover_caption = caption;
+        s.modified = true;
+        Ok(())
+    })
+}
+
 /// A picked picture inside the parish library folder: one outside it is
 /// copied into its `media` folder, so every computer can find it.
 fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {

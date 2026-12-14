@@ -497,6 +497,10 @@ pub struct Cover {
     pub layout: CoverLayout,
     /// Its size, above the title on a title page.
     pub size: CoverSize,
+    /// A line or two under the picture on a title page ("May angels lead
+    /// you into paradise.").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
 }
 
 impl Cover {
@@ -509,6 +513,7 @@ impl Cover {
             logo: None,
             layout: CoverLayout::Above,
             size: CoverSize::Medium,
+            caption: None,
         }
     }
 }
@@ -704,7 +709,8 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         .filter(|p| p.is_file());
     let logo = own.or_else(|| parish.logo.clone());
     let layout = service.cover_layout.unwrap_or(parish.cover_layout);
-    Cover { title, day, when, logo, layout, size: service.cover_size.unwrap_or_default() }
+    let caption = service.cover_caption.as_deref().map(str::trim).filter(|c| !c.is_empty()).map(str::to_string);
+    Cover { title, day, when, logo, layout, size: service.cover_size.unwrap_or_default(), caption }
 }
 
 // ---------------------------------------------------------------------------
@@ -1633,20 +1639,26 @@ pub fn to_html(doc: &Doc) -> String {
         }
         // The page to itself: the picture at the left, the page's height,
         // the titles centred beside it.
-        CoverLayout::TitlePage => {
-            h.push_str(&format!(
-                "<header class=\"cover title-page left\"><div class=\"cover-pic\">{}</div><div class=\"titles\">{titles}</div></header>",
+        CoverLayout::TitlePage | CoverLayout::TitlePageTop => {
+            // The picture, and its caption under it.
+            let caption = c
+                .caption
+                .as_deref()
+                .map(|t| {
+                    let lines: Vec<String> = t.lines().map(escape).collect();
+                    format!("<p class=\"cover-caption\">{}</p>", lines.join("<br>"))
+                })
+                .unwrap_or_default();
+            let side = format!(
+                "<div class=\"cover-side\"><div class=\"cover-pic\">{}</div>{caption}</div>",
                 picture("cover-art")
-            ));
-            h.push_str("<hr class=\"page-break\">");
-        }
-        // The page to itself: the picture (of the size chosen) above the
-        // titles, all in the middle of the page.
-        CoverLayout::TitlePageTop => {
+            );
+            let class = match layout {
+                CoverLayout::TitlePage => "left".to_string(),
+                _ => format!("top size-{}", c.size.key()),
+            };
             h.push_str(&format!(
-                "<header class=\"cover title-page top size-{}\"><div class=\"cover-pic\">{}</div><div class=\"titles\">{titles}</div></header>",
-                c.size.key(),
-                picture("cover-art")
+                "<header class=\"cover title-page {class}\">{side}<div class=\"titles\">{titles}</div></header>"
             ));
             h.push_str("<hr class=\"page-break\">");
         }
@@ -1782,10 +1794,11 @@ const WEB_CSS: &str = "\
 .episco-bulletin .cover.beside img.logo{height:100%;width:auto;max-width:100%;object-fit:contain;margin:0}\
 .episco-bulletin .cover.beside .titles{flex:1;min-width:0}\
 .episco-bulletin .cover.title-page.left{display:flex;align-items:center;gap:1em}\
-.episco-bulletin .cover.title-page.left .cover-pic{flex:none;max-width:45%}\
+.episco-bulletin .cover.title-page.left .cover-side{flex:none;max-width:45%}\
+.episco-bulletin .cover-caption{font-style:italic;font-size:1.25em;text-align:center;margin:.5em 0 0}\
+.episco-bulletin .cover.top .cover-caption{margin-bottom:1em}\
 .episco-bulletin .cover.title-page.left .titles{flex:1;min-width:0}\
 .episco-bulletin img.cover-art{display:block;max-width:100%;max-height:85vh;height:auto;margin:0 auto}\
-.episco-bulletin .cover.top img.cover-art{margin-bottom:1em}\
 .episco-bulletin .cover.top.size-small img.cover-art{max-height:30vh}\
 .episco-bulletin .cover.top.size-medium img.cover-art{max-height:45vh}\
 .episco-bulletin .cover.top.size-large img.cover-art{max-height:60vh}\
@@ -2577,10 +2590,22 @@ mod tests {
         assert_eq!(b.cover.logo, Some(dir.join("media/advent.png")));
         let html = to_html(&b);
         assert!(
-            html.contains("<header class=\"cover title-page left\"><div class=\"cover-pic\"><img class=\"cover-art\""),
+            html.contains(
+                "<header class=\"cover title-page left\"><div class=\"cover-side\"><div class=\"cover-pic\"><img class=\"cover-art\""
+            ),
             "{html}"
         );
         assert!(html.contains("</header><hr class=\"page-break\">"), "{html}");
+        assert!(!html.contains("cover-caption"));
+        assert!(crate::docx::to_docx(&b).is_ok());
+        // With a caption under the picture (its lines kept).
+        s.cover_caption = Some("  May angels lead you\ninto paradise. ".into());
+        let b = bulletin(&s, &parish);
+        let html = to_html(&b);
+        assert!(
+            html.contains("</div><p class=\"cover-caption\">May angels lead you<br>into paradise.</p></div><div class=\"titles\">"),
+            "{html}"
+        );
         assert!(crate::docx::to_docx(&b).is_ok());
         // Or above the titles: medium unless chosen.
         s.cover_layout = Some(CoverLayout::TitlePageTop);
@@ -2620,6 +2645,7 @@ mod tests {
             (back.cover_layout, back.cover_size, back.cover_image),
             (s.cover_layout, s.cover_size, s.cover_image.clone())
         );
+        assert_eq!(back.cover_caption, s.cover_caption);
         std::fs::remove_dir_all(&dir).ok();
     }
 

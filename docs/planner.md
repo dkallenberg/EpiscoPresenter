@@ -228,7 +228,9 @@ do ✓" when it is ready.
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
-  above** the titles, **Size** Small, Medium (at first) or Large. Saved in
+  above** the titles, **Size** Small, Medium (at first) or Large. Either
+  title page can have a **Caption** in italics under the picture
+  (`cover_caption`). Saved in
   the plan as `cover_layout` (and `cover_size`) when it is not the parish's
   usual way (Parish details). **Cover picture…** puts this service's own
   picture in place of the logo (`cover_image` in the plan, copied into the

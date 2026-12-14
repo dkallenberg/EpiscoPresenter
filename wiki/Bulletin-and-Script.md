@@ -164,6 +164,10 @@ beyond what the parish's use of the translation allows.
     above the title, day and date, all in the middle of the page. **Size**
     (Small, Medium or Large; Medium at first) sets how large the picture is.
 
+  On either title page, **Caption** puts a line or two in italics under the
+  picture (e.g. *May angels lead you into paradise.*); leave it empty for
+  none.
+
   Parish details holds the parish's usual way; a service set otherwise keeps
   its own. The script's cover never has a page to itself.
 * **Cover picture…** uses a different picture on this service's cover in

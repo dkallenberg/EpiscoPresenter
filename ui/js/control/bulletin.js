@@ -99,6 +99,17 @@ function makeView(kind) {
         )
       : null;
   const coverSizeField = coverSize ? el("label.field.inline", { hidden: true }, el("span", {}, "Size"), coverSize) : null;
+  // A caption under the picture on a title page.
+  const coverCaption =
+    kind === "bulletin"
+      ? el("input.doc-cover-caption", {
+          type: "text",
+          placeholder: "e.g. May angels lead you into paradise.",
+          title: "A line under the picture on the title page (leave empty for none)",
+          onchange: () => call("set_service_cover_caption", { caption: coverCaption.value.trim() || null }),
+        })
+      : null;
+  const coverCaptionField = coverCaption ? el("label.field.inline", { hidden: true }, el("span", {}, "Caption"), coverCaption) : null;
   const coverPic =
     kind === "bulletin"
       ? el("button.doc-cover-pic", { onclick: () => call("pick_service_cover_image"), title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
@@ -113,6 +124,7 @@ function makeView(kind) {
     el("label.field.inline", {}, el("span", {}, "Service time"), time),
     cover ? el("label.field.inline", {}, el("span", {}, "Cover"), cover) : null,
     coverSizeField,
+    coverCaptionField,
     coverPic,
     coverReset,
     paper
@@ -150,7 +162,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
   wireEditing(v);
   views[kind] = v;
   return v;
@@ -260,7 +272,10 @@ async function renderTodo(v) {
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
   if (v.cover && document.activeElement !== v.cover) v.cover.value = s.cover_layout ?? parish.cover_layout ?? "above";
   if (v.coverSize) {
-    v.coverSizeField.hidden = (s.cover_layout ?? parish.cover_layout ?? "above") !== "title_page_top";
+    const layout = s.cover_layout ?? parish.cover_layout ?? "above";
+    v.coverSizeField.hidden = layout !== "title_page_top";
+    v.coverCaptionField.hidden = !layout.startsWith("title_page");
+    if (document.activeElement !== v.coverCaption) v.coverCaption.value = s.cover_caption ?? "";
     if (document.activeElement !== v.coverSize) v.coverSize.value = s.cover_size ?? "medium";
   }
   if (v.coverReset) {
