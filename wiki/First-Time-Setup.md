@@ -12,7 +12,7 @@ bulletins.
 
 Choose it in **⚙ Settings → Parish library folder…**. The app also asks
 for **your name**, which is shown to others as who changed what. There are
-three ways to keep the folder:
+four ways to keep the folder:
 
 * **Google Drive** (recommended): the app reaches the parish folder in
   Google Drive itself, without Google Drive for desktop. On the **Google
@@ -30,6 +30,12 @@ three ways to keep the folder:
   minutes the first time) and keeps it in step with Drive every few
   seconds. The parish's Google project is set up once, in about 15
   minutes: see `docs/google-drive.md` in the project.
+* **GitHub**: a private repository on github.com holds the library. Each
+  save (a service with all its texts) arrives on the other computers whole,
+  and every earlier version is kept. On the **GitHub** tab, enter the
+  repository (`owner/name`) and the parish's key, then **Save**. Setting
+  up the repository and the key takes about 10 minutes, once: see
+  [Parish library on GitHub](Parish-Library-on-GitHub).
 * **A folder on this computer**: a folder that everyone can reach some
   other way, for example one synced by *Google Drive for desktop* or
   Dropbox. On the presentation computer, mark it **Available offline** so
@@ -41,8 +47,9 @@ works from its own copy, so a slow or missing internet connection never
 holds up a service; changes go both ways as soon as they can.
 
 Hover over **⚙ Settings → Parish library folder…** to see whether this
-computer's copy is in step (*In step with Google Drive · 2 minutes ago*).
-If it can't reach the folder or Google, the **⚙** gear turns gold and the
+computer's copy is in step (*In step with Google Drive · 2 minutes ago*,
+or *✓ In step with GitHub · checked 10:42*). If it can't reach the folder,
+Google or GitHub, the **⚙** gear turns gold and the
 app keeps working from this computer's copy until it can.
 
 ## 2. Parish details (EpiscoPlanner)
