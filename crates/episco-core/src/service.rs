@@ -207,6 +207,17 @@ pub fn sanctus_at(doc: &LiturgyDocument) -> Option<(usize, usize)> {
 /// prayer has no Sanctus.
 fn sanctus_sung(doc: &LiturgyDocument) -> Option<LiturgyDocument> {
     let (mut at, line) = sanctus_at(doc)?;
+    // Text before it on its slide ("…who for ever sing this hymn:"): the
+    // stream breaks there. Begun on a slide of its own (after a break or a
+    // heading, with perhaps its music), no break: one there would start
+    // the stream's Sanctus a step after the sanctuary's, each screen
+    // holding in turn.
+    let text_before = line > 0
+        || doc.blocks[..at]
+            .iter()
+            .rev()
+            .take_while(|b| !matches!(b, Block::Heading { .. } | Block::SlideBreak))
+            .any(|b| matches!(b, Block::Paragraph { .. }) && !is_rubric_block(b));
     let mut out = doc.clone();
     // Begun partway through a block: the Sanctus becomes a block of its own.
     if line > 0 {
@@ -226,7 +237,9 @@ fn sanctus_sung(doc: &LiturgyDocument) -> Option<LiturgyDocument> {
     }
     let apart = || Block::OutputBreak { output: Output::Stream };
     out.blocks.insert(at + 1, apart());
-    out.blocks.insert(at, apart());
+    if text_before {
+        out.blocks.insert(at, apart());
+    }
     Some(out)
 }
 
@@ -1365,6 +1378,22 @@ mod tests {
         let cue = s.cue("sung").unwrap();
         assert_eq!(cue.stream.layout, crate::look::Layout::BottomBar);
         assert!(cue.document().unwrap().blocks.iter().all(|b| !matches!(b, Block::OutputBreak { .. })));
+    }
+
+    #[test]
+    fn a_sung_sanctus_under_its_own_heading_moves_both_screens_together() {
+        let doc: LiturgyDocument = "---\ntitle: The Great Thanksgiving\ntype: eucharistic_prayer\nmusic_on: bulletin, script\n---\n# Sursum Corda\n\n[Priest] Therefore we praise you, who for ever sing this hymn to proclaim the glory of your Name:\n\n---\n\n# Sanctus\n\n![Sanctus](a.png){words}\n\n[All] **Holy, holy, holy Lord, God of power and might,**\n**heaven and earth are full of your glory.**\n\n---\n\n[Priest] We give thanks to you, O God.\n"
+            .parse()
+            .unwrap();
+        let sung = CueOverrides { sanctus_sung: true, ..Default::default() };
+        let mut s = Service::default();
+        s.insert_cue(0, Cue::liturgy("sung", doc, None, sung));
+        let CueContent::Liturgy { slides, stream_at, .. } = &s.cue("sung").unwrap().content else { panic!() };
+        assert_eq!(slides.len(), 3, "one step each: the preface's end, the Sanctus, the prayer");
+        assert!(
+            stream_at.is_empty() || stream_at.windows(2).all(|w| w[0] < w[1]),
+            "the stream never holds: {stream_at:?}"
+        );
     }
 
     #[test]
