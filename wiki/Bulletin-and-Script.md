@@ -77,9 +77,13 @@ appears in the bar above it:
 | --- | --- |
 | **Reference line** | The title, the opening words and the page or hymn number: *Collect for Purity — Almighty God, to you all hearts are open… BCP 355* |
 | **Full text** | Every word, with speaker labels and the people's parts in bold |
-| **Responses only** | The title and just what the people say, each after the line that cues it (just its end when it is long: *… Therefore we proclaim the mystery of faith:*); a litany's call and response, said after every petition, is printed once after *At the end of each petition,* |
+| **Responses only** | The title and just what the people say, each after the line that cues it (below) |
 | **Title only** | Just the title |
 | **Left out** | Nothing |
+
+In **Responses only**, a long cue is shortened to its end (*… Therefore we
+proclaim the mystery of faith:*). A litany's response, said after every
+petition, is printed once, after *At the end of each petition,*.
 
 The usual choice for each kind of item is underlined: Prayer Book texts as
 reference lines, hymns as title and number, the sermon and announcements as
@@ -183,7 +187,8 @@ beyond what the parish's use of the translation allows.
   **book fold**: Word shows one page at a time and prints two on each side
   of the sheet, in booklet order. Print on both sides, flipping on the short
   edge, and fold the stack in half. Make last touches in Word if you like.
-  (LibreOffice and Google Docs ignore book fold.)
+  Print from Word itself: book fold is a Word setting, and other programs
+  may not keep it.
 
 ## The script
 

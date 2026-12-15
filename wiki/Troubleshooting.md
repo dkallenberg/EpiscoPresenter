@@ -8,7 +8,8 @@ developer. See [Installing](Installing#the-app-is-damaged-and-cant-be-opened).
 ### The screens don't appear
 
 The output screens don't open by themselves. Click the **monitor icon** at
-the right end of the top bar (it's gold while the screens are closed) and
+the right end of the top bar (it's red while its screen is closed, green
+once it's open) and
 choose **Full screen** on the right monitor.
 
 ### Swiping between desktops on the Mac
@@ -48,8 +49,8 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 * In the planner, check the service is marked **✓ Ready**. A service for
   this weekend that isn't shows on the presentation computer with
   **⚠ Not marked Ready**: click **Download** to copy it there anyway.
-* On the presentation computer, check **⚙ Settings → Parish library folder…**
-  is the same shared folder. Hover over it: it should say it is in step.
+* On the presentation computer, click **⚙ Settings → Parish library…** and
+  check it's the same shared folder, and that it says it is in step.
   With a folder synced by Google Drive for desktop, check Drive is running
   and the folder is **Available offline**. With the library on GitHub, see
   [Parish library on GitHub](Parish-Library-on-GitHub#the-service-didnt-arrive-on-the-presentation-computer).
@@ -81,7 +82,7 @@ library folder → `services` → the service's folder (its date and name) →
 
 * **It isn't there:** the computer the service was last changed on never
   sent it. Turn that computer on, open EpiscoPlanner, and wait until
-  **⚙ Settings → Parish library folder…** says **✓ In step with Google
+  **⚙ Settings → Parish library…** says **✓ In step with Google
   Drive** (with Google Drive for desktop, until Drive's icon says it's up
   to date). If it shows ⚠, the message says why (often a sign-in to renew).
 * **It is there:** this computer missed it. Do step 2 on this computer.
@@ -104,7 +105,7 @@ Google Drive instead).
    (don't touch the folder).
 4. Open the app again. It compares the whole folder with Drive and brings
    down anything missing, usually within a minute or two (**Copying…**
-   under **⚙ Settings → Parish library folder…** until it's done).
+   under **⚙ Settings → Parish library…** until it's done).
 
 Nothing is deleted by this. The one side effect: a file someone deleted in
 Drive that is still on this computer is put back in Drive; delete it again
@@ -125,10 +126,11 @@ For Sunday morning, print the [Sunday desk checklist](Sunday-Desk-Checklist).
 
 ### ⚠ or a gold ⚙ gear, or "the folder can't be found"
 
-The parish library folder can't be reached. Hover over **⚙ Settings →
-Parish library folder…** to see why. With the app connected to Google Drive
-itself, it's usually no internet, or the sign-in has lapsed: open
-**Parish library folder…** and **Sign in with Google…** again. With Google
+The parish library folder can't be reached. Click **⚙ Settings →
+Parish library…** to see why (in EpiscoPlanner, hovering over it shows the
+same). With the app connected to Google Drive itself, it's usually no
+internet, or the sign-in has lapsed: open **Parish library…** and
+**Sign in with Google…** again. With Google
 Drive for desktop, it isn't running or isn't signed in. With the library on
 GitHub, the message says what's wrong (most often an expired key): see
 [Parish library on GitHub](Parish-Library-on-GitHub#when-something-is-wrong).

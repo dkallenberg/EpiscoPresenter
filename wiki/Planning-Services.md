@@ -138,12 +138,25 @@ composers, the prelude and postlude, and the announcements' Google Slides
 link. The psalm is the new day's, with no antiphon or setting chosen yet.
 
 **Lessons and Carols.** A ready-made template, *Lessons and Carols with
-Holy Eucharist* (Rite II, for the First Sunday after Christmas Day), is in
-the app's source at `examples/templates/lessons-and-carols-eucharist/`. Copy
-that folder into the `templates` folder of your parish library folder, and
-it is listed with your other templates. Its Nine Lessons are marked
-`fixed: true`, so they stay: the day's Collect, and the day's Gospel read as
-the Ninth Lesson, come from the lectionary, and its other readings and psalm
+Holy Eucharist* (Rite II, for the First Sunday after Christmas Day), comes
+with the project but isn't installed with the app. To add it:
+
+1. On the project's
+   [GitHub page](https://github.com/dkallenberg/EpiscoPresenter), click
+   **Code → Download ZIP** and open the ZIP file.
+2. Find the folder `examples/templates/lessons-and-carols-eucharist`.
+3. Copy that whole folder into the `templates` folder of the parish
+   library. With Google Drive, upload it at **drive.google.com** into the
+   parish folder's `templates` folder; it reaches every computer by
+   itself. With GitHub, quit EpiscoPlanner, copy it into `templates` in
+   the app's copy of the library (see
+   [where the app keeps its copy](Parish-Library-on-GitHub#where-the-app-keeps-its-copy)),
+   and open EpiscoPlanner again: it sends it to GitHub. With a folder on
+   this computer, copy it there.
+
+It is then listed with your other templates. Its Nine Lessons stay as they
+are each year: the day's Collect, and the day's Gospel read as the Ninth
+Lesson, come from the lectionary, and the day's other readings and psalm
 are left out. The carols are on **To do** each year.
 
 ## Propers for another day

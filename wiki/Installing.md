@@ -55,8 +55,9 @@ need to allow that too.
 ## On Windows
 
 Run the `-setup.exe`. It installs for you alone (no administrator needed)
-and adds the app to the Start menu. Windows needs the **WebView2** runtime,
-which is already on up-to-date Windows 10 and 11.
+and adds the app to the Start menu. The app needs Microsoft's **WebView2**
+runtime; if the computer doesn't have it, the installer downloads it, so
+install while online.
 
 The installers are not signed by Microsoft, so Windows SmartScreen says
 **"Windows protected your PC"**: click **More info**, then **Run anyway**.
@@ -88,6 +89,3 @@ You can also install a new version over the old one by hand, from the
 Releases page. Either way your services, library and settings are kept:
 they are in the parish library folder and the app's own settings folder,
 not inside the app.
-
-(The apps look for updates only when the version was built with the
-project's update key; see the README's *Updates* section.)

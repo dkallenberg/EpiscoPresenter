@@ -64,69 +64,47 @@ same hymn number, or the same kind and title) is marked **×2** in the list.
 Select it to see the others and click **Keep this one** to remove the rest.
 Services keep their own words, so nothing else changes.
 
-### Versions of Prayer Book texts
+### Versions
 
-The Prayer Book's own text is protected. The parish can keep its own
-versions of any BCP item alongside it:
+An item can be kept in more than one version: the parish's wording of a
+Prayer Book text, the traditional Lord's Prayer, or a sung and a said form
+of one of your own prayers. Prayer Book texts themselves can't be changed,
+so a parish version is how you change one.
 
 1. Select the item. Under **Versions**, **BCP** is the Prayer Book's text
-   and each parish copy is listed by what makes it different (*St. James*,
-   *Sung*), or by the day it was made if it has no description.
+   (**Original** for your own items), and each copy is listed by what
+   makes it different (*St. James*, *Sung*, *Lent*), or by the day it was
+   made if it has no description.
 2. **Make a copy** copies the version shown and asks what makes it
-   different. **Describe…** changes that later. **Add & edit** puts it in
-   the open service and opens the Editor. When you've changed it, **Save
-   to Library** asks whether to **update** that copy or **save a new** one.
-3. **Set as default** makes the version shown the one **new services** use.
-   Set **BCP** as the default to go back to the Prayer Book's text.
+   different. **Describe…** changes that later. Pick a version and click
+   **Edit** (or **Add & edit**, to put it in the open service) to change
+   it; the others stay as they were. **Save to Library** asks whether to
+   **update** that version or **save a new** one.
+3. **Set as default** makes the version shown the one used by default:
+   for a Prayer Book text, the one **new services** use (set **BCP** to go
+   back to the Prayer Book); for your own items, the one the Library adds
+   when you double-click or click **Add to service** (new services don't
+   add your own items by themselves).
 
-Some Prayer Book texts are listed together as versions of one item:
+**In one service only:** select the item in the service and choose from
+**Version** at the top of the Editor. Services already made keep the text
+they were made with.
 
-* **The Lord's Prayer**: *Contemporary (BCP)* and *Traditional (BCP)*.
-  Set the traditional one as the default and new services use it.
-* **Opening Acclamation** (Rite II): *Ordinary*, *Easter* and *Lent*. New
-  services still choose by the season; each has its own default.
+An item with versions shows **▸ 3 versions** on its card. Click it to list
+each version (★ marks the default); click one to see it, or double-click to
+add it. **★ Mine** lists every version separately. Deleting the original of
+your own item keeps its copies, and the oldest copy becomes the original.
 
-The other forms, such as each form of the Prayers of the People, are
-separate items, each with its own copies.
+Some Prayer Book texts come as versions of one item: **The Lord's Prayer**
+(*Contemporary* and *Traditional*), and the Rite II **Opening
+Acclamation** (*Ordinary*, *Easter* and *Lent*, where new services still
+choose by the season, each with its own default). Other forms, such as
+each form of the Prayers of the People, are separate items.
 
-**In the service the description is left off.** The Library says *The
-Lord's Prayer (traditional)* or *The Prayers of the People (Form III)*; the
-service list, bulletin, script and slides say *The Lord's Prayer* and *The
-Prayers of the People*. (Hymns, readings, psalms and anthems keep their
+In a service the description is left off: the Library says *The Lord's
+Prayer (traditional)*, but the service list, bulletin, script and slides
+say *The Lord's Prayer*. (Hymns, readings, psalms and anthems keep their
 whole titles.)
-
-**Changing the version in one service:** select the item in the service
-and choose from **Version** at the top of the Editor. Only that service
-changes; services already made keep the text they were made with.
-
-### Versions of your own items
-
-Your own items (hymns, prayers and other texts you saved) can have
-versions too: a sung and a said form of a parish prayer, or a seasonal
-wording, for example.
-
-1. Select the item. Under **Versions**, click **Make a copy** and say what
-   makes it different (*Sung*, *Lent*). The item is then listed once, with
-   **Original** and each copy under **Versions**.
-2. Pick a version and click **Edit** to change it. The others stay as they
-   were. **Describe…** changes what a version is called, the original's
-   included.
-3. **Set as default** makes the version shown the one the Library adds when
-   you double-click the item or click **Add to service**. (New services
-   don't add your own items by themselves, so the default only affects the
-   Library.)
-
-In a service, **Version** at the top of the Editor switches the item to
-another of its versions, in that service only. **Save to Library** asks
-whether to **update** the version it came from or **save a new** one.
-Deleting the original keeps its copies, and the oldest copy becomes the
-original. **★ Mine** lists every version separately.
-
-**Seeing the versions in the list:** an item with versions shows
-**▸ 3 versions** on its card. Click it to unfold the card and list each
-version by its description (★ marks the default). Click a version to see it,
-or double-click it to add that version. This works for Prayer Book items
-too.
 
 ## Hymns
 
@@ -159,10 +137,8 @@ the same number in different books are different hymns in the Library.
 only. Click **All** (or another kind) to see everything; selecting
 another item puts the list back.
 
-**A picture of the hymn.** In the Editor's **Hymn words**, **Picture of the
-hymn** takes a picture of the hymn's music and words (from the `music/Hymn`
-folder). The bulletin (in Full text) and the script print the picture in
-place of the words; the screens show the words.
+A hymn can also have a picture of its music and words, printed in place of
+the words: see [Editing items](Editing-Items#hymns).
 
 ![The Library: the parish's Hymn 66 selected, with Delete, Edit and Add to service, and ＋ New… above the list](images/library.png)
 
