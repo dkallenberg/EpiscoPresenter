@@ -143,6 +143,20 @@ export const SLIDE_TYPES = [
     },
   },
   {
+    key: "sanctuary.anthem",
+    output: "sanctuary",
+    label: "Anthem",
+    hint: "A choir anthem: its place in the service (“Offertory Anthem”), the anthem's title and its composer, laid out like a reading's title slide.",
+    layout: "centered",
+    background: "builtin:glass-light",
+    sample: "anthem",
+    elements: {
+      subtitle: { label: "Heading (Offertory Anthem)", x: 70, y: 300, w: 1780, h: 130, size: 73, align: "center", valign: "bottom" },
+      title: { label: "Anthem title", x: 70, y: 460, w: 1780, h: 170, size: 104, italic: true, align: "center", valign: "top" },
+      composer: { label: "Composer", x: 70, y: 640, w: 1780, h: 120, size: 64, align: "center", valign: "top" },
+    },
+  },
+  {
     key: "sanctuary.hymn",
     output: "sanctuary",
     label: "Hymn",
@@ -224,6 +238,7 @@ export function slideTypeFor(cue, slide, output, look) {
     if (look.layout === "lyrics") return slide?.blocks?.length ? "sanctuary.hymn" : null;
     if (look.layout === "info_bar" || look.layout === "lower_third") return null;
     if (cue.category === "homily") return "sanctuary.sermon";
+    if (cue.category === "anthem") return "sanctuary.anthem";
     if (!slide || cue.content.kind === "announcements" || !slide.blocks.length) return "sanctuary.title";
     // The music line before the Gospel is laid out like the psalm's.
     if (cue.category === "psalm" || (cue.category === "gospel" && isAntiphonSlide(slide))) return "sanctuary.psalm";

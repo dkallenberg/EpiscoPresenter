@@ -533,6 +533,17 @@ function pieces(key, cue, slide) {
     return p;
   }
 
+  if (key === "sanctuary.anthem") {
+    // "Offertory Anthem" above, the anthem's title, its composer under it.
+    const composer = extra(cue, "composer");
+    if (meta.title) {
+      p.subtitle = cue.title;
+      p.title = meta.title;
+    } else p.title = cue.title;
+    if (composer) p.composer = composer;
+    return p;
+  }
+
   if (key === "sanctuary.prayer" || key === "sanctuary.psalm") {
     const words = () => slide.blocks.filter((b) => b.kind === "paragraph" && (b.role !== "Rubric" || b.on?.length));
     if (key === "sanctuary.psalm" && cue.category === "psalm" && isAntiphonSlide(slide)) {
