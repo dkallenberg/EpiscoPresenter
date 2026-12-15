@@ -26,7 +26,8 @@ The first time, macOS asks whether EpiscoPresenter may find devices on the
 local network and accept incoming connections. Choose **Allow** on both.
 
 Also set up the **parish library folder** on the live-stream computer
-(**⚙ Settings → Parish library folder…**). Pictures, PDFs and videos are
+(**⚙ Settings → Parish library folder…**, the same as the sanctuary
+computer's). Pictures, PDFs and videos are
 shown from each computer's own copy, and services marked ready in the
 planner are copied to both.
 

@@ -35,21 +35,8 @@ From top to bottom:
    (Celebrant, People, Deacon, Reader, All, Rubric…), shown as a plain label
    until you point at the row or click into it. The speaker sets the
    colour and style: the People's and All's parts are bold (the priest's
-   never are), and rubrics are red italics.
-   * **Where a rubric appears:** under a Rubric row's speaker are four tick
-     boxes, **Sanctuary**, **Live stream**, **Bulletin** and **Script**.
-     Untouched, a rubric shows in the usual places: in the bulletin and
-     script, not on the slides (sanctuary or live stream; a psalm's
-     rubrics are left out of the bulletin). Tick or untick a box to choose
-     for that rubric alone; **Usual** puts it back. The website bulletin
-     follows the Bulletin box.
-   In a **hymn** the rows are the song's parts instead: **Verse 1, 2 …**
-   (one past the last verse is offered, and **+ ADD BLOCK** starts the next
-   verse), **Refrain**, **Chorus**, **Bridge**, **Intro**, **Outro**, and for
-   sung responses or parts **Cantor**, **Choir**, **Call**, **All** (bold),
-   **Men**, **Women**, **This Side** and **That Side** (a new row after
-   Cantor or Call is All; Men and Women, and This Side and That Side,
-   alternate). These are offered only in hymns.
+   never are), and rubrics are red italics. A hymn's rows are its verses
+   and parts instead (below).
    * Each line in a row is one line on the screen. **Enter** starts a new
      line; **Tab** and **⇧Tab** indent and outdent it.
    * Hover between rows for **+ ADD BLOCK**, **§ Heading** (starts a new
@@ -67,6 +54,26 @@ From top to bottom:
    * **⌘B / ⌘I** (Ctrl on Windows) for bold and italic.
 
 **Save to Library** keeps a copy of the item for later services.
+
+### Where a rubric appears
+
+A rubric shows in the bulletin and the script, and not on the slides. (A
+psalm's rubrics are left out of the bulletin too.) To change that for one
+rubric, use the four tick boxes under its speaker: **Sanctuary**,
+**Live stream**, **Bulletin** and **Script**. **Usual** puts it back. The
+website bulletin follows the Bulletin box.
+
+### A hymn's rows
+
+In a hymn the rows are the song's parts:
+
+* **Verse 1, 2 …**: the next number is offered, and **+ ADD BLOCK** starts
+  the next verse.
+* **Refrain**, **Chorus**, **Bridge**, **Intro** and **Outro**.
+* For sung responses: **Cantor**, **Choir**, **Call** and **All** (bold).
+  A new row after Cantor or Call is All.
+* For parts: **Men** and **Women**, or **This Side** and **That Side**. A
+  new row takes the other one.
 
 ### Undo
 
@@ -90,14 +97,10 @@ they're shown, not edited: the Editor shows the text read-only with a
 **Make a parish version to edit** button.
 
 Click it to save a copy dated today in the Library and switch the item to
-that copy, which you can then change freely. To use your version in every
-new service, select it in the Library and click **Set as default**. See
-[Library and media](Library-and-Media#versions-of-prayer-book-texts).
-
-An item with other versions (the traditional Lord's Prayer, the parish's
-own copies, or the versions of one of your own items) has a **Version**
-list at the top of the Editor: choose one to use it in this service only.
-See [Library and media](Library-and-Media#versions-of-your-own-items).
+that copy, which you can then change freely. An item with other versions
+has a **Version** list at the top of the Editor, to use another one in this
+service only. To use your version in every new service, or for the rest,
+see [Versions](Library-and-Media#versions).
 
 ## Hymns
 
@@ -146,8 +149,7 @@ and the script, with the refrain after it; its words stay in the hymn, so
 ticking it brings it back, and **All** ticks them all again. The choice is
 this service's only (a hymn from the Library starts with every verse). The
 bulletin's line says which verses: *Entrance Hymn — Lift Up Your Heads ·
-Hymn 436, vs. 1–3 & 5* (one verse: *v. 2*). It is kept in the service plan
-(`verses = [1, 2, 3, 5]`).
+Hymn 436, vs. 1–3 & 5* (one verse: *v. 2*).
 
 **A picture of the hymn.** If you have the hymn as a picture, music and
 words together, choose it in **Hymn words → Picture of the hymn** (from the

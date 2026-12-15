@@ -3,6 +3,7 @@
 **Getting going**
 * [Installing](Installing)
 * [First-time setup](First-Time-Setup)
+* [Parish library in Google Drive](Parish-Library-on-Google-Drive)
 * [Parish library on GitHub](Parish-Library-on-GitHub)
 * [A week at a glance](A-Week-at-a-Glance)
 

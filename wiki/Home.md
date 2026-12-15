@@ -34,7 +34,8 @@ title, which opens the part of the guide about that window.
 | --- | --- |
 | Install the apps | [Installing](Installing) |
 | Set the apps up the first time | [First-time setup](First-Time-Setup) |
-| Keep the parish library on GitHub instead of Google Drive | [Parish library on GitHub](Parish-Library-on-GitHub) |
+| Set up the parish library in Google Drive | [Parish library in Google Drive](Parish-Library-on-Google-Drive) |
+| Keep the parish library on GitHub instead | [Parish library on GitHub](Parish-Library-on-GitHub) |
 | See what a normal week looks like | [A week at a glance](A-Week-at-a-Glance) |
 | Plan Sundays, holy days and events | [Planning services](Planning-Services) |
 | Change the words, hymns, readings and psalm | [Editing items](Editing-Items) |
