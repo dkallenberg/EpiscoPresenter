@@ -45,7 +45,8 @@ four ways to keep the folder:
   1. **Repository**: the name, for example `stjames/stjames-library`.
   2. **Key**: paste the key (it starts `github_pat_`). Keep it like a
      password.
-  3. **Your name** (EpiscoPlanner), then **Save**.
+  3. **Your name** (EpiscoPlanner), then **Start** (or **Save**, when
+     the window was opened later from **⚙ Settings**).
 
   The app copies the library from GitHub to the computer (*Copying the
   library from GitHub to this computer…*, a few minutes the first time),

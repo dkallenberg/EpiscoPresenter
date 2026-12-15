@@ -97,17 +97,18 @@ the key can change the library.
 On every computer with EpiscoPlanner or EpiscoPresenter, with the
 repository's name and the key from whoever set GitHub up:
 
-1. **⚙ Settings → Parish library folder…** (or **Parish library: Google
-   Drive…**) → the **GitHub** tab.
+1. The **GitHub** tab: in EpiscoPlanner's **Welcome** window, which opens
+   by itself the first time, or later from **⚙ Settings → Parish library
+   folder…** (or **Parish library: Google Drive…**).
 2. **Repository:** `owner/name`, for example `stjames/stjames-library`, or
    paste the repository's github.com address.
 3. **Key:** paste the key. It's kept in the app's settings folder on this
    computer, readable only by your user account.
 4. In EpiscoPlanner, **your name**: it's shown to others as who changed
    what, and names each save in GitHub's history.
-5. Click **Save**.
+5. Click **Start** in the Welcome window, or **Save** from ⚙ Settings.
 
-**Save** checks the key with a real change to the repository. A key whose
+**Start** (or **Save**) checks the key with a real change to the repository. A key whose
 Contents permission is only *Read-only* is refused, with a message saying
 how to fix it.
 

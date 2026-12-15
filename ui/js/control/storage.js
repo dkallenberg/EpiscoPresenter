@@ -3,7 +3,7 @@
 // folder in use; the first run asks for both.
 
 import { listen } from "/js/bridge.js";
-import { app, call, el, toast, helpLink } from "/js/control/util.js";
+import { app, call, el, toast, helpLink, openHelp } from "/js/control/util.js";
 
 let info = null;
 let drive = null; // the Google Drive connection (drive_status)
@@ -275,7 +275,8 @@ export function openLibrarySettings(welcome = false) {
       el(
         "p.muted.small",
         {},
-        "The key is a fine-grained personal access token made on github.com (Settings → Developer settings → Fine-grained tokens) for this repository only, with Contents: Read and write. It is kept on this computer, readable only by you.",
+        "Ask whoever set up the parish's repository for its name and the key; you don't need a GitHub account. The key is kept on this computer, readable only by you. ",
+        el("button.link.small", { type: "button", title: "The user guide, in the browser", onclick: () => openHelp("Parish-Library-on-GitHub#setting-up-github-once-for-the-parish") }, "Setting up the repository and the key (once, by one person)"),
       ),
       el("div.modal-actions.left", {}, ghForget),
       ghStatus,
