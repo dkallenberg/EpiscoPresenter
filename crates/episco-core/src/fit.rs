@@ -79,6 +79,7 @@ pub fn slide_type(output: Output, layout: Layout, category: ElementCategory) -> 
             Layout::Lyrics => Some("sanctuary.hymn"),
             Layout::InfoBar | Layout::LowerThird => None,
             _ if category == ElementCategory::Homily => Some("sanctuary.sermon"),
+            _ if category == ElementCategory::Anthem => Some("sanctuary.anthem"),
             _ if category == ElementCategory::Psalm => Some("sanctuary.psalm"),
             _ => Some("sanctuary.prayer"),
         },

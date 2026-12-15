@@ -92,6 +92,14 @@ function builtinSamples(type) {
           slide: { heading: "The Sermon", section_start: true, blocks: [para(null, "The Very Rev. Jane Doe", "Rector")] },
         },
       ];
+    case "anthem":
+      return [
+        {
+          label: "Anthem",
+          cue: makeCue("Offertory Anthem", "anthem", { title: "Ave verum corpus" }, [], [["composer", "W. A. Mozart"]]),
+          slide: { heading: "Offertory Anthem", section_start: true, blocks: [para(null, "Ave verum corpus, W. A. Mozart")] },
+        },
+      ];
     case "title":
       return [
         {
