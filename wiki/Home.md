@@ -12,8 +12,8 @@ Two desktop apps (Mac and Windows) for Episcopal worship:
 
 Both apps share one **parish library folder**, usually a shared Google
 Drive folder that the apps reach themselves (no Google Drive for desktop
-needed), so a service planned in EpiscoPlanner is ready on the
-presentation computer on Sunday morning. Each computer works from its own
+needed), or a private GitHub repository, so a service planned in
+EpiscoPlanner is ready on the presentation computer on Sunday morning. Each computer works from its own
 copy, so the internet can't hold up a service.
 
 Download the apps from the
@@ -34,6 +34,7 @@ title, which opens the part of the guide about that window.
 | --- | --- |
 | Install the apps | [Installing](Installing) |
 | Set the apps up the first time | [First-time setup](First-Time-Setup) |
+| Keep the parish library on GitHub instead of Google Drive | [Parish library on GitHub](Parish-Library-on-GitHub) |
 | See what a normal week looks like | [A week at a glance](A-Week-at-a-Glance) |
 | Plan Sundays, holy days and events | [Planning services](Planning-Services) |
 | Change the words, hymns, readings and psalm | [Editing items](Editing-Items) |

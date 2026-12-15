@@ -8,6 +8,8 @@ Print this and keep it at the presentation desk. The details are in
 - [ ] The service is marked **✓ Ready** on the Services screen.
 - [ ] **⚙ Settings → Parish library folder…** says **✓ In step with Google
       Drive** (or Google Drive for desktop's icon says it's up to date).
+      With the library on GitHub: the service has no **⇡ Not sent yet**
+      and the Parish library says **✓ In step with GitHub**.
 - [ ] Only then shut down, close the lid or let it sleep. Changes made
       just before go up only when it's back on.
 

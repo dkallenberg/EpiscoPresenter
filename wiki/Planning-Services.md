@@ -183,7 +183,9 @@ Drive (signed in from the app), the note beside it says whether it has
 reached Drive: **Uploading to Drive…**, then **Uploaded to Drive ✓**. Wait for
 *Uploaded* before shutting the computer down; if you close the planner
 sooner, it asks whether to wait for the upload first. (With Google Drive for
-desktop, its own icon shows when the upload is done.)
+desktop, its own icon shows when the upload is done. With the library on
+GitHub, **⇡ Not sent yet** beside the service on the Services screen shows
+until it has gone: see [Parish library on GitHub](Parish-Library-on-GitHub#day-to-day).)
 
 ## Sending a service to the presentation computer
 

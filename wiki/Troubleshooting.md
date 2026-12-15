@@ -51,7 +51,8 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 * On the presentation computer, check **⚙ Settings → Parish library folder…**
   is the same shared folder. Hover over it: it should say it is in step.
   With a folder synced by Google Drive for desktop, check Drive is running
-  and the folder is **Available offline**.
+  and the folder is **Available offline**. With the library on GitHub, see
+  [Parish library on GitHub](Parish-Library-on-GitHub#the-service-didnt-arrive-on-the-presentation-computer).
 * Give it a minute: services are checked for about once a minute.
 * **⇣ Still arriving** on its card in the services list means the plan is
   there but some of its texts aren't yet. The presentation computer waits
@@ -128,7 +129,10 @@ The parish library folder can't be reached. Hover over **⚙ Settings →
 Parish library folder…** to see why. With the app connected to Google Drive
 itself, it's usually no internet, or the sign-in has lapsed: open
 **Parish library folder…** and **Sign in with Google…** again. With Google
-Drive for desktop, it isn't running or isn't signed in. Either way the app
+Drive for desktop, it isn't running or isn't signed in. With the library on
+GitHub, the message says what's wrong (most often an expired key): see
+[Parish library on GitHub](Parish-Library-on-GitHub#when-something-is-wrong).
+Either way the app
 keeps working from this computer's copy and catches up by itself.
 
 *"N files could not be copied yet"* means most of the folder is in step but

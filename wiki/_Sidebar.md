@@ -3,6 +3,7 @@
 **Getting going**
 * [Installing](Installing)
 * [First-time setup](First-Time-Setup)
+* [Parish library on GitHub](Parish-Library-on-GitHub)
 * [A week at a glance](A-Week-at-a-Glance)
 
 **Planning (EpiscoPlanner)**
