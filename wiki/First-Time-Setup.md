@@ -32,10 +32,24 @@ four ways to keep the folder:
   minutes: see `docs/google-drive.md` in the project.
 * **GitHub**: a private repository on github.com holds the library. Each
   save (a service with all its texts) arrives on the other computers whole,
-  and every earlier version is kept. On the **GitHub** tab, enter the
-  repository (`owner/name`) and the parish's key, then **Save**. Setting
-  up the repository and the key takes about 10 minutes, once: see
-  [Parish library on GitHub](Parish-Library-on-GitHub).
+  and every earlier version is kept.
+
+  **One person sets it up, once** (about 10 minutes): they make the
+  parish's repository and its key on github.com, connect their own
+  computer first so it fills the repository with the library, and then
+  give everyone else the repository's name and the key. See
+  [Parish library on GitHub](Parish-Library-on-GitHub#setting-up-github-once-for-the-parish).
+
+  **Everyone else** needs no GitHub account. Ask that person for the
+  repository's name and the key, and on the **GitHub** tab:
+  1. **Repository**: the name, for example `stjames/stjames-library`.
+  2. **Key**: paste the key (it starts `github_pat_`). Keep it like a
+     password.
+  3. **Your name** (EpiscoPlanner), then **Save**.
+
+  The app copies the library from GitHub to the computer (*Copying the
+  library from GitHub to this computer…*, a few minutes the first time),
+  then keeps it in step every 15 seconds.
 * **A folder on this computer**: a folder that everyone can reach some
   other way, for example one synced by *Google Drive for desktop* or
   Dropbox. On the presentation computer, mark it **Available offline** so

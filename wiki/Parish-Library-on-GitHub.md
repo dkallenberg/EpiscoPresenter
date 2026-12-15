@@ -6,6 +6,17 @@ talk to GitHub themselves: nobody needs Git, a command line or GitHub
 Desktop. This way is newer than Google Drive and still being tried, so
 read [Why GitHub](#why-github) before choosing it.
 
+**Who does what:**
+
+* **One person** (the rector, parish administrator or whoever looks after
+  the computers) sets GitHub up, once: the repository and the key
+  ([Setting up GitHub](#setting-up-github-once-for-the-parish)), then
+  connects their own computer first.
+* **Everyone else** only needs the repository's name and the key from that
+  person, and enters them on their own computer
+  ([Connecting each computer](#connecting-each-computer)). They don't need
+  a GitHub account.
+
 ## Why GitHub
 
 A shared folder moves files one at a time, in its own order, and never
@@ -31,7 +42,9 @@ computers whole, or not at all:
 
 ## Setting up GitHub, once for the parish
 
-This takes about 10 minutes, at **github.com** in a web browser.
+One person does this, about 10 minutes at **github.com** in a web
+browser. Everyone else can skip to
+[Connecting each computer](#connecting-each-computer).
 
 ### 1. An account
 
@@ -67,9 +80,11 @@ change this one repository and nothing else.
 6. Click **Generate token**, and **copy** it straight away: it starts
    `github_pat_` and GitHub shows it only once.
 
-Keep the key safe and give it to each computer's user as you would a
-password (not in an email to a list). Anyone with it can change the
-library.
+Then connect your own computer first (next section), so the repository
+holds the library before anyone else connects. Then give each person the
+**repository's name** (for example `stjames/stjames-library`) and the
+**key**, as you would a password (not in an email to a list). Anyone with
+the key can change the library.
 
 > **Each person their own key (optional).** People with their own GitHub
 > accounts can be added to the repository (in the repository, **Settings →
@@ -79,7 +94,8 @@ library.
 
 ## Connecting each computer
 
-On every computer with EpiscoPlanner or EpiscoPresenter:
+On every computer with EpiscoPlanner or EpiscoPresenter, with the
+repository's name and the key from whoever set GitHub up:
 
 1. **⚙ Settings → Parish library folder…** (or **Parish library: Google
    Drive…**) → the **GitHub** tab.
@@ -95,9 +111,9 @@ On every computer with EpiscoPlanner or EpiscoPresenter:
 Contents permission is only *Read-only* is refused, with a message saying
 how to fix it.
 
-* **The first computer** fills the empty repository with its library.
-  (Choose the computer with the most complete library, normally the
-  rector's or the parish administrator's.)
+* **The first computer** (the person who set GitHub up) fills the empty
+  repository with its library. (Choose the computer with the most complete
+  library, normally the rector's or the parish administrator's.)
 * **Every other computer** copies the library down: *Copying the library
   from GitHub to this computer…* until it's done, a few minutes the first
   time.
