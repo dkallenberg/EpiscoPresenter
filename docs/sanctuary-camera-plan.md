@@ -6,10 +6,9 @@ Live camera background and look, ⚙ Settings → Sanctuary camera…).
 camera access inside the app works on macOS (step 2 below). Still to try:
 the ATEM itself on the sanctuary Mac. What changed from the plan:
 
-* The camera **comes down on the next slide** (and with Clear All and Before
-  the service), as Clear Text does, so an operator who forgets it cannot
-  leave the congregation without the words. A planned item uses the Live
-  camera look instead.
+* The camera **stays up until the operator turns it off** (Camera again,
+  Clear All or Before the service); moving between slides leaves it up.
+  A planned item uses the Live camera look instead.
 * The chosen camera is kept in the app's own storage on that computer
   (by name), not in `node.json`: it is set in the app, never by hand.
   Until one is chosen the app never opens a camera, so a computer without

@@ -29,7 +29,7 @@ function showStatus() {
     ? "No camera is chosen for the sanctuary yet: ⚙ Settings → Sanctuary camera…"
     : problem
       ? `${problem}: ${s.message || chosen}. The slide stays up until it is back. ⚙ Settings → Sanctuary camera… (C)`
-      : `${chosen} full screen on the sanctuary; the live stream carries on. The next slide takes it down (C)`;
+      : `${chosen} full screen on the sanctuary; the live stream carries on. It stays up across slides until you turn it off (C)`;
 }
 
 export function initCameraButton() {
@@ -109,7 +109,7 @@ export async function openCameraSettings() {
       el(
         "p.small",
         {},
-        "The camera the sanctuary screen shows: the video switcher's USB output (an ATEM shows up as a webcam, with the stream's words already on it), a USB HDMI capture device or any webcam on this computer. The Camera button (key C) puts it full screen on the sanctuary in place of the slide until the next slide; the look ",
+        "The camera the sanctuary screen shows: the video switcher's USB output (an ATEM shows up as a webcam, with the stream's words already on it), a USB HDMI capture device or any webcam on this computer. The Camera button (key C) puts it full screen on the sanctuary in place of the slide until it is pressed again; the look ",
         el("em", {}, "Live camera: what the stream shows"),
         " does it for a planned item. The live stream is not changed.",
       ),

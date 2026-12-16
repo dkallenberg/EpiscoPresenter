@@ -36,7 +36,8 @@ pub struct PresentationState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stage_message: Option<String>,
     /// The live camera full screen on the sanctuary in place of the slide
-    /// (the live stream carries on). Reset by navigation.
+    /// (the live stream carries on). It stays up across slides until the
+    /// operator takes it down (Camera, Clear All or Before the service).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub camera: bool,
 }
@@ -150,7 +151,6 @@ impl PresentationState {
         self.active = Some(pos);
         self.text_cleared = false;
         self.media_cleared = false;
-        self.camera = false;
     }
 }
 
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn the_camera_comes_down_on_the_next_slide() {
+    fn the_camera_stays_up_until_the_operator_takes_it_down() {
         let outline = [3];
         let mut s = PresentationState::default();
         s.apply(&Command::Next, &outline);
@@ -268,7 +268,12 @@ mod tests {
         s.apply(&Command::ClearText, &outline);
         assert!(s.camera);
         s.apply(&Command::Next, &outline);
-        assert!(!s.camera, "a new slide replaces the camera");
+        assert!(s.camera, "a new slide leaves the camera up");
+        s.apply(&Command::Prev, &outline);
+        s.apply(&Command::GoTo { cue: 0, slide: 2 }, &outline);
+        assert!(s.camera);
+        assert!(s.apply(&Command::ToggleCamera, &outline));
+        assert!(!s.camera, "the Camera button takes it down");
         s.apply(&Command::SetCamera { on: true }, &outline);
         assert!(!s.apply(&Command::SetCamera { on: true }, &outline), "no change, no new revision");
         s.apply(&Command::ClearAll, &outline);
