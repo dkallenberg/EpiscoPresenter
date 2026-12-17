@@ -56,12 +56,12 @@ Christmas set), a colour, or a special day (a patronal festival).
 
    | Place | Used for |
    | --- | --- |
-   | Sanctuary · prayers | the light glass behind prayers |
-   | Sanctuary · readings and title cards | the coloured glass |
-   | Sanctuary · psalms | (optional: the coloured glass otherwise) |
+   | Sanctuary · prayers | light middle panel behind dark text |
+   | Sanctuary · title cards | darker middle panel behind light text |
+   | Sanctuary · psalms | dark charcoal middle panel behind light text |
    | Sanctuary · hymn words | (optional: black otherwise) |
    | Live stream · prayers | text at the left, camera at the right |
-   | Live stream · hymns | the wide text panel |
+   | Live stream · hymns | the wide text panel light in color |
    | Live stream · bar across the bottom | psalms, Eucharistic Prayer, Gospel |
    | Live stream · lower third | readings, sermon, announcements |
    | Live stream · lower-third box | the box alone, on a transparent background (PNG) |
