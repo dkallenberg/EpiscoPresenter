@@ -9,12 +9,12 @@ import { app, call, el, helpLink, toast } from "/js/control/util.js";
 
 /** The places a set has a picture for (bgsets.rs ROLES), with what each is for. */
 export const PLACES = [
-  ["glass-light", "Sanctuary · prayers", "The light glass behind prayers and responses."],
-  ["glass-dark", "Sanctuary · readings and title cards", "The coloured glass."],
-  ["glass-charcoal", "Sanctuary · psalms", "Without one, the coloured glass is used."],
+  ["glass-light", "Sanctuary · prayers", "Light middle panel behind dark text."],
+  ["glass-dark", "Sanctuary · title cards", "Darker middle panel behind light text."],
+  ["glass-charcoal", "Sanctuary · psalms", "Dark charcoal middle panel behind light text. Without one, the title-card picture is used."],
   ["lyrics", "Sanctuary · hymn words", "Without one, hymns are on black."],
   ["panel-dark", "Live stream · prayers", "Text at the left, the camera at the right."],
-  ["panel-light", "Live stream · hymns", "The wide text panel."],
+  ["panel-light", "Live stream · hymns", "The wide text panel, light in colour."],
   ["bar-bottom", "Live stream · bar across the bottom", "Psalms, the Eucharistic Prayer, the Gospel."],
   ["lower-third", "Live stream · lower third", "Readings, the sermon, announcements."],
   ["lower-third-frame", "Live stream · lower-third box", "The box alone on a transparent background (PNG), drawn over the key colour."],
