@@ -131,9 +131,6 @@ backgrounds/sets/christmas/
 * `dark_text`: the set's lower-third box is light, so its words are drawn
   dark.
 
-Ready-made sets to copy in are in `examples/background-sets/` (a
-Christmas Eve set: midnight-blue and gold glass with the Star of Bethlehem).
-
 The old paper (`ui/backgrounds/paper/`, drawn by `tools/backgrounds/paper.py`)
 is the same in every colour and season. `paper-bar` is transparent above the
 paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
