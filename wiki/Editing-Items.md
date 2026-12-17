@@ -176,6 +176,8 @@ on old paper with dark text on the sanctuary screen, and on the live
 stream the whole reading is in an old-paper bar across the lower third,
 with the camera above. (A reading given a background of its own, or the
 service's own look for readings, is kept instead.)
+The Gospel works the same way: its scripture goes on old paper on both
+screens, and its music and announcement keep the usual bar on the stream.
 
 ## The Psalm
 

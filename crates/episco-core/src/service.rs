@@ -505,9 +505,13 @@ impl Cue {
         let reading = matches!(category, ElementCategory::Reading | ElementCategory::Gospel)
             && document.meta.extra(SLIDE_TEXT) != Some("true");
         let keep = |b: &Block| !(reading && matches!(b, Block::Paragraph { role: None, .. }));
-        let paper = category == ElementCategory::Reading
-            && !reading
-            && self.sanctuary == ResolvedLook::complete(&default_look(category, Output::Sanctuary));
+        let text_shown = matches!(category, ElementCategory::Reading | ElementCategory::Gospel) && !reading;
+        let paper = text_shown && self.sanctuary == ResolvedLook::complete(&default_look(category, Output::Sanctuary));
+        // The Gospel keeps its glass bar on the stream for the music and the
+        // announcement; its scripture goes on the paper bar (same text area).
+        let paper_stream = text_shown
+            && category == ElementCategory::Gospel
+            && self.stream == ResolvedLook::complete(&default_look(category, Output::Stream));
         let none = crate::template::Templates::new();
         let templates = ctx.templates.unwrap_or(&none);
         // Made slides (and imported pages) stay as made on both screens.
@@ -534,15 +538,21 @@ impl Cue {
         *slides = fitted.steps;
         *stream_slides = fitted.stream;
         *stream_at = fitted.stream_at;
-        // A reading's text on the sanctuary: its scripture slides on old
-        // paper, its title and responses still title cards; unless the
-        // reading (or the service, for readings) has a look of its own.
+        // A reading's or the Gospel's text on the sanctuary: its scripture
+        // slides on old paper, its title and responses still title cards;
+        // unless the item (or the service, for its type) has a look of its own.
+        let scripture = |s: &Slide| s.blocks.iter().any(|b| matches!(b, Block::Paragraph { role: None, .. }));
         if paper {
             let look = ResolvedLook::complete(&reading_text_look(Output::Sanctuary));
-            for slide in slides.iter_mut() {
-                if slide.blocks.iter().any(|b| matches!(b, Block::Paragraph { role: None, .. })) {
-                    slide.sanctuary = Some(look.clone());
-                }
+            for slide in slides.iter_mut().filter(|s| scripture(s)) {
+                slide.sanctuary = Some(look.clone());
+            }
+        }
+        if paper_stream {
+            let look = ResolvedLook::complete(&reading_text_look(Output::Stream));
+            let list = if stream_slides.is_empty() { &mut *slides } else { &mut *stream_slides };
+            for slide in list.iter_mut().filter(|s| scripture(s)) {
+                slide.stream = Some(look.clone());
             }
         }
         // A reading shown by its title: a step for the operator between the
@@ -1580,6 +1590,21 @@ mod tests {
         assert_eq!(cue.slide(1).unwrap().sanctuary.as_ref().unwrap().tone, TextTone::Dark);
         assert_eq!(cue.stream.background, crate::look::PAPER_BAR);
         assert_eq!(cue.stream.layout, Layout::BottomBar);
+        // The Gospel: its text slides on paper on both screens, its
+        // announcement and responses as before.
+        let gospel: LiturgyDocument = "---\ntitle: The Holy Gospel\ntype: gospel\nslide_text: true\n---\n# The Holy Gospel\n---\n[Deacon] The Holy Gospel of our Lord Jesus Christ according to Luke.\n[People] **Glory to you, Lord Christ.**\n---\nIn those days a decree went out from Emperor Augustus.\n---\n[Deacon] The Gospel of the Lord.\n[People] **Praise to you, Lord Christ.**\n".parse().unwrap();
+        let g = Cue::liturgy("g", gospel, None, CueOverrides::default());
+        assert_eq!(g.stream.background, "builtin:bar-bottom");
+        let on_paper = |s: &Slide| s.blocks.iter().any(|b| matches!(b, Block::Paragraph { role: None, .. }));
+        let CueContent::Liturgy { slides, stream_slides, .. } = &g.content else { panic!() };
+        let stream = if stream_slides.is_empty() { slides } else { stream_slides };
+        for s in slides {
+            assert_eq!(s.sanctuary.as_ref().map(|l| l.background.as_str()), on_paper(s).then_some(crate::look::PAPER));
+        }
+        for s in stream {
+            assert_eq!(s.stream.as_ref().map(|l| l.background.as_str()), on_paper(s).then_some(crate::look::PAPER_BAR));
+        }
+        assert!(slides.iter().any(on_paper) && stream.iter().any(on_paper));
         // A reading given its own sanctuary look keeps it on every slide.
         let mut own = CueOverrides::default();
         own.looks.sanctuary.background = Some("#000000".into());
