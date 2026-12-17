@@ -50,6 +50,7 @@ paths.
 | Psalm | Glass · charcoal, centered, light text | Stream bottom bar |
 | Gospel | Glass · colour, centered, light text | Stream bottom bar |
 | Reading, sermon, anthem, announcements | Glass · colour, centered, light text | Key colour, lower third |
+| Reading with its text shown (`slide_text: true`) | Title and responses as above; the scripture slides on Old paper (`builtin:paper`), dark text | Old paper across the lower third (`builtin:paper-bar`, over the key colour), bottom bar, dark text |
 
 Before the first cue, the stream shows the **Welcome window** design. Its
 info bar has three lines: the service, date and time ("The Holy Eucharist
@@ -116,6 +117,10 @@ backgrounds/sets/christmas/
 
 Ready-made sets to copy in are in `examples/background-sets/` (a
 Christmas Eve set: midnight-blue and gold glass with the Star of Bethlehem).
+
+The old paper (`ui/backgrounds/paper/`, drawn by `tools/backgrounds/paper.py`)
+is the same in every colour and season. `paper-bar` is transparent above the
+paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
 
 ## Text areas (for making your own backgrounds)
 

@@ -147,6 +147,8 @@ export const BUILTIN_LABELS = {
   "builtin:panel-light": "Stream panel · light",
   "builtin:bar-bottom": "Stream bottom bar",
   "builtin:window": "Welcome window",
+  "builtin:paper": "Old paper (reading text)",
+  "builtin:paper-bar": "Old paper across the lower third (reading text)",
   key: "Key colour (lower third)",
   camera: "Live camera: what the stream shows",
   "#000000": "Black",
@@ -307,9 +309,18 @@ export function lowerThirdText(color, season, chosen = null) {
   return artworkSet(color, season)?.lowerThirdText ?? null;
 }
 
+/** Old paper for a reading's text, the same in every colour and season:
+ *  full screen (sanctuary), and across the lower third with the rest
+ *  transparent, drawn over the key colour (stream). */
+const PAPER = { paper: "/backgrounds/paper/paper.webp", "paper-bar": "/backgrounds/paper/paper-bar.webp" };
+
+/** Drawn over the stream's key colour (transparent above the paper). */
+export const OVER_KEY = new Set(["builtin:paper-bar"]);
+
 /** URL for a built-in background in a liturgical colour, or null. */
 export function builtinUrl(name, color, season, chosen = null) {
   const id = name.replace(/^builtin:/, "");
+  if (PAPER[id]) return PAPER[id];
   const art = artworkUrl(id, color, season, chosen);
   if (art) return art;
   const design = DESIGNS[id];
