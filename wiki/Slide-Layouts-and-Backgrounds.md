@@ -54,23 +54,24 @@ Christmas set), a colour, or a special day (a patronal festival).
    A set with nothing ticked is used only by the services that choose it.
 3. Add its **Pictures**, each 1920 × 1080, one for each place:
 
-   | Place | Used for |
-   | --- | --- |
-   | Sanctuary · prayers | light middle panel behind dark text |
-   | Sanctuary · title cards | darker middle panel behind light text |
-   | Sanctuary · psalms | dark charcoal middle panel behind light text |
-   | Sanctuary · hymn words | (optional: black otherwise) |
-   | Live stream · prayers | text at the left, camera at the right |
-   | Live stream · hymns | the wide text panel light in color |
-   | Live stream · bar across the bottom | psalms, Eucharistic Prayer, Gospel |
-   | Live stream · lower third | readings, sermon, announcements |
-   | Live stream · lower-third box | the box alone, on a transparent background (PNG) |
-   | Live stream · welcome window | before and after the service |
+   | Place | File name | Used for |
+   | --- | --- | --- |
+   | Sanctuary · prayers | `sanctuary-prayers` | light middle panel behind dark text |
+   | Sanctuary · title cards | `sanctuary-title` | darker middle panel behind light text |
+   | Sanctuary · psalms | `sanctuary-psalms` | dark charcoal middle panel behind light text |
+   | Sanctuary · hymn words | `sanctuary-hymn` | (optional: black otherwise) |
+   | Live stream · prayers | `stream-prayers` | text at the left, camera at the right |
+   | Live stream · hymns | `stream-hymn` | the wide text panel light in color |
+   | Live stream · bar across the bottom | `stream-bar-bottom` | psalms, Eucharistic Prayer, Gospel |
+   | Live stream · lower third | `stream-lower-third` | readings, sermon, announcements |
+   | Live stream · lower-third box | `stream-lower-third-box` | the box alone, on a transparent background (PNG) |
+   | Live stream · welcome window | `stream-welcome` | before and after the service |
 
    **Choose…** on a place adds its picture. **Add pictures…** adds several
-   at once if their file names say their place (`glass-light.png`,
-   `Christmas panel dark.jpg` …). A place without a picture uses the
-   built-in artwork.
+   at once if their file names say their place (`sanctuary-prayers.png`,
+   `Christmas stream prayers.jpg` …). A place without a picture uses the
+   built-in artwork. Sets made with the older names (`glass-light.png` …)
+   still work.
 4. If the lower-third box is light, tick **The lower-third box is light**
    so its words are drawn dark.
 

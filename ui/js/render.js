@@ -9,7 +9,7 @@
 
 import { assetUrl, backgroundUrl } from "/js/bridge.js";
 import { cameraLive, cameraVideo } from "/js/camera.js";
-import { builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
+import { OVER_KEY, builtinUrl, lowerThirdFrame, lowerThirdText } from "/js/backgrounds.js";
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
 import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
@@ -64,6 +64,8 @@ export function backgroundCss(service, cue, value, fit = "fill") {
   if (/^(#|rgb|hsl)/i.test(value)) return value;
   const url = builtinUrl(value, color, seasonOf(service, cue), service?.background_set) ?? backgroundUrl(service, value);
   const size = { fill: "cover", fit: "contain", stretch: "100% 100%" }[fit] ?? "cover";
+  // Paper across the lower third: the key colour (the camera) above it.
+  if (OVER_KEY.has(value)) return `${keyColor(service)} url("${url}") center / 100% 100% no-repeat`;
   return `#000 url("${url}") center / ${size} no-repeat`;
 }
 

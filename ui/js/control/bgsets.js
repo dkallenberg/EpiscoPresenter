@@ -9,12 +9,12 @@ import { app, call, el, helpLink, toast } from "/js/control/util.js";
 
 /** The places a set has a picture for (bgsets.rs ROLES), with what each is for. */
 export const PLACES = [
-  ["glass-light", "Sanctuary · prayers", "The light glass behind prayers and responses."],
-  ["glass-dark", "Sanctuary · readings and title cards", "The coloured glass."],
-  ["glass-charcoal", "Sanctuary · psalms", "Without one, the coloured glass is used."],
+  ["glass-light", "Sanctuary · prayers", "Light middle panel behind dark text."],
+  ["glass-dark", "Sanctuary · title cards", "Darker middle panel behind light text."],
+  ["glass-charcoal", "Sanctuary · psalms", "Dark charcoal middle panel behind light text. Without one, the title-card picture is used."],
   ["lyrics", "Sanctuary · hymn words", "Without one, hymns are on black."],
   ["panel-dark", "Live stream · prayers", "Text at the left, the camera at the right."],
-  ["panel-light", "Live stream · hymns", "The wide text panel."],
+  ["panel-light", "Live stream · hymns", "The wide text panel, light in colour."],
   ["bar-bottom", "Live stream · bar across the bottom", "Psalms, the Eucharistic Prayer, the Gospel."],
   ["lower-third", "Live stream · lower third", "Readings, the sermon, announcements."],
   ["lower-third-frame", "Live stream · lower-third box", "The box alone on a transparent background (PNG), drawn over the key colour."],
@@ -83,7 +83,7 @@ export async function openBackgroundSets(select = null) {
     const add = async (role = null) => {
       const unknown = await call("background_set_add_pictures", { id: s.id, role });
       if (unknown === undefined) return;
-      if (unknown.length) toast(`Not added (name each file for its place, e.g. glass-light.png): ${unknown.join(", ")}`, "warn");
+      if (unknown.length) toast(`Not added (name each file for its place, e.g. sanctuary-prayers.png): ${unknown.join(", ")}`, "warn");
       await reload();
     };
     const remove = async (role) => {
@@ -123,7 +123,7 @@ export async function openBackgroundSets(select = null) {
         el("strong", {}, "Pictures"),
         el("span.muted.small", {}, " 1920 × 1080. A place without a picture uses the built-in artwork."),
         el("span.spacer"),
-        el("button.small.primary", { disabled: app.readonly, title: "Choose several at once: each goes in the place its file name says (glass-light.png, panel-dark.jpg …)", onclick: () => add(null) }, "Add pictures…"),
+        el("button.small.primary", { disabled: app.readonly, title: "Choose several at once: each goes in the place its file name says (sanctuary-prayers.png, stream-prayers.jpg …)", onclick: () => add(null) }, "Add pictures…"),
       ),
       el("div.bgset-grid", {}, tiles),
       el("div.bgset-delete", {}, el("button.small.danger-btn", { disabled: app.readonly, onclick: del }, "Delete this set")),

@@ -50,6 +50,8 @@ paths.
 | Psalm | Glass · charcoal, centered, light text | Stream bottom bar |
 | Gospel | Glass · colour, centered, light text | Stream bottom bar |
 | Reading, sermon, anthem, announcements | Glass · colour, centered, light text | Key colour, lower third |
+| Reading with its text shown (`slide_text: true`) | Title and responses as above; the scripture slides on Old paper (`builtin:paper`), dark text | Old paper across the lower third (`builtin:paper-bar`, over the key colour), bottom bar, dark text |
+| Gospel with its text shown | As a reading's: title and responses as above, the scripture slides on Old paper | The music and the announcement in the bottom bar as above; the scripture slides on the paper bar |
 
 Before the first cue, the stream shows the **Welcome window** design. Its
 info bar has three lines: the service, date and time ("The Holy Eucharist
@@ -81,8 +83,9 @@ is drawn in the liturgical colour with the same geometry.
 
 Hymn words on the sanctuary screen (`builtin:lyrics`) are on black, or on
 the season's own hymn background where its set has one (Blood Red, Black). To add a set to the app itself, put images named like those in
-`green/` (1920×1080) into a new folder under `ui/backgrounds/` and add it to
-`ARTWORK` and `artworkSet` in `ui/js/backgrounds.js`.
+`green/` (1920×1080; the names are in `FILE_NAMES` in `ui/js/backgrounds.js`)
+into a new folder under `ui/backgrounds/` and add it to `ARTWORK` and
+`artworkSet` there.
 
 ## The parish's own background sets
 
@@ -94,15 +97,29 @@ with the rest of `backgrounds/`:
 ```text
 backgrounds/sets/christmas/
   set.json            {"name": "Christmas", "colors": ["White"], "seasons": ["Christmas"], "dark_text": true}
-  glass-light.jpg     panel-dark.png     lower-third-frame.png …
+  sanctuary-prayers.jpg   stream-prayers.png   stream-lower-third-box.png …
 ```
 
-* The pictures are named by their place, as in the built-in sets:
-  `glass-light`, `glass-dark`, `glass-charcoal`, `lyrics`, `panel-dark`,
-  `panel-light`, `bar-bottom`, `lower-third`, `lower-third-frame`,
-  `window` (`.png`, `.jpg`, `.webp` or `.gif`). **Add pictures…** takes
-  several at once and puts each where its file name says ("Christmas glass
-  light.jpg" is `glass-light`).
+* The pictures are named by their place, as in the built-in sets
+  (`.png`, `.jpg`, `.webp` or `.gif`):
+
+  | File name | Place | Built-in background (in looks and plans) |
+  | --- | --- | --- |
+  | `sanctuary-prayers` | Sanctuary · prayers | `builtin:glass-light` |
+  | `sanctuary-title` | Sanctuary · title cards | `builtin:glass-dark` |
+  | `sanctuary-psalms` | Sanctuary · psalms | `builtin:glass-charcoal` |
+  | `sanctuary-hymn` | Sanctuary · hymn words | `builtin:lyrics` |
+  | `stream-prayers` | Live stream · prayers | `builtin:panel-dark` |
+  | `stream-hymn` | Live stream · hymns | `builtin:panel-light` |
+  | `stream-bar-bottom` | Live stream · bar across the bottom | `builtin:bar-bottom` |
+  | `stream-lower-third` | Live stream · lower third | `key` with the box |
+  | `stream-lower-third-box` | Live stream · lower-third box | (drawn over the key colour) |
+  | `stream-welcome` | Live stream · welcome window | `builtin:window` |
+
+  **Add pictures…** takes several at once and puts each where its file name
+  says ("Christmas sanctuary prayers.jpg" is Sanctuary · prayers). Sets made
+  before these names (`glass-light.jpg`, `panel-dark.png` …) are still read;
+  a picture added to such a set is saved under the new name.
 * `colors` and `seasons` say when the set is used (none: any). For a
   service's colour and season, the set naming both comes first, then one
   naming either; a set naming neither is used only when chosen.
@@ -110,9 +127,13 @@ backgrounds/sets/christmas/
   set** (`background_set` in the plan, the set's folder name).
 * A place a parish set has no picture for uses the built-in set's picture
   for the colour and season (or the drawn design); without
-  `glass-charcoal`, its `glass-dark` stands in.
+  `sanctuary-psalms`, its `sanctuary-title` stands in.
 * `dark_text`: the set's lower-third box is light, so its words are drawn
   dark.
+
+The old paper (`ui/backgrounds/paper/`, drawn by `tools/backgrounds/paper.py`)
+is the same in every colour and season. `paper-bar` is transparent above the
+paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
 
 ## Text areas (for making your own backgrounds)
 
@@ -137,7 +158,7 @@ the frame in the image.
 ## Keying the stream
 
 The lower-third box is the parish artwork: the season's panel with the gold
-border (`lower-third-frame.webp` in each set, cut out of the artwork onto a
+border (`stream-lower-third-box.webp` in each set, cut out of the artwork onto a
 transparent layer; the green set's for Red and Black). It is drawn over the
 flat key colour with any key colour, so the switcher keys everything but
 the box.

@@ -195,7 +195,7 @@ impl ResolvedLook {
 }
 
 /// Built-in backgrounds, drawn by the renderer in the cue's liturgical colour.
-pub const BUILTIN_BACKGROUNDS: [&str; 8] = [
+pub const BUILTIN_BACKGROUNDS: [&str; 10] = [
     "builtin:lyrics",
     "builtin:glass-light",
     "builtin:glass-dark",
@@ -204,7 +204,15 @@ pub const BUILTIN_BACKGROUNDS: [&str; 8] = [
     "builtin:panel-light",
     "builtin:bar-bottom",
     "builtin:window",
+    PAPER,
+    PAPER_BAR,
 ];
+
+/// Old paper, full screen: a reading's text on the sanctuary (dark text).
+pub const PAPER: &str = "builtin:paper";
+/// Old paper across the lower third, the key colour above it: a reading's
+/// text on the stream, in the bottom bar's text area.
+pub const PAPER_BAR: &str = "builtin:paper-bar";
 
 /// The stream key colour (configured per service; blue by default).
 pub const KEY_BACKGROUND: &str = "key";
@@ -260,6 +268,17 @@ pub fn default_look(category: ElementCategory, output: Output) -> Look {
             C::Psalm | C::EucharisticPrayer | C::Gospel => look("builtin:bar-bottom", L::BottomBar, T::Light),
             C::Reading | C::Homily | C::Anthem | C::Announcements => look(KEY_BACKGROUND, L::LowerThird, T::Light),
         },
+    }
+}
+
+/// A reading whose scripture is shown on the slides (`slide_text: true`):
+/// its text slides on old paper on the sanctuary (its title and responses
+/// stay title cards), and the whole reading on a paper bar across the lower
+/// third of the stream.
+pub fn reading_text_look(output: Output) -> Look {
+    match output {
+        Output::Sanctuary => look(PAPER, Layout::Centered, TextTone::Dark),
+        Output::Stream => look(PAPER_BAR, Layout::BottomBar, TextTone::Dark),
     }
 }
 
