@@ -114,6 +114,9 @@ backgrounds/sets/christmas/
 * `dark_text`: the set's lower-third box is light, so its words are drawn
   dark.
 
+Ready-made sets to copy in are in `examples/background-sets/` (a
+Christmas Eve set: midnight-blue and gold glass with the Star of Bethlehem).
+
 ## Text areas (for making your own backgrounds)
 
 Positions are percentages of a 16:9 canvas, so they hold for 1920×1080 or 1280×720.
