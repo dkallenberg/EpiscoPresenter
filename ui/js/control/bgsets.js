@@ -83,7 +83,7 @@ export async function openBackgroundSets(select = null) {
     const add = async (role = null) => {
       const unknown = await call("background_set_add_pictures", { id: s.id, role });
       if (unknown === undefined) return;
-      if (unknown.length) toast(`Not added (name each file for its place, e.g. glass-light.png): ${unknown.join(", ")}`, "warn");
+      if (unknown.length) toast(`Not added (name each file for its place, e.g. sanctuary-prayers.png): ${unknown.join(", ")}`, "warn");
       await reload();
     };
     const remove = async (role) => {
@@ -123,7 +123,7 @@ export async function openBackgroundSets(select = null) {
         el("strong", {}, "Pictures"),
         el("span.muted.small", {}, " 1920 × 1080. A place without a picture uses the built-in artwork."),
         el("span.spacer"),
-        el("button.small.primary", { disabled: app.readonly, title: "Choose several at once: each goes in the place its file name says (glass-light.png, panel-dark.jpg …)", onclick: () => add(null) }, "Add pictures…"),
+        el("button.small.primary", { disabled: app.readonly, title: "Choose several at once: each goes in the place its file name says (sanctuary-prayers.png, stream-prayers.jpg …)", onclick: () => add(null) }, "Add pictures…"),
       ),
       el("div.bgset-grid", {}, tiles),
       el("div.bgset-delete", {}, el("button.small.danger-btn", { disabled: app.readonly, onclick: del }, "Delete this set")),

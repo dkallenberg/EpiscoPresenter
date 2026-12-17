@@ -162,16 +162,30 @@ const cache = new Map();
 // it here.
 /** The parish's artwork, a set per season. The roles are the built-in
  *  designs they replace; a role a set lacks falls back to the drawn design. */
+/** The file each place's picture has in a set: what the place is for. */
+export const FILE_NAMES = {
+  "glass-light": "sanctuary-prayers",
+  "glass-dark": "sanctuary-title",
+  "glass-charcoal": "sanctuary-psalms",
+  lyrics: "sanctuary-hymn",
+  "panel-dark": "stream-prayers",
+  "panel-light": "stream-hymn",
+  "bar-bottom": "stream-bar-bottom",
+  "lower-third": "stream-lower-third",
+  "lower-third-frame": "stream-lower-third-box",
+  window: "stream-welcome",
+};
+const file = (dir, role) => `/backgrounds/${dir}/${FILE_NAMES[role]}.webp`;
 const set = (dir, extra = {}) => ({
-  "panel-dark": `/backgrounds/${dir}/panel-dark.webp`,
-  "panel-light": `/backgrounds/${dir}/panel-light.webp`,
-  "bar-bottom": `/backgrounds/${dir}/bar-bottom.webp`,
-  "lower-third": `/backgrounds/${dir}/lower-third.webp`,
-  "glass-light": `/backgrounds/${dir}/glass-light.webp`,
-  "glass-dark": `/backgrounds/${dir}/glass-dark.webp`,
-  "glass-charcoal": `/backgrounds/${dir}/glass-charcoal.webp`,
-  window: `/backgrounds/${dir}/window.webp`,
-  frame: `/backgrounds/${dir}/lower-third-frame.webp`,
+  "panel-dark": file(dir, "panel-dark"),
+  "panel-light": file(dir, "panel-light"),
+  "bar-bottom": file(dir, "bar-bottom"),
+  "lower-third": file(dir, "lower-third"),
+  "glass-light": file(dir, "glass-light"),
+  "glass-dark": file(dir, "glass-dark"),
+  "glass-charcoal": file(dir, "glass-charcoal"),
+  window: file(dir, "window"),
+  frame: file(dir, "lower-third-frame"),
   ...extra,
 });
 const ARTWORK = {
@@ -179,15 +193,15 @@ const ARTWORK = {
   // Christmas, Easter and the feasts.
   white: set("white", { lowerThirdText: "dark" }),
   // Advent (blue, or violet in Advent); the set has no charcoal glass.
-  advent: set("advent", { "glass-charcoal": "/backgrounds/advent/glass-dark.webp" }),
+  advent: set("advent", { "glass-charcoal": file("advent", "glass-dark") }),
   // Lent (violet); its dark glass serves for title cards and psalms alike.
-  lent: set("lent", { "glass-charcoal": "/backgrounds/lent/glass-dark.webp" }),
+  lent: set("lent", { "glass-charcoal": file("lent", "glass-dark") }),
   // Palm Sunday and Maundy Thursday (red in Holy Week), with its own hymn
   // background; its dark glass serves for psalms too.
-  bloodRed: set("blood-red", { "glass-charcoal": "/backgrounds/blood-red/glass-dark.webp", lyrics: "/backgrounds/blood-red/lyrics.webp" }),
+  bloodRed: set("blood-red", { "glass-charcoal": file("blood-red", "glass-dark"), lyrics: file("blood-red", "lyrics") }),
   // Good Friday and Holy Saturday (black), with its own hymn background; it
   // has no welcome window (the drawn one is used).
-  black: set("black", { window: null, lyrics: "/backgrounds/black/lyrics.webp" }),
+  black: set("black", { window: null, lyrics: file("black", "lyrics") }),
   // Pentecost and the other red days.
   brightRed: set("bright-red"),
 };

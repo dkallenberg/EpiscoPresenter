@@ -6,7 +6,7 @@ where it does on the parish artwork.
 
     python3 tools/backgrounds/christmas_eve.py [out_dir]
 
-Writes set.json and one picture per place (glass-light.webp …) into
+Writes set.json and one picture per place, by its file name (sanctuary-prayers.webp …) into
 out_dir (default: examples/background-sets/christmas-eve). Copy that folder
 into the parish library's backgrounds/sets/, or use ⚙ Settings →
 Background sets… → Add pictures… Needs Pillow.
@@ -326,6 +326,15 @@ def design(name, rand):
     return img
 
 
+# Each place's file name (src-tauri/src/bgsets.rs FILE_NAMES).
+FILE_NAMES = {
+    "glass-light": "sanctuary-prayers", "glass-dark": "sanctuary-title",
+    "glass-charcoal": "sanctuary-psalms", "lyrics": "sanctuary-hymn",
+    "panel-dark": "stream-prayers", "panel-light": "stream-hymn",
+    "bar-bottom": "stream-bar-bottom", "lower-third": "stream-lower-third",
+    "lower-third-frame": "stream-lower-third-box", "window": "stream-welcome",
+}
+
 PLACES = ["glass-light", "glass-dark", "glass-charcoal", "lyrics", "panel-dark",
           "panel-light", "bar-bottom", "lower-third", "lower-third-frame", "window"]
 
@@ -335,8 +344,9 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     for name in PLACES:
         img = design(name, random.Random(f"christmas-eve|{name}"))
-        finish(img, out / f"{name}.webp", alpha=(name == "lower-third-frame"))
-        print("wrote", out / f"{name}.webp")
+        path = out / f"{FILE_NAMES[name]}.webp"
+        finish(img, path, alpha=(name == "lower-third-frame"))
+        print("wrote", path)
     # No colours or seasons: used only by a service that chooses it.
     (out / "set.json").write_text(json.dumps({"name": "Christmas Eve", "colors": [], "seasons": []}, indent=2) + "\n")
 
