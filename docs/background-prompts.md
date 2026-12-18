@@ -26,7 +26,7 @@ layout much better. [`background-guides/`](background-guides/) has a
 | Cream | Plain and light: dark text is written on it. |
 | Dark grey / charcoal | Plain and dark, in the theme's colour: light text. |
 | Gold-brown box (bar across the bottom) | The psalm title box: white text. |
-| Near-black window (welcome window) | The camera window: keep it flat and empty. |
+| Near-black | Where the camera picture goes: keep it flat and empty. The video switcher puts the camera over it, so anything drawn there is hidden. |
 | Blue `#0000FF` (lower third) | The key colour: keep it pure and even. |
 | Green `#00FF00` (lower-third box) | Cut out afterwards to transparent. |
 
@@ -38,7 +38,21 @@ Upload the guide with the prompt and start the prompt with:
 > keep the exact edges of each area and the 16:9 size.
 
 The guides are drawn by `tools/backgrounds/guides.py` from the built-in
-designs' areas; run it again if those change.
+designs' areas and the camera positions measured from the parish's live
+stream; run it again if those change.
+
+### Where the camera goes on the stream
+
+The video switcher puts the camera picture over the stream background, so
+each stream design leaves room for it (1920 × 1080 pixels):
+
+| Picture | Camera picture |
+| --- | --- |
+| `stream-prayers` | x 988–1854, y 60–1023, right of the text panel |
+| `stream-hymn` | x 1108–1854, y 33–1050, right of the wide text panel |
+| `stream-bar-bottom` | x 839–1847, y 34–601 beside the psalm title; x 93–1824, y 34–602 (wide) for the Eucharistic Prayer. The guide marks the part both cover. |
+| `stream-welcome` | x 219–1698, y 0–836 (16:9), in the window above the information bar; before the service the switcher shows the sanctuary screen's announcement slides there |
+| `stream-lower-third`, `stream-lower-third-box` | the whole screen, through the key colour |
 
 ## Shared instructions (paste at the start of every prompt)
 
@@ -103,8 +117,9 @@ designs' areas; run it again if those change.
 > Layout, from left to right, each the full height (y 0 to 1080): a narrow
 > decorative strip x 0–32; a thin vertical border x 32–58; a plain text
 > panel x 58–893; a vertical border x 893–929; and a large decorative area
-> x 929–1920 on the right (the camera picture may be placed over part of
-> it).
+> x 929–1920 on the right. The camera picture covers x 988–1854,
+> y 60–1023 of that area: keep it a flat, very dark grey (#1F1F1F), with
+> the decoration framing it.
 >
 > The text panel is **dark** in the theme's main colour (about 20–35 %
 > brightness), smooth. On it, text in **cream (#F6EFC4)**, with headings
@@ -117,7 +132,9 @@ designs' areas; run it again if those change.
 
 > Layout, from left to right, each the full height: a narrow decorative
 > strip x 0–58; a plain text panel x 58–1048; and a decorative area
-> x 1048–1920 on the right.
+> x 1048–1920 on the right. The camera picture covers x 1108–1854,
+> y 33–1050 of that area: keep it a flat, very dark grey (#1F1F1F), with
+> the decoration framing it.
 >
 > The text panel is **light** (about 85–95 % brightness), warm and smooth.
 > On it, **dark text: #2B2B2B**, headings **#111111**, bold lines
@@ -141,6 +158,11 @@ designs' areas; run it again if those change.
 > dark or saturated enough for white text. Below it, x 90–790, y 398–624,
 > a picture of sheet music (black on white) may be placed; keep that spot
 > quiet.
+>
+> The camera picture covers x 839–1824, y 34–601 at the right of the
+> decorative area: keep it a flat, very dark grey (#1F1F1F). For the
+> Eucharistic Prayer the camera is wider, x 93–1824, y 34–602, over the
+> label box, so the decoration around both shapes must look finished.
 
 ## 8. Live stream · lower third — `stream-lower-third`
 
@@ -173,13 +195,14 @@ with a blue key.
 
 > Layout: decorative strips down the left (x 0–182) and right (x 1738–1920)
 > edges, the full height. Between them, at the top, a large plain window
-> x 208–1712, y 0–842, framed by thin vertical borders x 182–208 and
-> x 1712–1738 and a horizontal border x 182–1738, y 842–868. Below it, an
-> information bar x 182–1738, y 868–1080.
+> x 219–1698, y 0–836 (16:9), with a decorative frame around it that comes
+> right up to its edges (x 182–219 on the left, x 1698–1738 on the right,
+> y 836–868 below). Below that, an information bar x 182–1738, y 868–1080.
 >
 > The window is a flat, very dark grey (#1F1F1F), with nothing in it: the
-> camera is placed there. The information bar is **dark** in the theme's
-> main colour (about 20–35 % brightness), smooth: **white text
+> video switcher puts the camera, or the announcement slides, exactly over
+> it, so no dark gap shows around it. The information bar is **dark** in
+> the theme's main colour (about 20–35 % brightness), smooth: **white text
 > (#FFFFFF)** is centred in x 200 to 1720, y 880 to 1066: three lines about
 > 30 px high before the service, or one bold title about 70 px high.
 
