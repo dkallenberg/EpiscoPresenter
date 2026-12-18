@@ -26,7 +26,7 @@ layout much better. [`background-guides/`](background-guides/) has a
 | Cream | Plain and light: dark text is written on it. |
 | Dark grey / charcoal | Plain and dark, in the theme's colour: light text. |
 | Gold-brown box (bar across the bottom) | The psalm title box: white text. |
-| Near-black window (welcome window) | The camera window: keep it flat and empty. |
+| Near-black | Where the camera picture goes: keep it flat and empty. The video switcher puts the camera over it, so anything drawn there is hidden. |
 | Blue `#0000FF` (lower third) | The key colour: keep it pure and even. |
 | Green `#00FF00` (lower-third box) | Cut out afterwards to transparent. |
 
@@ -38,7 +38,21 @@ Upload the guide with the prompt and start the prompt with:
 > keep the exact edges of each area and the 16:9 size.
 
 The guides are drawn by `tools/backgrounds/guides.py` from the built-in
-designs' areas; run it again if those change.
+designs' areas and the camera positions measured from the parish's live
+stream; run it again if those change.
+
+### Where the camera goes on the stream
+
+The video switcher puts the camera picture over the stream background, so
+each stream design leaves room for it (1920 × 1080 pixels):
+
+| Picture | Camera picture |
+| --- | --- |
+| `stream-prayers` | x 988–1854, y 60–1023, right of the text panel |
+| `stream-hymn` | x 1108–1854, y 33–1050, right of the wide text panel |
+| `stream-bar-bottom` | x 839–1847, y 34–601 beside the psalm title; x 93–1824, y 34–602 (wide) for the Eucharistic Prayer. The guide marks the part both cover. |
+| `stream-welcome` | the window, x 208–1712, y 0–842 |
+| `stream-lower-third`, `stream-lower-third-box` | the whole screen, through the key colour |
 
 ## Shared instructions (paste at the start of every prompt)
 
@@ -103,8 +117,9 @@ designs' areas; run it again if those change.
 > Layout, from left to right, each the full height (y 0 to 1080): a narrow
 > decorative strip x 0–32; a thin vertical border x 32–58; a plain text
 > panel x 58–893; a vertical border x 893–929; and a large decorative area
-> x 929–1920 on the right (the camera picture may be placed over part of
-> it).
+> x 929–1920 on the right. The camera picture covers x 988–1854,
+> y 60–1023 of that area: keep it a flat, very dark grey (#1F1F1F), with
+> the decoration framing it.
 >
 > The text panel is **dark** in the theme's main colour (about 20–35 %
 > brightness), smooth. On it, text in **cream (#F6EFC4)**, with headings
@@ -117,7 +132,9 @@ designs' areas; run it again if those change.
 
 > Layout, from left to right, each the full height: a narrow decorative
 > strip x 0–58; a plain text panel x 58–1048; and a decorative area
-> x 1048–1920 on the right.
+> x 1048–1920 on the right. The camera picture covers x 1108–1854,
+> y 33–1050 of that area: keep it a flat, very dark grey (#1F1F1F), with
+> the decoration framing it.
 >
 > The text panel is **light** (about 85–95 % brightness), warm and smooth.
 > On it, **dark text: #2B2B2B**, headings **#111111**, bold lines
@@ -141,6 +158,11 @@ designs' areas; run it again if those change.
 > dark or saturated enough for white text. Below it, x 90–790, y 398–624,
 > a picture of sheet music (black on white) may be placed; keep that spot
 > quiet.
+>
+> The camera picture covers x 839–1824, y 34–601 at the right of the
+> decorative area: keep it a flat, very dark grey (#1F1F1F). For the
+> Eucharistic Prayer the camera is wider, x 93–1824, y 34–602, over the
+> label box, so the decoration around both shapes must look finished.
 
 ## 8. Live stream · lower third — `stream-lower-third`
 
