@@ -113,7 +113,7 @@ pub struct Propers {
 
 /// Books of the Bible and Apocrypha, longest names first within a prefix so
 /// that "Song of Solomon" wins over "Song".
-const BOOKS: &[&str] = &[
+pub(crate) const BOOKS: &[&str] = &[
     "Genesis",
     "Exodus",
     "Leviticus",

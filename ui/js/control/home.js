@@ -466,7 +466,7 @@ function serviceOptions() {
 function occasionOptions(onKind) {
   let picked = false; // the operator chose a kind; stop following the date
   const kind = el("select", {
-    title: "Holy Week services, ordinations, marriages and burials use their own Prayer Book order",
+    title: "Morning and Evening Prayer, Holy Week services, ordinations, marriages and burials use their own Prayer Book order",
     onchange: () => {
       picked = true;
       changed();
@@ -504,17 +504,21 @@ function occasionOptions(onKind) {
     const ordination = k.startsWith("ordination");
     const event = k === "event";
     const pastoral = k === "marriage" || k === "burial";
+    const office = k === "morning_prayer" || k === "evening_prayer";
     communionCheck.style.display = pastoral ? "" : "none";
     if (ordination) bishop.checked = true;
-    bishop.disabled = ordination || event;
-    deacon.disabled = event;
-    const noBaptism = ["ash_wednesday", "good_friday", "holy_saturday", "palm_sunday", "maundy_thursday"].includes(k) || ordination || event || pastoral;
+    if (office) bishop.checked = false;
+    bishop.disabled = ordination || event || office;
+    deacon.disabled = event || office;
+    const noBaptism = ["ash_wednesday", "good_friday", "holy_saturday", "palm_sunday", "maundy_thursday"].includes(k) || ordination || event || pastoral || office;
     baptismal.disabled = confirmation.disabled = noBaptism;
     if (noBaptism) {
       baptismal.value = "";
       confirmation.checked = false;
     }
-    note.textContent = event
+    note.textContent = office
+      ? `The Daily Office: the psalms, lessons and canticles of the Daily Office Lectionary for the date (${k === "morning_prayer" ? "with the season's opening sentences" : "on a Saturday or the eve of a holy day, with the next day's collect"}), led by the Officiant.`
+      : event
       ? "Not a service: it starts with one blank item of slides. Make slides in the Editor, or add pictures, a PDF, Google Slides or a web video with + Add."
       : pastoral
         ? `${k === "marriage" ? "The Marriage" : "The Burial (in the service's rite)"} with the Prayer Book's readings${communion.checked ? ", then the Offertory and Communion with the proper postcommunion prayer" : ""}. Change the readings as the family chooses.`
@@ -527,7 +531,7 @@ function occasionOptions(onKind) {
             : bishop.checked
               ? "The Celebrant's parts are labelled Bishop, and the Bishop's Blessing is added before the dismissal."
               : "";
-    if (!deacon.checked && !event) note.textContent = `${note.textContent} The Deacon's parts are labelled Priest.`.trim();
+    if (!deacon.checked && !event && !office) note.textContent = `${note.textContent} The Deacon's parts are labelled Priest.`.trim();
     onKind?.(k, labels.get(k));
   };
   const load = async (date) => {

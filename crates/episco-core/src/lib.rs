@@ -17,6 +17,7 @@ pub mod bible;
 pub mod bulletin;
 pub mod calendar;
 pub mod category;
+pub mod daily_office;
 pub mod document;
 pub mod docx;
 pub mod ewm;

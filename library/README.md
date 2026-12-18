@@ -17,6 +17,13 @@ compiled into the app.
   469-489) and Rite Two (`burial-2-*`, 491-505), converted from www.bcponline.org (see
   tools/bcp/). `bishop: true` marks the bishop's parts; `bulletin: full`
   prints them in full in bulletins.
+* `office/*.ewm` (Rite Two) and `office/rite1/*.ewm` (Rite One) — Daily
+  Morning and Evening Prayer (BCP 37-135): the Opening Sentences, the
+  Confession, the Invitatories, the Venite, Jubilate, Christ our Passover and
+  O Gracious Light, the Apostles' Creed, the Prayers, the collects for the
+  days of the week, the Prayers for Mission, the General Thanksgiving, the
+  Prayer of St. Chrysostom and the dismissals, from the Online BCP source
+  by `tools/bcp/office.py`.
 * `bcp/psalter.txt` — the Psalter, one verse per line, from the CC0 XML
   edition at github.com/freeuniversalist/1979psalter.
 * `bcp/canticles.txt` — Canticles 1-21 (Morning Prayer I and II).
@@ -27,6 +34,9 @@ compiled into the app.
   Common of Saints, contemporary (II) and traditional (I).
   Canticles and collects are from the Online BCP source,
   github.com/bcponline/BCP-Source.
+* `lectionary/daily-office.txt` — the Daily Office Lectionary (BCP
+  934-1001), Years One and Two and the Holy Days, from the Online BCP
+  source by `tools/bcp/dolectionary.py`.
 * `lectionary/rcl.md` — the parish's Revised Common Lectionary reference
   (Years A, B and C, Tracks 1 and 2, holy days, commons, lesser feasts), with
   the corrections listed at its top.

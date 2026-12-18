@@ -26,6 +26,7 @@ mod library_edit;
 mod made;
 mod media;
 mod occasions;
+mod office;
 mod prayer_list;
 mod scripture;
 mod services;
@@ -336,6 +337,8 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             library::add_propers,
             library::psalm_arrange,
             library::lectionary_propers,
+            library::daily_office_propers,
+            library::add_daily_office,
             library::reading_set_text,
             library::reading_url,
             library::open_passage,

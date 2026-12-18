@@ -94,11 +94,13 @@ made before this have no Prayers of the People: add a form from the Library.
 order. Ash Wednesday, Palm Sunday, Maundy Thursday, Good Friday and Holy
 Saturday are suggested from the date. The Great Vigil of Easter and the
 **Event (not a service)** starts with one blank item of slides instead of
-an order (see [slides-and-video.md](slides-and-video.md)). Ordinations of a Deacon, Priest or Bishop, **Marriage** and **Burial** are chosen by hand. These use the
+an order (see [slides-and-video.md](slides-and-video.md)). **Morning Prayer**, **Evening Prayer**, ordinations of a Deacon, Priest or Bishop, **Marriage** and **Burial** are chosen by hand. These use the
 Prayer Book's own order instead of a template:
 
 | Service | Order (BCP) |
 | --- | --- |
+| Morning Prayer (37, 75) | Opening Hymn, the season's Opening Sentences (Advent, Christmas, Epiphany, Lent, Holy Week, Easter, Trinity Sunday, holy days, Thanksgiving Day, or "at any time"), Confession of Sin, the Invitatory (without its "Alleluia" in Lent and Holy Week), the Venite (Christ our Passover in Easter Week), the Psalms, two Lessons each followed by a Canticle, a sermon on Sundays and holy days, the Apostles' Creed, the Prayers (Lord's Prayer and Suffrages A), the Collect of the Day, the collect for the day of the week, a Prayer for Mission, Hymn or Anthem, the General Thanksgiving, a Prayer of St. Chrysostom, Let us bless the Lord (with Alleluias from Easter Day to Pentecost) and the Grace |
+| Evening Prayer (61, 115) | Opening Hymn, Opening Sentences, Confession of Sin, the Invitatory, O Gracious Light, then as Morning Prayer, with the evening collects |
 | Ash Wednesday (264) | Salutation, Collect and readings, sermon, Invitation to a Holy Lent, Imposition of Ashes, Psalm 51, Litany of Penitence, the Peace, the Eucharist |
 | Palm Sunday (270) | The Liturgy of the Palms, procession, Collect and readings with the Passion Gospel's announcement, sermon, Creed, Confession, the Eucharist |
 | Maundy Thursday (274) | The usual order with the Washing of Feet after the sermon |
@@ -108,6 +110,22 @@ Prayer Book's own order instead of a template:
 | Ordinations (512-551) | Opening, Presentation, Litany for Ordinations, Collect, readings (the Prayer Book's first choices), sermon, Creed (deacons and priests), Examination, Consecration, the Peace, the Eucharist, After Communion with the new minister's blessing and dismissal |
 | Marriage (423) | Entrance Hymn, the Exhortation, the Declaration of Consent, Collect, readings (Genesis 1:26-28, Psalm 128, 1 Corinthians 13, John 15:9-12), sermon, the Vows and Rings, the Prayers (with the Lord's Prayer), the Blessing of the Marriage and the Peace, Closing Hymn; **With Holy Communion**: the Eucharist from the Offertory with the Marriage postcommunion prayer and dismissal |
 | Burial of the Dead (469, 491) | In the service's rite: the Anthems, Collect, readings (Isaiah 25:6-9, Psalm 23, Revelation 21:2-7, John 14:1-6), sermon, Apostles' Creed, Lord's Prayer, the Prayers, the Commendation, the anthem as the body is borne, the Committal; **With Holy Communion**: the Peace and the Eucharist (no Lord's Prayer before the Prayers) with the Burial postcommunion prayer, before the Commendation |
+
+Morning and Evening Prayer take their psalms, lessons and canticles from
+the Prayer Book's two-year **Daily Office Lectionary** (BCP 934-1001):
+Year One begins at Advent before an odd-numbered year. Of the three lessons
+appointed for the day, Morning Prayer reads the Old Testament and (Year
+One) the Epistle or (Year Two) the Gospel; Evening Prayer reads the other
+year's Old Testament lesson and the remaining New Testament lesson (BCP
+934). Holy days have their own psalms and lessons, and Evening Prayer on
+the day before a holy day or a Sunday is its eve: the eve's psalms and
+lessons where the lectionary appoints them (Christmas Eve, the Eve of the
+Epiphany, of Easter, Ascension, Pentecost and the holy days), and the next
+day's Collect of the Day. The canticles follow the table at BCP 144-145
+(Evening Prayer's Magnificat and Nunc dimittis among them); in Rite One
+they are the traditional texts. A presiding bishop and the deacon's parts
+do not apply (the Officiant leads), and Baptism and Confirmation are not
+offered with the Office.
 
 Marriage and Burial are white and use the proper preface (Marriage,
 Commemoration of the Dead) when there is a Communion. Their readings are

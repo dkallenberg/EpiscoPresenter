@@ -433,6 +433,12 @@ struct VerseRef {
 }
 
 /// The verse ranges of a citation's spec ("1-3a, 14-25", "1:1—2:4a",
+/// Whether a citation's spec ("1:1-9", "2:[1-7] 8-20") reads as verses.
+#[cfg(test)]
+pub(crate) fn spec_reads(spec: &str) -> bool {
+    parse_ranges(spec, true).is_ok_and(|r| !r.is_empty())
+}
+
 /// "1-4 [5-10] 11-14"). `optional`: include bracketed verses.
 fn parse_ranges(spec: &str, optional: bool) -> Result<Vec<(VerseRef, VerseRef)>, String> {
     let mut s = spec.replace(['\u{2014}', '\u{2013}'], "-");

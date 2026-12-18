@@ -326,6 +326,30 @@ years (it now has the Eighth Sunday after the Epiphany readings); and Year C
 Proper 4 Track 1 repeated Track 2 (now 1 Kings 18:20-21 [22-29] 30-39 with
 Psalm 96).
 
+### The Daily Office
+
+The **Daily Office** tab gives the psalms, lessons and canticles appointed
+for **Morning Prayer** or **Evening Prayer** on a date, from the Prayer
+Book's two-year Daily Office Lectionary (BCP 934-1001), and the Collect of
+the Day. The **Office** starts at the open service's kind (an Evening Prayer
+service starts at Evening Prayer), else the one last used here.
+
+* **The year.** Year One begins at Advent before an odd-numbered year; the
+  line under the date names the year and the lectionary entry used (for
+  example "Year One · Week of 4 Advent: Sunday", or a holy day or its eve).
+* **The lessons.** Morning Prayer reads the Old Testament lesson and (Year
+  One) the Epistle or (Year Two) the Gospel; Evening Prayer the other year's
+  Old Testament lesson and the remaining New Testament lesson (BCP 934).
+  Alternatives the lectionary offers ("or …") are listed unticked.
+* **Eves.** Evening Prayer the day before a Sunday or holy day has the
+  eve's psalms and lessons where the lectionary appoints them, and the next
+  day's Collect of the Day.
+* **Canticles** follow the table at BCP 144-145, each after its lesson, in
+  their traditional form in a Rite I service; the Gloria Patri ends the last
+  psalm and the canticles that have it.
+
+Lessons get their text from the parish's Bible file, as other readings do.
+
 ### Paste a page
 
 The **Paste a page** tab still reads a lectionary web page pasted in (for

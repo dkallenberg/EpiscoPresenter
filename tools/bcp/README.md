@@ -30,3 +30,16 @@ largely rewritten by hand: speakers (Man, Woman, Giver), the responses the
 page leaves out ("I will."), the Lord's Prayer, anthems set as lines, and
 `burial-1-creed.ewm` (the Rite I Apostles' Creed, BCP 53). Check every item against the printed
 book before relying on it; the tests only check that they parse.
+
+## Morning and Evening Prayer
+
+From the Online BCP source (github.com/bcponline/BCP-Source, public
+domain), cloned to `BCP-Source/`:
+
+* `python3 office.py BCP-Source/DailyOffice ../../library/office` writes the
+  Daily Office items (Rite Two in `office/`, Rite One in `office/rite1/`)
+  and prints the names to list in `BUILTIN` in `src-tauri/src/library.rs`.
+  `PAGE_FIXES` mends a page whose sentences are outside their paragraphs.
+* `python3 dolectionary.py BCP-Source/DOLectionary > ../../library/lectionary/daily-office.txt`
+  writes the Daily Office Lectionary. `FIXES` and `PSALM_FIXES` correct the
+  source's typos; the Holy Days (with their eves) are written in the script.

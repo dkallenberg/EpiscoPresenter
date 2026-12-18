@@ -763,7 +763,7 @@ fn build(date: Date, title: Option<String>, template: Option<Service>, opts: Ser
     let rite = opts.rite.or(template.as_ref().and_then(|t| t.rite)).unwrap_or_default();
     let track = opts.track.or(template.as_ref().and_then(|t| t.track)).unwrap_or(1);
     let bible = opts.bible.or(template.as_ref().and_then(|t| t.bible));
-    let special = crate::occasions::order(opts.occasion, rite, opts.prayers);
+    let special = crate::occasions::order(opts.occasion, rite, opts.prayers, date);
     let template = if special.is_some() { None } else { template };
     let copied = template.is_some();
     let mut service = match template {
