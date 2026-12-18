@@ -13,6 +13,33 @@ numbers or symbols that look like text**.
 Save each one under its file name (`.png`, `.jpg` or `.webp`) and add them
 in **⚙ Settings → Background sets… → Add pictures…**.
 
+## Layout guides (upload one with each prompt)
+
+Generators often ignore pixel numbers: asked for a 92 px band, they draw
+one twice as tall, and it runs into the text. They follow a picture of the
+layout much better. [`background-guides/`](background-guides/) has a
+1920 × 1080 guide for each picture below, named like it:
+
+| Colour in the guide | Means |
+| --- | --- |
+| Magenta | Decoration goes here, and nowhere else. |
+| Cream | Plain and light: dark text is written on it. |
+| Dark grey / charcoal | Plain and dark, in the theme's colour: light text. |
+| Gold-brown box (bar across the bottom) | The psalm title box: white text. |
+| Near-black window (welcome window) | The camera window: keep it flat and empty. |
+| Blue `#0000FF` (lower third) | The key colour: keep it pure and even. |
+| Green `#00FF00` (lower-third box) | Cut out afterwards to transparent. |
+
+Upload the guide with the prompt and start the prompt with:
+
+> Using this image as the exact layout: replace only the magenta areas
+> with the decoration described below. Keep every other area a smooth,
+> plain colour of the brightness shown, with no pattern and no text, and
+> keep the exact edges of each area and the 16:9 size.
+
+The guides are drawn by `tools/backgrounds/guides.py` from the built-in
+designs' areas; run it again if those change.
+
 ## Shared instructions (paste at the start of every prompt)
 
 > A 1920 × 1080 pixel (16:9) presentation background for an Episcopal
