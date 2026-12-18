@@ -1,0 +1,1068 @@
+# The Daily Office Lectionary of the 1979 Book of Common Prayer (pp. 934-1001),
+# public domain, from the Online BCP source (github.com/bcponline/BCP-Source)
+# by tools/bcp/dolectionary.py. Do not edit by hand: change the script.
+#
+# [Year One] / [Year Two]: Year One begins on the First Sunday of Advent
+# before an odd-numbered year. "== Week" starts a week ("1 Advent",
+# "Christmas", "Epiphany", "Last Epiphany", "Holy Week", "Easter Week",
+# "Proper 4"). [Holy Days] are the same in both years.
+#
+# day | morning psalms | evening psalms | readings…
+# Readings are the Old Testament, the Epistle and the Gospel, unless marked
+# "(morning)" or "(evening)" for one office. "(or …)": alternatives.
+# Bracketed psalms may be left out; "-": none.
+
+
+# ---- Advent
+
+[Year One]
+== 1 Advent
+Sunday | 146, 147 | 111, 112, 113 | Isaiah 1:1-9 | 2 Peter 3:1-10 | Matthew 25:1-13
+Monday | 1, 2, 3 | 4, 7 | Isaiah 1:10-20 | 1 Thessalonians 1:1-10 | Luke 20:1-8
+Tuesday | 5, 6 | 10, 11 | Isaiah 1:21-31 | 1 Thessalonians 2:1-12 | Luke 20:9-18
+Wednesday | 119:1-24 | 12, 13, 14 | Isaiah 2:1-11 | 1 Thessalonians 2:13-20 | Luke 20:19-26
+Thursday | 18:1-20 | 18:21-50 | Isaiah 2:12-22 | 1 Thessalonians 3:1-13 | Luke 20:27-40
+Friday | 16, 17 | 22 | Isaiah 3:8-15 | 1 Thessalonians 4:1-12 | Luke 20:41—21:4
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Isaiah 4:2-6 | 1 Thessalonians 4:13-18 | Luke 21:5-19
+== 2 Advent
+Sunday | 148, 149, 150 | 114, 115 | Isaiah 5:1-7 | 2 Peter 3:11-18 | Luke 7:28-35
+Monday | 25 | 9, 15 | Isaiah 5:8-12, 18-23 | 1 Thessalonians 5:1-11 | Luke 21:20-28
+Tuesday | 26, 28 | 36, 39 | Isaiah 5:13-17, 24-25 | 1 Thessalonians 5:12-28 | Luke 21:29-38
+Wednesday | 38 | 119:25-48 | Isaiah 6:1-13 | 2 Thessalonians 1:1-12 | John 7:53—8:11
+Thursday | 37:1-18 | 37:19-42 | Isaiah 7:1-9 | 2 Thessalonians 2:1-12 | Luke 22:1-13
+Friday | 31 | 35 | Isaiah 7:10-25 | 2 Thessalonians 2:13—3:5 | Luke 22:14-30
+Saturday | 30, 32 | 42, 43 | Isaiah 8:1-15 | 2 Thessalonians 3:6-18 | Luke 22:31-38
+[Year Two]
+== 1 Advent
+Sunday | 146, 147 | 111, 112, 113 | Amos 1:1-5, 13—2:8 | 1 Thessalonians 5:1-11 | Luke 21:5-19
+Monday | 1, 2, 3 | 4, 7 | Amos 2:6-16 | 2 Peter 1:1-11 | Matthew 21:1-11
+Tuesday | 5, 6 | 10, 11 | Amos 3:1-11 | 2 Peter 1:12-21 | Matthew 21:12-22
+Wednesday | 119:1-24 | 12, 13, 14 | Amos 3:12—4:5 | 2 Peter 3:1-10 | Matthew 21:23-32
+Thursday | 18:1-20 | 18:21-50 | Amos 4:6-13 | 2 Peter 3:11-18 | Matthew 21:33-46
+Friday | 16, 17 | 22 | Amos 5:1-17 | Jude 1-16 | Matthew 22:1-14
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Amos 5:18-27 | Jude 17-25 | Matthew 22:15-22
+== 2 Advent
+Sunday | 148, 149, 150 | 114, 115 | Amos 6:1-14 | 2 Thessalonians 1:5-12 | Luke 1:57-67
+Monday | 25 | 9, 15 | Amos 7:1-9 | Revelation 1:1-8 | Matthew 22:23-33
+Tuesday | 26, 28 | 36, 39 | Amos 7:10-17 | Revelation 1:9-16 | Matthew 22:34-46
+Wednesday | 38 | 119:25-48 | Amos 8:1-14 | Revelation 1:17—2:7 | Matthew 23:1-12
+Thursday | 37:1-18 | 37:19-42 | Amos 9:1-10 | Revelation 2:8-17 | Matthew 23:13-26
+Friday | 31 | 35 | Haggai 1:1-15 | Revelation 2:18-29 | Matthew 23:27-39
+Saturday | 30, 32 | 42, 43 | Haggai 2:1-9 | Revelation 3:1-6 | Matthew 24:1-14
+[Year One]
+== 3 Advent
+Sunday | 63:1-8(9-11), 98 | 103 | Isaiah 13:6-13 | Hebrews 12:18-29 | John 3:22-30
+Monday | 41, 52 | 44 | Isaiah 8:16—9:1 | 2 Peter 1:1-11 | Luke 22:39-53
+Tuesday | 45 | 47, 48 | Isaiah 9:1-7 | 2 Peter 1:12-21 | Luke 22:54-69
+Wednesday | 119:49-72 | 49, [53] | Isaiah 9:8-17 | 2 Peter 2:1-10a | Mark 1:1-8
+Thursday | 50 | [59, 60] or 33 | Isaiah 9:18—10:4 | 2 Peter 2:10b-16 | Matthew 3:1-12
+Friday | 40, 54 | 51 | Isaiah 10:5-19 | 2 Peter 2:17-22 | Matthew 11:2-15
+Saturday | 55 | 138, 139:1-17(18-23) | Isaiah 10:20-27 | Jude 17-25 | Luke 3:1-9
+== 4 Advent
+Sunday | 24, 29 | 8, 84 | Isaiah 42:1-12 | Ephesians 6:10-20 | John 3:16-21
+Monday | 61, 62 | 112, 115 | Isaiah 11:1-9 | Revelation 20:1-10 | John 5:30-47
+Tuesday | 66, 67 | 116, 117 | Isaiah 11:10-16 | Revelation 20:11—21:8 | Luke 1:5-25
+Wednesday | 72 | 111, 113 | Isaiah 28:9-22 | Revelation 21:9-21 | Luke 1:26-38
+Thursday | 80 | 146, 147 | Isaiah 29:13-24 | Revelation 21:22—22:5 | Luke 1:39-48a[48b-56]
+Friday | 93, 96 | 148, 150 | Isaiah 33:17-22 | Revelation 22:6-11, 18-20 | Luke 1:57-66
+Dec. 24 | 45, 46 | - | Isaiah 35:1-10 | Revelation 22:12-17, 21 | Luke 1:67-80
+Christmas Eve | - | 89:1-29 | Isaiah 59:15b-21 | Philippians 2:5-11
+[Year Two]
+== 3 Advent
+Sunday | 63:1-8(9-11), 98 | 103 | Amos 9:11-15 | 2 Thessalonians 2:1-3, 13-17 | John 5:30-47
+Monday | 41, 52 | 44 | Zechariah 1:7-17 | Revelation 3:7-13 | Matthew 24:15-31
+Tuesday | 45 | 47, 48 | Zechariah 2:1-13 | Revelation 3:14-22 | Matthew 24:32-44
+Wednesday | 119:49-72 | 49, [53] | Zechariah 3:1-10 | Revelation 4:1-8 | Matthew 24:45-51
+Thursday | 50 | [59, 60] or 33 | Zechariah 4:1-14 | Revelation 4:9—5:5 | Matthew 25:1-13
+Friday | 40, 54 | 51 | Zechariah 7:8—8:8 | Revelation 5:6-14 | Matthew 25:14-30
+Saturday | 55 | 138, 139:1-17(18-23) | Zechariah 8:9-17 | Revelation 6:1-17 | Matthew 25:31-46
+== 4 Advent
+Sunday | 24, 29 | 8, 84 | Genesis 3:8-15 | Revelation 12:1-10 | John 3:16-21
+Monday | 61, 62 | 112, 115 | Zephaniah 3:14-20 | Titus 1:1-16 | Luke 1:1-25
+Tuesday | 66, 67 | 116, 117 | 1 Samuel 2:1b-10 | Titus 2:1-10 | Luke 1:26-38
+Wednesday | 72 | 111, 113 | 2 Samuel 7:1-17 | Titus 2:11—3:8a | Luke 1:39-48a[48b-56]
+Thursday | 80 | 146, 147 | 2 Samuel 7:18-29 | Galatians 3:1-14 | Luke 1:57-66
+Friday | 93, 96 | 148, 150 | Baruch 4:21-29 | Galatians 3:15-22 | Luke 1:67-80 (or Matthew 1:1-17)
+Dec. 24 | 45, 46 | - | Baruch 4:36—5:9 | Galatians 3:23—4:7 | Matthew 1:18-25
+Christmas Eve | - | 89:1-29 | Isaiah 59:15b-21 | Philippians 2:5-11
+
+# ---- Christmas
+
+[Year One]
+== Christmas
+Christmas Day | 2, 85 | 110:1-5(6-7), 132 | Zechariah 2:10-13 | 1 John 4:7-16 | John 3:31-36
+First Sunday after Christmas | 93, 96 | 34 | Isaiah 62:6-7, 10-12 | Hebrews 2:10-18 | Matthew 1:18-25
+Dec. 29 | 18:1-20 | 18:21-50 | Isaiah 12:1-6 | Revelation 1:1-8 | John 7:37-52
+Dec. 30 | 20, 21:1-7(8-14) | 23, 27 | Isaiah 25:1-9 | Revelation 1:9-20 | John 7:53—8:11
+Dec. 31 | 46, 48 | - | Isaiah 26:1-9 | 2 Corinthians 5:16—6:2 | John 8:12-19
+Eve of Holy Name | - | 90 | Isaiah 65:15b-25 | Revelation 21:1-6
+Holy Name | 103 | 148 | Genesis 17:1-12a, 15-16 | Colossians 2:6-12 | John 16:23b-30
+Second Sunday after Christmas | 66, 67 | 145 | Ecclesiasticus 3:3-9, 14-17 | 1 John 2:12-17 | John 6:41-47
+Jan. 2 | 34 | 33 | Genesis 12:1-7 | Hebrews 11:1-12 | John 6:35-41, 48-51
+Jan. 3 | 68 | 72 | Genesis 28:10-22 | Hebrews 11:13-22 | John 10:7-17
+Jan. 4 | 85, 87 | 89:1-29 | Exodus 3:1-12 | Hebrews 11:23-31 | John 14:6-14
+Jan. 5 | 2, 110:1-5(6-7) | - | Joshua 1:1-9 | Hebrews 11:32—12:2 | John 15:1-16
+Eve of Epiphany | - | 29, 98 | Isaiah 66:18-23 | Romans 15:7-13
+[Year Two]
+== Christmas
+Christmas Day | 2, 85 | 110:1-5(6-7), 132 | Micah 4:1-5; 5:2-4 | 1 John 4:7-16 | John 3:31-36
+First Sunday after Christmas | 93, 96 | 34 | 1 Samuel 1:1-2, 7b-28 | Colossians 1:9-20 | Luke 2:22-40
+Dec. 29 | 18:1-20 | 18:21-50 | 2 Samuel 23:13-17b | 2 John 1-13 | John 2:1-11
+Dec. 30 | 20, 21:1-7(8-14) | 23, 27 | 1 Kings 17:17-24 | 3 John 1-14 | John 4:46-54
+Dec. 31 | 46, 48 | - | 1 Kings 3:5-14 | James 4:13-17; 5:7-11 | John 5:1-15
+Eve of Holy Name | - | 90 | Isaiah 65:15b-25 | Revelation 21:1-6
+Holy Name | 103 | 148 | Isaiah 62:1-5, 10-12 | Revelation 19:11-16 | Matthew 1:18-25
+Second Sunday after Christmas | 66, 67 | 145 | Wisdom 7:3-14 | Colossians 3:12-17 | John 6:41-47
+Jan. 2 | 34 | 33 | 1 Kings 19:1-8 | Ephesians 4:1-16 | John 6:1-14
+Jan. 3 | 68 | 72 | 1 Kings 19:9-18 | Ephesians 4:17-32 | John 6:15-27
+Jan. 4 | 85, 87 | 89:1-29 | Joshua 3:14—4:7 | Ephesians 5:1-20 | John 9:1-12, 35-38
+Jan. 5 | 2, 110:1-5(6-7) | - | Jonah 2:2-9 | Ephesians 6:10-20 | John 11:17-27, 38-44
+Eve of Epiphany | - | 29, 98 | Isaiah 66:18-23 | Romans 15:7-13
+
+# ---- Epiphany
+
+[Year One]
+== Epiphany
+Epiphany | 46, 97 | 96, 100 | Isaiah 52:7-10 | Revelation 21:22-27 | Matthew 12:14-21
+Jan. 7 | 103 | 114, 115 | Isaiah 52:3-6 | Revelation 2:1-7 | John 2:1-11
+Jan. 8 | 117, 118 | 112, 113 | Isaiah 59:15-21 | Revelation 2:8-17 | John 4:46-54
+Jan. 9 | 121, 122, 123 | 131, 132 | Isaiah 63:1-5 | Revelation 2:18-29 | John 5:1-15
+Jan. 10 | 138, 139:1-17(18-23) | 147 | Isaiah 65:1-9 | Revelation 3:1-6 | John 6:1-14
+Jan. 11 | 148, 150 | 91, 92 | Isaiah 65:13-16 | Revelation 3:7-13 | John 6:15-27
+Jan. 12 | 98, 99, [100] | - | Isaiah 66:1-2, 22-23 | Revelation 3:14-22 | John 9:1-12, 35-38
+Eve of 1 Epiphany | - | 104 | Isaiah 61:1-9 | Galatians 3:23-29, 4:4-7
+== 1 Epiphany
+Sunday | 146, 147 | 111, 112, 113 | Isaiah 40:1-11 | Hebrews 1:1-12 | John 1:1-7, 19-20, 29-34
+Monday | 1, 2, 3 | 4, 7 | Isaiah 40:12-23 | Ephesians 1:1-14 | Mark 1:1-13
+Tuesday | 5, 6 | 10, 11 | Isaiah 40:25-31 | Ephesians 1:15-23 | Mark 1:14-28
+Wednesday | 119:1-24 | 12, 13, 14 | Isaiah 41:1-16 | Ephesians 2:1-10 | Mark 1:29-45
+Thursday | 18:1-20 | 18:21-50 | Isaiah 41:17-29 | Ephesians 2:11-22 | Mark 2:1-12
+Friday | 16, 17 | 22 | Isaiah 42:[1-9]10-17 | Ephesians 3:1-13 | Mark 2:13-22
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Isaiah 43:1-13 | Ephesians 3:14-21 | Mark 2:23—3:6
+[Year Two]
+== Epiphany
+Epiphany | 46, 97 | 96, 100 | Isaiah 49:1-7 | Revelation 21:22-27 | Matthew 12:14-21
+Jan. 7 | 103 | 114, 115 | Deuteronomy 8:1-3 | Colossians 1:1-14 | John 6:30-33, 48-51
+Jan. 8 | 117, 118 | 112, 113 | Exodus 17:1-7 | Colossians 1:15-23 | John 7:37-52
+Jan. 9 | 121, 122, 123 | 131, 132 | Isaiah 45:14-19 | Colossians 1:21—2:7 | John 8:12-19
+Jan. 10 | 138, 139:1-17(18-23) | 147 | Jeremiah 23:1-8 | Colossians 2:8-23 | John 10:7-17
+Jan. 11 | 148, 150 | 91, 92 | Isaiah 55:3-9 | Colossians 3:1-17 | John 14:6-14
+Jan. 12 | 98, 99, [100] | - | Genesis 49:1-2, 8-12 | Colossians 3:18—4:6 | John 15:1-16
+Eve of 1 Epiphany | - | 104 | Isaiah 61:1-9 | Galatians 3:23-29, 4:4-7
+== 1 Epiphany
+Sunday | 146, 147 | 111, 112, 113 | Genesis 1:1—2:3 | Ephesians 1:3-14 | John 1:29-34
+Monday | 1, 2, 3 | 4, 7 | Genesis 2:4-9[10-15]16-25 | Hebrews 1:1-14 | John 1:1-18
+Tuesday | 5, 6 | 10, 11 | Genesis 3:1-24 | Hebrews 2:1-10 | John 1:19-28
+Wednesday | 119:1-24 | 12, 13, 14 | Genesis 4:1-16 | Hebrews 2:11-18 | John 1:[29-34]35-42
+Thursday | 18:1-20 | 18:21-50 | Genesis 4:17-26 | Hebrews 3:1-11 | John 1:43-51
+Friday | 16, 17 | 22 | Genesis 6:1-8 | Hebrews 3:12-19 | John 2:1-12
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Genesis 6:9-22 | Hebrews 4:1-13 | John 2:13-22
+[Year One]
+== 2 Epiphany
+Sunday | 148, 149, 150 | 114, 115 | Isaiah 43:14—44:5 | Hebrews 6:17—7:10 | John 4:27-42
+Monday | 25 | 9, 15 | Isaiah 44:6-8, 21-23 | Ephesians 4:1-16 | Mark 3:7-19a
+Tuesday | 26, 28 | 36, 39 | Isaiah 44:9-20 | Ephesians 4:17-32 | Mark 3:19b-35
+Wednesday | 38 | 119:25-48 | Isaiah 44:24—45:7 | Ephesians 5:1-14 | Mark 4:1-20
+Thursday | 37:1-18 | 37:19-42 | Isaiah 45:5-17 | Ephesians 5:15-33 | Mark 4:21-34
+Friday | 31 | 35 | Isaiah 45:18-25 | Ephesians 6:1-9 | Mark 4:35-41
+Saturday | 30, 32 | 42, 43 | Isaiah 46:1-13 | Ephesians 6:10-24 | Mark 5:1-20
+== 3 Epiphany
+Sunday | 63:1-8(9-11), 98 | 103 | Isaiah 47:1-15 | Hebrews 10:19-31 | John 5:2-18
+Monday | 41, 52 | 44 | Isaiah 48:1-11 | Galatians 1:1-17 | Mark 5:21-43
+Tuesday | 45 | 47, 48 | Isaiah 48:12-21 | Galatians 1:18—2:10 | Mark 6:1-13
+Wednesday | 119:49-72 | 49, [53] | Isaiah 49:1-12 | Galatians 2:11-21 | Mark 6:13-29
+Thursday | 50 | [59, 60] or 118 | Isaiah 49:13-23 | Galatians 3:1-14 | Mark 6:30-46
+Friday | 40, 54 | 51 | Isaiah 50:1-11 | Galatians 3:15-22 | Mark 6:47-56
+Saturday | 55 | 138, 139:1-17(18-23) | Isaiah 51:1-8 | Galatians 3:23-29 | Mark 7:1-23
+[Year Two]
+== 2 Epiphany
+Sunday | 148, 149, 150 | 114, 115 | Genesis 7:1-10, 17-23 | Ephesians 4:1-16 | Mark 3:7-19
+Monday | 25 | 9, 15 | Genesis 8:6-22 | Hebrews 4:14—5:6 | John 2:23—3:15
+Tuesday | 26, 28 | 36, 39 | Genesis 9:1-17 | Hebrews 5:7-14 | John 3:16-21
+Wednesday | 38 | 119:25-48 | Genesis 9:18-29 | Hebrews 6:1-12 | John 3:22-36
+Thursday | 37:1-18 | 37:19-42 | Genesis 11:1-9 | Hebrews 6:13-20 | John 4:1-15
+Friday | 31 | 35 | Genesis 11:27—12:8 | Hebrews 7:1-17 | John 4:16-26
+Saturday | 30, 32 | 42, 43 | Genesis 12:9—13:1 | Hebrews 7:18-28 | John 4:27-42
+== 3 Epiphany
+Sunday | 63:1-8(9-11), 98 | 103 | Genesis 13:2-18 | Galatians 2:1-10 | Mark 7:31-37
+Monday | 41, 52 | 44 | Genesis 14:[1-7]8-24 | Hebrews 8:1-13 | John 4:43-54
+Tuesday | 45 | 47, 48 | Genesis 15:1-11, 17-21 | Hebrews 9:1-14 | John 5:1-18
+Wednesday | 119:49-72 | 49, [53] | Genesis 16:1-14 | Hebrews 9:15-28 | John 5:19-29
+Thursday | 50 | [59, 60] or 118 | Genesis 16:15—17:14 | Hebrews 10:1-10 | John 5:30-47
+Friday | 40, 54 | 51 | Genesis 17:15-27 | Hebrews 10:11-25 | John 6:1-15
+Saturday | 55 | 138, 139:1-17(18-23) | Genesis 18:1-16 | Hebrews 10:26-39 | John 6:16-27
+[Year One]
+== 4 Epiphany
+Sunday | 24, 29 | 8, 84 | Isaiah 51:9-16 | Hebrews 11:8-16 | John 7:14-31
+Monday | 56, 57, [58] | 64, 65 | Isaiah 51:17-23 | Galatians 4:1-11 | Mark 7:24-37
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Isaiah 52:1-12 | Galatians 4:12-20 | Mark 8:1-10
+Wednesday | 72 | 119:73-96 | Isaiah 54:1-10[11-17] | Galatians 4:21-31 | Mark 8:11-26
+Thursday | [70], 71 | 74 | Isaiah 55:1-13 | Galatians 5:1-15 | Mark 8:27—9:1
+Friday | 69:1-23(24-30)31-38 | 73 | Isaiah 56:1-8 | Galatians 5:16-24 | Mark 9:2-13
+Saturday | 75, 76 | 23, 27 | Isaiah 57:3-13 | Galatians 5:25—6:10 | Mark 9:14-29
+== 5 Epiphany
+Sunday | 93, 96 | 34 | Isaiah 57:14-21 | Hebrews 12:1-6 | John 7:37-46
+Monday | 80 | 77, [79] | Isaiah 58:1-12 | Galatians 6:11-18 | Mark 9:30-41
+Tuesday | 78:1-39 | 78:40-72 | Isaiah 59:1-15a | 2 Timothy 1:1-14 | Mark 9:42-50
+Wednesday | 119:97-120 | 81, 82 | Isaiah 59:15b-21 | 2 Timothy 1:15—2:13 | Mark 10:1-16
+Thursday | [83] or 146, 147 | 85, 86 | Isaiah 60:1-17 | 2 Timothy 2:14-26 | Mark 10:17-31
+Friday | 88 | 91, 92 | Isaiah 61:1-9 | 2 Timothy 3:1-17 | Mark 10:32-45
+Saturday | 87, 90 | 136 | Isaiah 61:10—62:5 | 2 Timothy 4:1-8 | Mark 10:46-52
+[Year Two]
+== 4 Epiphany
+Sunday | 24, 29 | 8, 84 | Genesis 18:16-33 | Galatians 5:13-25 | Mark 8:22-30
+Monday | 56, 57, [58] | 64, 65 | Genesis 19:1-17[18-23]24-29 | Hebrews 11:1-12 | John 6:27-40
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Genesis 21:1-21 | Hebrews 11:13-22 | John 6:41-51
+Wednesday | 72 | 119:73-96 | Genesis 22:1-18 | Hebrews 11:23-31 | John 6:52-59
+Thursday | [70], 71 | 74 | Genesis 23:1-20 | Hebrews 11:32—12:2 | John 6:60-71
+Friday | 69:1-23(24-30)31-38 | 73 | Genesis 24:1-27 | Hebrews 12:3-11 | John 7:1-13
+Saturday | 75, 76 | 23, 27 | Genesis 24:28-38, 49-51 | Hebrews 12:12-29 | John 7:14-36
+== 5 Epiphany
+Sunday | 93, 96 | 34 | Genesis 24:50-67 | 2 Timothy 2:14-21 | Mark 10:13-22
+Monday | 80 | 77, [79] | Genesis 25:19-34 | Hebrews 13:1-16 | John 7:37-52
+Tuesday | 78:1-39 | 78:40-72 | Genesis 26:1-6, 12-33 | Hebrews 13:17-25 | John 7:53—8:11
+Wednesday | 119:97-120 | 81, 82 | Genesis 27:1-29 | Romans 12:1-8 | John 8:12-20
+Thursday | [83] or 146, 147 | 85, 86 | Genesis 27:30-45 | Romans 12:9-21 | John 8:21-32
+Friday | 88 | 91, 92 | Genesis 27:46—28:4, 10-22 | Romans 13:1-14 | John 8:33-47
+Saturday | 87, 90 | 136 | Genesis 29:1-20 | Romans 14:1-23 | John 8:47-59
+[Year One]
+== 6 Epiphany
+Sunday | 66, 67 | 19, 46 | Isaiah 62:6-12 | 1 John 2:3-11 | John 8:12-19
+Monday | 89:1-18 | 89:19-52 | Isaiah 63:1-6 | 1 Timothy 1:1-17 | Mark 11:1-11
+Tuesday | 97, 99, [100] | 94, [95] | Isaiah 63:7-14 | 1 Timothy 1:18—2:8 | Mark 11:12-26
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Isaiah 63:15—64:9 | 1 Timothy 3:1-16 | Mark 11:27—12:12
+Thursday | 105:1-22 | 105:23-45 | Isaiah 65:1-12 | 1 Timothy 4:1-16 | Mark 12:13-27
+Friday | 102 | 107:1-32 | Isaiah 65:17-25 | 1 Timothy 5:17-22[23-25] | Mark 12:28-34
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Isaiah 66:1-6 | 1 Timothy 6:6-21 | Mark 12:35-44
+== 7 Epiphany
+Sunday | 118 | 145 | Isaiah 66:7-14 | 1 John 3:4-10 | John 10:7-16
+Monday | 106:1-18 | 106:19-48 | Ruth 1:1-14 | 2 Corinthians 1:1-11 | Matthew 5:1-12
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Ruth 1:15-22 | 2 Corinthians 1:12-22 | Matthew 5:13-20
+Wednesday | 119:145-176 | 128, 129, 130 | Ruth 2:1-13 | 2 Corinthians 1:23—2:17 | Matthew 5:21-26
+Thursday | 131, 132, [133] | 134, 135 | Ruth 2:14-23 | 2 Corinthians 3:1-18 | Matthew 5:27-37
+Friday | 140, 142 | 141, 143:1-11(12) | Ruth 3:1-18 | 2 Corinthians 4:1-12 | Matthew 5:38-48
+Saturday | 137:1-6(7-9), 144 | 104 | Ruth 4:1-17 | 2 Corinthians 4:13—5:10 | Matthew 6:1-6
+[Year Two]
+== 6 Epiphany
+Sunday | 66, 67 | 19, 46 | Genesis 29:20-35 | 1 Timothy 3:14—4:10 | Mark 10:23-31
+Monday | 89:1-18 | 89:19-52 | Genesis 30:1-24 | 1 John 1:1-10 | John 9:1-17
+Tuesday | 97, 99, [100] | 94, [95] | Genesis 31:1-24 | 1 John 2:1-11 | John 9:18-41
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Genesis 31:25-50 | 1 John 2:12-17 | John 10:1-18
+Thursday | 105:1-22 | 105:23-45 | Genesis 32:3-21 | 1 John 2:18-29 | John 10:19-30
+Friday | 102 | 107:1-32 | Genesis 32:22—33:17 | 1 John 3:1-10 | John 10:31-42
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Genesis 35:1-20 | 1 John 3:11-18 | John 11:1-16
+== 7 Epiphany
+Sunday | 118 | 145 | Proverbs 1:20-33 | 2 Corinthians 5:11-21 | Mark 10:35-45
+Monday | 106:1-18 | 106:19-48 | Proverbs 3:11-20 | 1 John 3:18—4:6 | John 11:17-29
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Proverbs 4:1-27 | 1 John 4:7-21 | John 11:30-44
+Wednesday | 119:145-176 | 128, 129, 130 | Proverbs 6:1-19 | 1 John 5:1-12 | John 11:45-54
+Thursday | 131, 132, [133] | 134, 135 | Proverbs 7:1-27 | 1 John 5:13-21 | John 11:55—12:8
+Friday | 140, 142 | 141, 143:1-11(12) | Proverbs 8:1-21 | Philemon 1-25 | John 12:9-19
+Saturday | 137:1-6(7-9), 144 | 104 | Proverbs 8:22-36 | 2 Timothy 1:1-14 | John 12:20-26
+[Year One]
+== 8 Epiphany
+Sunday | 146, 147 | 111, 112, 113 | Deuteronomy 4:1-9 | 2 Timothy 4:1-8 | John 12:1-8
+Monday | 1, 2, 3 | 4, 7 | Deuteronomy 4:9-14 | 2 Corinthians 10:1-18 | Matthew 6:7-15
+Tuesday | 5, 6 | 10, 11 | Deuteronomy 4:15-24 | 2 Corinthians 11:1-21a | Matthew 6:16-23
+Wednesday | 119:1-24 | 12, 13, 14 | Deuteronomy 4:23-31 | 2 Corinthians 11:21b-33 | Matthew 6:24-34
+Thursday | 18:1-20 | 18:21-50 | Deuteronomy 4:32-40 | 2 Corinthians 12:1-10 | Matthew 7:1-12
+Friday | 16, 17 | 22 | Deuteronomy 5:1-22 | 2 Corinthians 12:11-21 | Matthew 7:13-21
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Deuteronomy 5:22-33 | 2 Corinthians 13:1-14 | Matthew 7:22-29
+== Last Epiphany
+Sunday | 148, 149, 150 | 114, 115 | Deuteronomy 6:1-9 | Hebrews 12:18-29 | John 12:24-32
+Monday | 25 | 9, 15 | Deuteronomy 6:10-15 | Hebrews 1:1-14 | John 1:1-18
+Tuesday | 26, 28 | 36, 39 | Deuteronomy 6:16-25 | Hebrews 2:1-10 | John 1:19-28
+Ash Wednesday | 32, 143 | 102, 130 | Jonah 3:1—4:11 | Hebrews 12:1-14 | Luke 18:9-14
+Thursday | 37:1-18 | 37:19-42 | Deuteronomy 7:6-11 | Titus 1:1-16 | John 1:29-34
+Friday | 31 | 35 | Deuteronomy 7:12-16 | Titus 2:1-15 | John 1:35-42
+Saturday | 30, 32 | 42, 43 | Deuteronomy 7:17-26 | Titus 3:1-15 | John 1:43-51
+[Year Two]
+== 8 Epiphany
+Sunday | 146, 147 | 111, 112, 113 | Proverbs 9:1-12 | 2 Corinthians 9:6b-15 | Mark 10:46-52
+Monday | 1, 2, 3 | 4, 7 | Proverbs 10:1-12 | 2 Timothy 1:15—2:13 | John 12:27-36a
+Tuesday | 5, 6 | 10, 11 | Proverbs 15:16-33 | 2 Timothy 2:14-26 | John 12:36b-50
+Wednesday | 119:1-24 | 12, 13, 14 | Proverbs 17:1-20 | 2 Timothy 3:1-17 | John 13:1-20
+Thursday | 18:1-20 | 18:21-50 | Proverbs 21:30—22:6 | 2 Timothy 4:1-8 | John 13:21-30
+Friday | 16, 17 | 22 | Proverbs 23:19-21, 29—24:2 | 2 Timothy 4:9-22 | John 13:31-38
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Proverbs 25:15-28 | Philippians 1:1-11 | John 18:1-14
+== Last Epiphany
+Sunday | 148, 149, 150 | 114, 115 | Ecclesiasticus 48:1-11 | 2 Corinthians 3:7-18 | Luke 9:18-27
+Monday | 25 | 9, 15 | Proverbs 27:1-6, 10-12 | Philippians 2:1-13 | John 18:15-18, 25-27
+Tuesday | 26, 28 | 36, 39 | Proverbs 30:1-4, 24-33 | Philippians 3:1-11 | John 18:28-38
+Ash Wednesday | 32, 143 | 102, 130 | Amos 5:6-15 | Hebrews 12:1-14 | Luke 18:9-14
+Thursday | 37:1-18 | 37:19-42 | Habakkuk 3:1-10[11-15]16-18 | Philippians 3:12-21 | John 17:1-8
+Friday | 31 | 35 | Ezekiel 18:1-4, 25-32 | Philippians 4:1-9 | John 17:9-19
+Saturday | 30, 32 | 42, 43 | Ezekiel 39:21-29 | Philippians 4:10-20 | John 17:20-26
+
+# ---- Lent
+
+[Year One]
+== 1 Lent
+Sunday | 63:1-8(9-11), 98 | 103 | Deuteronomy 8:1-10 | 1 Corinthians 1:17-31 | Mark 2:18-22
+Monday | 41, 52 | 44 | Deuteronomy 8:11-20 | Hebrews 2:11-18 | John 2:1-12
+Tuesday | 45 | 47, 48 | Deuteronomy 9:4-12 | Hebrews 3:1-11 | John 2:13-22
+Wednesday | 119:49-72 | 49, [53] | Deuteronomy 9:13-21 | Hebrews 3:12-19 | John 2:23—3:15
+Thursday | 50 | [59, 60] or 19, 46 | Deuteronomy 9:23—10:5 | Hebrews 4:1-10 | John 3:16-21
+Friday | 40, 54 | 51 | Deuteronomy 10:12-22 | Hebrews 4:11-16 | John 3:22-36
+Saturday | 55 | 138, 139:1-17(18-23) | Deuteronomy 11:18-28 | Hebrews 5:1-10 | John 4:1-26
+== 2 Lent
+Sunday | 24, 29 | 8, 84 | Jeremiah 1:1-10 | 1 Corinthians 3:11-23 | Mark 3:31—4:9
+Monday | 56, 57, [58] | 64, 65 | Jeremiah 1:11-19 | Romans 1:1-15 | John 4:27-42
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Jeremiah 2:1-13 | Romans 1:16-25 | John 4:43-54
+Wednesday | 72 | 119:73-96 | Jeremiah 3:6-18 | Romans 1:28—2:11 | John 5:1-18
+Thursday | [70], 71 | 74 | Jeremiah 4:9-10, 19-28 | Romans 2:12-24 | John 5:19-29
+Friday | 69:1-23(24-30)31-38 | 73 | Jeremiah 5:1-9 | Romans 2:25—3:18 | John 5:30-47
+Saturday | 75, 76 | 23, 27 | Jeremiah 5:20-31 | Romans 3:19-31 | John 7:1-13
+[Year Two]
+== 1 Lent
+Sunday | 63:1-8(9-11), 98 | 103 | Daniel 9:3-10 | Hebrews 2:10-18 | John 12:44-50
+Monday | 41, 52 | 44 | Genesis 37:1-11 | 1 Corinthians 1:1-19 | Mark 1:1-13
+Tuesday | 45 | 47, 48 | Genesis 37:12-24 | 1 Corinthians 1:20-31 | Mark 1:14-28
+Wednesday | 119:49-72 | 49, [53] | Genesis 37:25-36 | 1 Corinthians 2:1-13 | Mark 1:29-45
+Thursday | 50 | [59, 60] or 19, 46 | Genesis 39:1-23 | 1 Corinthians 2:14—3:15 | Mark 2:1-12
+Friday | 40, 54 | 51 | Genesis 40:1-23 | 1 Corinthians 3:16-23 | Mark 2:13-22
+Saturday | 55 | 138, 139:1-17(18-23) | Genesis 41:1-13 | 1 Corinthians 4:1-7 | Mark 2:23—3:6
+== 2 Lent
+Sunday | 24, 29 | 8, 84 | Genesis 41:14-45 | Romans 6:3-14 | John 5:19-24
+Monday | 56, 57, [58] | 64, 65 | Genesis 41:46-57 | 1 Corinthians 4:8-20[21] | Mark 3:7-19a
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Genesis 42:1-17 | 1 Corinthians 5:1-8 | Mark 3:19b-35
+Wednesday | 72 | 119:73-96 | Genesis 42:18-28 | 1 Corinthians 5:9—6:8 | Mark 4:1-20
+Thursday | [70], 71 | 74 | Genesis 42:29-38 | 1 Corinthians 6:12-20 | Mark 4:21-34
+Friday | 69:1-23(24-30)31-38 | 73 | Genesis 43:1-15 | 1 Corinthians 7:1-9 | Mark 4:35-41
+Saturday | 75, 76 | 23, 27 | Genesis 43:16-34 | 1 Corinthians 7:10-24 | Mark 5:1-20
+[Year One]
+== 3 Lent
+Sunday | 93, 96 | 34 | Jeremiah 6:9-15 | 1 Corinthians 6:12-20 | Mark 5:1-20
+Monday | 80 | 77, [79] | Jeremiah 7:1-15 | Romans 4:1-12 | John 7:14-36
+Tuesday | 78:1-39 | 78:40-72 | Jeremiah 7:21-34 | Romans 4:13-25 | John 7:37-52
+Wednesday | 119:97-120 | 81, 82 | Jeremiah 8:18—9:6 | Romans 5:1-11 | John 8:12-20
+Thursday | [83] or 42, 43 | 85, 86 | Jeremiah 10:11-24 | Romans 5:12-21 | John 8:21-32
+Friday | 88 | 91, 92 | Jeremiah 11:1-8, 14-20 | Romans 6:1-11 | John 8:33-47
+Saturday | 87, 90 | 136 | Jeremiah 13:1-11 | Romans 6:12-23 | John 8:47-59
+== 4 Lent
+Sunday | 66, 67 | 19, 46 | Jeremiah 14:1-9, 17-22 | Galatians 4:21—5:1 | Mark 8:11-21
+Monday | 89:1-18 | 89:19-52 | Jeremiah 16:10-21 | Romans 7:1-12 | John 6:1-15
+Tuesday | 97, 99, [100] | 94, [95] | Jeremiah 17:19-27 | Romans 7:13-25 | John 6:16-27
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Jeremiah 18:1-11 | Romans 8:1-11 | John 6:27-40
+Thursday | 69:1-23(24-30)31-38 | 73 | Jeremiah 22:13-23 | Romans 8:12-27 | John 6:41-51
+Friday | 102 | 107:1-32 | Jeremiah 23:1-8 | Romans 8:28-39 | John 6:52-59
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Jeremiah 23:9-15 | Romans 9:1-18 | John 6:60-71
+[Year Two]
+== 3 Lent
+Sunday | 93, 96 | 34 | Genesis 44:1-17 | Romans 8:1-10 | John 5:25-29
+Monday | 80 | 77, [79] | Genesis 44:18-34 | 1 Corinthians 7:25-31 | Mark 5:21-43
+Tuesday | 78:1-39 | 78:40-72 | Genesis 45:1-15 | 1 Corinthians 7:32-40 | Mark 6:1-13
+Wednesday | 119:97-120 | 81, 82 | Genesis 45:16-28 | 1 Corinthians 8:1-13 | Mark 6:13-29
+Thursday | [83] or 42, 43 | 85, 86 | Genesis 46:1-7, 28-34 | 1 Corinthians 9:1-15 | Mark 6:30-46
+Friday | 88 | 91, 92 | Genesis 47:1-26 | 1 Corinthians 9:16-27 | Mark 6:47-56
+Saturday | 87, 90 | 136 | Genesis 47:27—48:7 | 1 Corinthians 10:1-13 | Mark 7:1-23
+== 4 Lent
+Sunday | 66, 67 | 19, 46 | Genesis 48:8-22 | Romans 8:11-25 | John 6:27-40
+Monday | 89:1-18 | 89:19-52 | Genesis 49:1-28 | 1 Corinthians 10:14—11:1 | Mark 7:24-37
+Tuesday | 97, 99, [100] | 94, [95] | Genesis 49:29—50:14 | 1 Corinthians 11:17-34 | Mark 8:1-10
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Genesis 50:15-26 | 1 Corinthians 12:1-11 | Mark 8:11-26
+Thursday | 69:1-23(24-30)31-38 | 73 | Exodus 1:6-22 | 1 Corinthians 12:12-26 | Mark 8:27—9:1
+Friday | 102 | 107:1-32 | Exodus 2:1-22 | 1 Corinthians 12:27—13:3 | Mark 9:2-13
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Exodus 2:23—3:15 | 1 Corinthians 13:1-13 | Mark 9:14-29
+[Year One]
+== 5 Lent
+Sunday | 118 | 145 | Jeremiah 23:16-32 | 1 Corinthians 9:19-27 | Mark 8:31—9:1
+Monday | 31 | 35 | Jeremiah 24:1-10 | Romans 9:19-33 | John 9:1-17
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Jeremiah 25:8-17 | Romans 10:1-13 | John 9:18-41
+Wednesday | 119:145-176 | 128, 129, 130 | Jeremiah 25:30-38 | Romans 10:14-21 | John 10:1-18
+Thursday | 131, 132, [133] | 140, 142 | Jeremiah 26:1-16 | Romans 11:1-12 | John 10:19-42
+Friday | 22 | 141, 143:1-11(12) | Jeremiah 29:1, 4-13 | Romans 11:13-24 | John 11:1-27 (or John 12:1-10)
+Saturday | 137:1-6(7-9), 144 | 42, 43 | Jeremiah 31:27-34 | Romans 11:25-36 | John 11:28-44 (or John 12:37-50)
+== Holy Week
+Palm Sunday | 24, 29 | 103 | Zechariah 9:9-12 (morning) | 1 Timothy 6:12-16 (morning) | Zechariah 12:9-11, 13:1, 7-9 (evening) | Matthew 21:12-17 (evening)
+Monday | 51:1-18(19-20) | 69:1-23 | Jeremiah 12:1-16 | Philippians 3:1-14 | John 12:9-19
+Tuesday | 6, 12 | 94 | Jeremiah 15:10-21 | Philippians 3:15-21 | John 12:20-26
+Wednesday | 55 | 74 | Jeremiah 17:5-10, 14-17 | Philippians 4:1-13 | John 12:27-36
+Maundy Thursday | 102 | 142, 143 | Jeremiah 20:7-11 | 1 Corinthians 10:14-17; 11:27-32 | John 17:1-11[12-26]
+Good Friday | 22 | 40:1-14(15-19), 54 | Wisdom 1:16—2:1, 12-22 (or Genesis 22:1-14) | 1 Peter 1:10-20 | John 13:36-38 (morning) | John 19:38-42 (evening)
+Holy Saturday | 88 | 27 | Job 19:21-27a | Hebrews 4:1-16 (morning) | Romans 8:1-11 (evening)
+[Year Two]
+== 5 Lent
+Sunday | 118 | 145 | Exodus 3:16—4:12 | Romans 12:1-21 | John 8:46-59
+Monday | 31 | 35 | Exodus 4:10-20[21-26]27-31 | 1 Corinthians 14:1-19 | Mark 9:30-41
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Exodus 5:1—6:1 | 1 Corinthians 14:20-33a, 39-40 | Mark 9:42-50
+Wednesday | 119:145-176 | 128, 129, 130 | Exodus 7:8-24 | 2 Corinthians 2:14—3:6 | Mark 10:1-16
+Thursday | 131, 132, [133] | 140, 142 | Exodus 7:25—8:19 | 2 Corinthians 3:7-18 | Mark 10:17-31
+Friday | 22 | 141, 143:1-11(12) | Exodus 9:13-35 | 2 Corinthians 4:1-12 | Mark 10:32-45
+Saturday | 137:1-6(7-9), 144 | 42, 43 | Exodus 10:21—11:8 | 2 Corinthians 4:13-18 | Mark 10:46-52
+== Holy Week
+Palm Sunday | 24, 29 | 103 | Zechariah 9:9-12 (morning) | 1 Timothy 6:12-16 (morning) | Zechariah 12:9-11; 13:1, 7-9 (evening) | Luke 19:41-48 (evening)
+Monday | 51:1-18(19-20) | 69:1-23 | Lamentations 1:1-2, 6-12 | 2 Corinthians 1:1-7 | Mark 11:12-25
+Tuesday | 6, 12 | 94 | Lamentations 1:17-22 | 2 Corinthians 1:8-22 | Mark 11:27-33
+Wednesday | 55 | 74 | Lamentations 2:1-9 | 2 Corinthians 1:23—2:11 | Mark 12:1-11
+Maundy Thursday | 102 | 142, 143 | Lamentations 2:10-18 | 1 Corinthians 10:14-17; 11:27-32 | Mark 14:12-25
+Good Friday | 22 | 40:1-14(15-19), 54 | Lamentations 3:1-9, 19-33 | 1 Peter 1:10-20 | John 13:36-38 (morning) | John 19:38-42 (evening)
+Holy Saturday | 88 | 27 | Lamentations 3:37-58 | Hebrews 4:1-16 (morning) | Romans 8:1-11 (evening)
+
+# ---- Easter
+
+[Year One]
+== Easter Week
+Easter Day | 148, 149, 150 | 113, 114 or 118 | Exodus 12:1-14 (morning) | John 1:1-18 (morning) | Isaiah 51:9-11 (evening) | Luke 24:13-35 (or John 20:19-23) (evening)
+Monday | 93, 98 | 66 | Jonah 2:1-9 | Acts 2:14, 22-32 | John 14:1-14
+Tuesday | 103 | 111, 114 | Isaiah 30:18-21 | Acts 2:36-41[42-47] | John 14:15-31
+Wednesday | 97, 99 | 115 | Micah 7:7-15 | Acts 3:1-10 | John 15:1-11
+Thursday | 146, 147 | 148, 149 | Ezekiel 37:1-14 | Acts 3:11-26 | John 15:12-27
+Friday | 136 | 118 | Daniel 12:1-4, 13 | Acts 4:1-12 | John 16:1-15
+Saturday | 145 | 104 | Isaiah 25:1-9 | Acts 4:13-21[22-31] | John 16:16-33
+== 2 Easter
+Sunday | 146, 147 | 111, 112, 113 | Isaiah 43:8-13 | 1 Peter 2:2-10 | John 14:1-7
+Monday | 1, 2, 3 | 4, 7 | Daniel 1:1-21 | 1 John 1:1-10 | John 17:1-11
+Tuesday | 5, 6 | 10, 11 | Daniel 2:1-16 | 1 John 2:1-11 | John 17:12-19
+Wednesday | 119:1-24 | 12, 13, 14 | Daniel 2:17-30 | 1 John 2:12-17 | John 17:20-26
+Thursday | 18:1-20 | 18:21-50 | Daniel 2:31-49 | 1 John 2:18-29 | Luke 3:1-14
+Friday | 16, 17 | 134, 135 | Daniel 3:1-18 | 1 John 3:1-10 | Luke 3:15-22
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Daniel 3:19-30 | 1 John 3:11-18 | Luke 4:1-13
+[Year Two]
+== Easter Week
+Easter Day | 148, 149, 150 | 113, 114 or 118 | Exodus 12:1-14 (morning) | John 1:1-18 (morning) | Isaiah 51:9-11 (evening) | Luke 24:13-35 (or John 20:19-23) (evening)
+Monday | 93, 98 | 66 | Exodus 12:14-27 | 1 Corinthians 15:1-11 | Mark 16:1-8
+Tuesday | 103 | 111, 114 | Exodus 12:28-39 | 1 Corinthians 15:12-28 | Mark 16:9-20
+Wednesday | 97, 99 | 115 | Exodus 12:40-51 | 1 Corinthians 15:[29]30-41 | Matthew 28:1-16
+Thursday | 146, 147 | 148, 149 | Exodus 13:3-10 | 1 Corinthians 15:41-50 | Matthew 28:16-20
+Friday | 136 | 118 | Exodus 13:1-2, 11-16 | 1 Corinthians 15:51-58 | Luke 24:1-12
+Saturday | 145 | 104 | Exodus 13:17—14:4 | 2 Corinthians 4:16—5:10 | Mark 12:18-27
+== 2 Easter
+Sunday | 146, 147 | 111, 112, 113 | Exodus 14:5-22 | 1 John 1:1-7 | John 14:1-7
+Monday | 1, 2, 3 | 4, 7 | Exodus 14:21-31 | 1 Peter 1:1-12 | John 14:[1-7]8-17
+Tuesday | 5, 6 | 10, 11 | Exodus 15:1-21 | 1 Peter 1:13-25 | John 14:18-31
+Wednesday | 119:1-24 | 12, 13, 14 | Exodus 15:22—16:10 | 1 Peter 2:1-10 | John 15:1-11
+Thursday | 18:1-20 | 18:21-50 | Exodus 16:10-21 | 1 Peter 2:11-25 | John 15:12-27
+Friday | 16, 17 | 134, 135 | Exodus 16:22-36 | 1 Peter 3:13—4:6 | John 16:1-15
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Exodus 17:1-16 | 1 Peter 4:7-19 | John 16:16-33
+[Year One]
+== 3 Easter
+Sunday | 148, 149, 150 | 114, 115 | Daniel 4:1-18 | 1 Peter 4:7-11 | John 21:15-25
+Monday | 25 | 9, 15 | Daniel 4:19-27 | 1 John 3:19—4:6 | Luke 4:14-30
+Tuesday | 26, 28 | 36, 39 | Daniel 4:28-37 | 1 John 4:7-21 | Luke 4:31-37
+Wednesday | 38 | 119:25-48 | Daniel 5:1-12 | 1 John 5:1-12 | Luke 4:38-44
+Thursday | 37:1-18 | 37:19-42 | Daniel 5:13-30 | 1 John 5:13-20[21] | Luke 5:1-11
+Friday | 105:1-22 | 105:23-45 | Daniel 6:1-15 | 2 John 1-13 | Luke 5:12-26
+Saturday | 30, 32 | 42, 43 | Daniel 6:16-28 | 3 John 1-15 | Luke 5:27-39
+== 4 Easter
+Sunday | 63:1-8(9-11), 98 | 103 | Wisdom 1:1-15 | 1 Peter 5:1-11 | Matthew 7:15-29
+Monday | 41, 52 | 44 | Wisdom 1:16—2:11, 21-24 | Colossians 1:1-14 | Luke 6:1-11
+Tuesday | 45 | 47, 48 | Wisdom 3:1-9 | Colossians 1:15-23 | Luke 6:12-26
+Wednesday | 119:49-72 | 49, [53] | Wisdom 4:16—5:8 | Colossians 1:24—2:7 | Luke 6:27-38
+Thursday | 50 | [59, 60] or 114, 115 | Wisdom 5:9-23 | Colossians 2:8-23 | Luke 6:39-49
+Friday | 40, 54 | 51 | Wisdom 6:12-23 | Colossians 3:1-11 | Luke 7:1-17
+Saturday | 55 | 138, 139:1-17(18-23) | Wisdom 7:1-14 | Colossians 3:12-17 | Luke 7:18-28[29-30]31-35
+[Year Two]
+== 3 Easter
+Sunday | 148, 149, 150 | 114, 115 | Exodus 18:1-12 | 1 John 2:7-17 | Mark 16:9-20
+Monday | 25 | 9, 15 | Exodus 18:13-27 | 1 Peter 5:1-14 | Matthew [1:1-17]; 3:1-6
+Tuesday | 26, 28 | 36, 39 | Exodus 19:1-16 | Colossians 1:1-14 | Matthew 3:7-12
+Wednesday | 38 | 119:25-48 | Exodus 19:16-25 | Colossians 1:15-23 | Matthew 3:13-17
+Thursday | 37:1-18 | 37:19-42 | Exodus 20:1-21 | Colossians 1:24—2:7 | Matthew 4:1-11
+Friday | 105:1-22 | 105:23-45 | Exodus 24:1-18 | Colossians 2:8-23 | Matthew 4:12-17
+Saturday | 30, 32 | 42, 43 | Exodus 25:1-22 | Colossians 3:1-17 | Matthew 4:18-25
+== 4 Easter
+Sunday | 63:1-8(9-11), 98 | 103 | Exodus 25:1-4, 30-38 | 1 John 2:18-29 | Mark 6:30-44
+Monday | 41, 52 | 44 | Exodus 32:1-20 | Colossians 3:18—4:6[7-18] | Matthew 5:1-10
+Tuesday | 45 | 47, 48 | Exodus 32:21-34 | 1 Thessalonians 1:1-10 | Matthew 5:11-16
+Wednesday | 119:49-72 | 49, [53] | Exodus 33:1-23 | 1 Thessalonians 2:1-12 | Matthew 5:17-20
+Thursday | 50 | [59, 60] or 114, 115 | Exodus 34:1-17 | 1 Thessalonians 2:13-20 | Matthew 5:21-26
+Friday | 40, 54 | 51 | Exodus 34:18-35 | 1 Thessalonians 3:1-13 | Matthew 5:27-37
+Saturday | 55 | 138, 139:1-17(18-23) | Exodus 40:18-38 | 1 Thessalonians 4:1-12 | Matthew 5:38-48
+[Year One]
+== 5 Easter
+Sunday | 24, 29 | 8, 84 | Wisdom 7:22—8:1 | 2 Thessalonians 2:13-17 | Matthew 7:7-14
+Monday | 56, 57, [58] | 64, 65 | Wisdom 9:1, 7-18 | Colossians [3:18—4:1] 4:2-18 | Luke 7:36-50
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Wisdom 10:1-4[5-12]13-21 | Romans 12:1-21 | Luke 8:1-15
+Wednesday | 72 | 119:73-96 | Wisdom 13:1-9 | Romans 13:1-14 | Luke 8:16-25
+Thursday | [70], 71 | 74 | Wisdom 14:27—15:3 | Romans 14:1-12 | Luke 8:26-39
+Friday | 106:1-18 | 106:19-48 | Wisdom 16:15—17:1 | Romans 14:13-23 | Luke 8:40-56
+Saturday | 75, 76 | 23, 27 | Wisdom 19:1-8, 18-22 | Romans 15:1-13 | Luke 9:1-17
+== 6 Easter
+Sunday | 93, 96 | 34 | Ecclesiasticus 43:1-12, 27-32 | 1 Timothy 3:14—4:5 | Matthew 13:24-34a
+Monday | 80 | 77, [79] | Deuteronomy 8:1-10 | James 1:1-15 | Luke 9:18-27
+Tuesday | 78:1-39 | 78:40-72 | Deuteronomy 8:11-20 | James 1:16-27 | Luke 11:1-13
+Wednesday | 119:97-120 | - | Baruch 3:24-37 | James 5:13-18 | Luke 12:22-31
+Eve of Ascension | - | 68:1-20 | 2 Kings 2:1-15 | Revelation 5:1-14
+Ascension Day | 8, 47 | 24, 96 | Ezekiel 1:14, 24-28b | Hebrews 2:5-18 | Matthew 28:16-20
+Friday | 85, 86 | 91, 92 | Ezekiel 1:28—3:3 | Hebrews 4:14—5:6 | Luke 9:28-36
+Saturday | 87, 90 | 136 | Ezekiel 3:4-17 | Hebrews 5:7-14 | Luke 9:37-50
+[Year Two]
+== 5 Easter
+Sunday | 24, 29 | 8, 84 | Leviticus 8:1-13, 30-36 | Hebrews 12:1-14 | Luke 4:16-30
+Monday | 56, 57, [58] | 64, 65 | Leviticus 16:1-19 | 1 Thessalonians 4:13-18 | Matthew 6:1-6, 16-18
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Leviticus 16:20-34 | 1 Thessalonians 5:1-11 | Matthew 6:7-15
+Wednesday | 72 | 119:73-96 | Leviticus 19:1-18 | 1 Thessalonians 5:12-28 | Matthew 6:19-24
+Thursday | [70], 71 | 74 | Leviticus 19:26-37 | 2 Thessalonians 1:1-12 | Matthew 6:25-34
+Friday | 106:1-18 | 106:19-48 | Leviticus 23:1-22 | 2 Thessalonians 2:1-17 | Matthew 7:1-12
+Saturday | 75, 76 | 23, 27 | Leviticus 23:23-44 | 2 Thessalonians 3:1-18 | Matthew 7:13-21
+== 6 Easter
+Sunday | 93, 96 | 34 | Leviticus 25:1-17 | James 1:2-8, 16-18 | Luke 12:13-21
+Monday | 80 | 77, [79] | Leviticus 25:35-55 | Colossians 1:9-14 | Matthew 13:1-16
+Tuesday | 78:1-39 | 78:40-72 | Leviticus 26:1-20 | 1 Timothy 2:1-6 | Matthew 13:18-23
+Wednesday | 119:97-120 | - | Leviticus 26:27-42 | Ephesians 1:1-10 | Matthew 22:41-46
+Eve of Ascension | - | 68:1-20 | 2 Kings 2:1-15 | Revelation 5:1-14
+Ascension Day | 8, 47 | 24, 96 | Daniel 7:9-14 | Hebrews 2:5-18 | Matthew 28:16-20
+Friday | 85, 86 | 91, 92 | 1 Samuel 2:1-10 | Ephesians 2:1-10 | Matthew 7:22-27
+Saturday | 87, 90 | 136 | Numbers 11:16-17, 24-29 | Ephesians 2:11-22 | Matthew 7:28—8:4
+[Year One]
+== 7 Easter
+Sunday | 66, 67 | 19, 46 | Ezekiel 3:16-27 | Ephesians 2:1-10 | Matthew 10:24-33, 40-42
+Monday | 89:1-18 | 89:19-52 | Ezekiel 4:1-17 | Hebrews 6:1-12 | Luke 9:51-62
+Tuesday | 97, 99, [100] | 94, [95] | Ezekiel 7:10-15, 23b-27 | Hebrews 6:13-20 | Luke 10:1-17
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Ezekiel 11:14-25 | Hebrews 7:1-17 | Luke 10:17-24
+Thursday | 105:1-22 | 105:23-45 | Ezekiel 18:1-4, 19-32 | Hebrews 7:18-28 | Luke 10:25-37
+Friday | 102 | 107:1-32 | Ezekiel 34:17-31 | Hebrews 8:1-13 | Luke 10:38-42
+Saturday | 107:33-43, 108:1-6(7-13) | - | Ezekiel 43:1-12 | Hebrews 9:1-14 | Luke 11:14-23
+Eve of Pentecost | - | 33 | Exodus 19:3-8a, 16-20 | 1 Peter 2:4-10
+The Day of Pentecost | 118 | 145 | Isaiah 11:1-9 | 1 Corinthians 2:1-13 | John 14:21-29
+Eve of Trinity Sunday | - | 104 | Ecclesiasticus 42:15-25 | Ephesians 3:14-21
+Trinity Sunday | 146, 147 | 111, 112, 113 | Ecclesiasticus 43:1-12[27-33] | Ephesians 4:1-16 | John 1:1-18
+[Year Two]
+== 7 Easter
+Sunday | 66, 67 | 19, 46 | Exodus 3:1-12 | Hebrews 12:18-29 | Luke 10:17-24
+Monday | 89:1-18 | 89:19-52 | Joshua 1:1-9 | Ephesians 3:1-13 | Matthew 8:5-17
+Tuesday | 97, 99, [100] | 94, [95] | 1 Samuel 16:1-13a | Ephesians 3:14-21 | Matthew 8:18-27
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Isaiah 4:2-6 | Ephesians 4:1-16 | Matthew 8:28-34
+Thursday | 105:1-22 | 105:23-45 | Zechariah 4:1-14 | Ephesians 4:17-32 | Matthew 9:1-8
+Friday | 102 | 107:1-32 | Jeremiah 31:27-34 | Ephesians 5:1-20 | Matthew 9:9-17
+Saturday | 107:33-43, 108:1-6(7-13) | - | Ezekiel 36:22-27 | Ephesians 6:10-24 | Matthew 9:18-26
+Eve of Pentecost | - | 33 | Exodus 19:3-8a, 16-20 | 1 Peter 2:4-10
+The Day of Pentecost | 118 | 145 | Deuteronomy 16:9-12 | Acts 4:18-21, 23-33 | John 4:19-26
+Eve of Trinity Sunday | - | 104 | Ecclesiasticus 45:15-25 | Ephesians 3:14-21
+Trinity Sunday | 146, 147 | 111, 112, 113 | Job 38:1-11, 42:1-5 | Revelation 19:4-16 | John 1:29-34
+
+# ---- Pentecost
+
+[Year One]
+== Proper 1
+Monday | 106:1-18 | 106:19-48 | Isaiah 63:7-14 | 2 Timothy 1:1-14 | Luke 11:24-36
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Isaiah 63:15—64:9 | 2 Timothy 1:15—2:13 | Luke 11:13-52
+Wednesday | 119:145-176 | 128, 129, 130 | Isaiah 65:1-12 | 2 Timothy 2:14-26 | Luke 11:53—12:12
+Thursday | 131, 132, [133] | 134, 135 | Isaiah 65:17-25 | 2 Timothy 3:1-17 | Luke 12:13-31
+Friday | 140, 142 | 141, 143:1-11(12) | Isaiah 66:1-6 | 2 Timothy 4:1-8 | Luke 12:32-48
+Saturday | 137:1-6(7-9), 144 | 104 | Isaiah 66:7-14 | 2 Timothy 4:9-22 | Luke 12:49-59
+== Proper 2
+Monday | 1, 2, 3 | 4, 7 | Ruth 1:1-18 | 1 Timothy 1:1-17 | Luke 13:1-9
+Tuesday | 5, 6 | 10, 11 | Ruth 1:19—2:13 | 1 Timothy 1:18—2:8 | Luke 13:10-17
+Wednesday | 119:1-24 | 12, 13, 14 | Ruth 2:14-23 | 1 Timothy 3:1-16 | Luke 13:18-30
+Thursday | 18:1-20 | 18:21-50 | Ruth 3:1-18 | 1 Timothy 4:1-16 | Luke 13:31-35
+Friday | 16, 17 | 22 | Ruth 4:1-17 | 1 Timothy 5:17-22[23-25] | Luke 14:1-11
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Deuteronomy 1:1-8 | 1 Timothy 6:6-21 | Luke 14:12-24
+[Year Two]
+== Proper 1
+Monday | 106:1-18 | 106:19-48 | Ezekiel 33:1-11 | 1 John 1:1-10 | Matthew 9:27-34
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Ezekiel 33:21-33 | 1 John 2:1-11 | Matthew 9:35—10:4
+Wednesday | 119:145-176 | 128, 129, 130 | Ezekiel 34:1-16 | 1 John 2:12-17 | Matthew 10:5-14
+Thursday | 131, 132, [133] | 134, 135 | Ezekiel 37:21b-28 | 1 John 2:18-29 | Matthew 10:16-23
+Friday | 140, 142 | 141, 143:1-11(12) | Ezekiel 39:21-29 | 1 John 3:1-10 | Matthew 10:24-33
+Saturday | 137:1-6(7-9); 144 | 104 | Ezekiel 47:1-12 | 1 John 3:11-18 | Matthew 10:34-42
+== Proper 2
+Monday | 1, 2, 3 | 4, 7 | Proverbs 3:11-20 | 1 John 3:18—4:6 | Matthew 11:1-6
+Tuesday | 5, 6 | 10, 11 | Proverbs 4:1-27 | 1 John 4:7-21 | Matthew 11:7-15
+Wednesday | 119:1-24 | 12, 13, 14 | Proverbs 6:1-19 | 1 John 5:1-12 | Matthew 11:16-24
+Thursday | 18:1-20 | 18:21-50 | Proverbs 7:1-27 | 1 John 5:13-21 | Matthew 11:25-30
+Friday | 16, 17 | 22 | Proverbs 8:1-21 | 2 John 1-13 | Matthew 12:1-14
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Proverbs 8:22-36 | 3 John 1-15 | Matthew 12:15-21
+[Year One]
+== Proper 3
+Sunday | 148, 149, 150 | 114, 115 | Deuteronomy 4:1-9 | Revelation 7:1-4, 9-17 | Matthew 12:33-45
+Monday | 25 | 9, 15 | Deuteronomy 4:9-14 | 2 Corinthians 1:1-11 | Luke 14:25-35
+Tuesday | 26, 28 | 36, 39 | Deuteronomy 4:15-24 | 2 Corinthians 1:12-22 | Luke 15:1-10
+Wednesday | 38 | 119:25-48 | Deuteronomy 4:25-31 | 2 Corinthians 1:23—2:17 | Luke 15:1-2, 11-32
+Thursday | 37:1-18 | 37:19-42 | Deuteronomy 4:32-40 | 2 Corinthians 3:1-18 | Luke 16:1-9
+Friday | 31 | 35 | Deuteronomy 5:1-22 | 2 Corinthians 4:1-12 | Luke 16:10-17[18]
+Saturday | 30, 32 | 42, 43 | Deuteronomy 5:22-33 | 2 Corinthians 4:13—5:10 | Luke 16:19-31
+== Proper 4
+Sunday | 63:1-8(9-11), 98 | 103 | Deuteronomy 11:1-12 | Revelation 10:1-11 | Matthew 13:44-58
+Monday | 41, 52 | 44 | Deuteronomy 11:13-19 | 2 Corinthians 5:11—6:2 | Luke 17:1-10
+Tuesday | 45 | 47, 48 | Deuteronomy 12:1-12 | 2 Corinthians 6:3-13 [14—7:1] | Luke 17:11-19
+Wednesday | 119:49-72 | 49, [53] | Deuteronomy 13:1-11 | 2 Corinthians 7:2-16 | Luke 17:20-37
+Thursday | 50 | [59, 60] or 8, 84 | Deuteronomy 16:18-20; 17:14-20 | 2 Corinthians 8:1-16 | Luke 18:1-8
+Friday | 40, 54 | 51 | Deuteronomy 26:1-11 | 2 Corinthians 8:16-24 | Luke 18:9-14
+Saturday | 55 | 138, 139:1-17(18-23) | Deuteronomy 29:2-15 | 2 Corinthians 9:1-15 | Luke 18:15-30
+[Year Two]
+== Proper 3
+Sunday | 148, 149, 150 | 114, 115 | Proverbs 9:1-12 | Acts 8:14-25 | Luke 10:25-28, 38-42
+Monday | 25 | 9, 15 | Proverbs 10:1-12 | 1 Timothy 1:1-17 | Matthew 12:22-32
+Tuesday | 26, 28 | 36, 39 | Proverbs 15:16-33 | 1 Timothy 1:18—2:8 | Matthew 12:33-42
+Wednesday | 38 | 119:25-48 | Proverbs 17:1-20 | 1 Timothy 3:1-16 | Matthew 12:43-50
+Thursday | 37:1-18 | 37:19-42 | Proverbs 21:30—22:6 | 1 Timothy 4:1-16 | Matthew 13:24-30
+Friday | 31 | 35 | Proverbs 23:19-21, 29—24:2 | 1 Timothy 5:17-22[23-25] | Matthew 13:31-35
+Saturday | 30, 32 | 42, 43 | Proverbs 25:15-28 | 1 Timothy 6:6-21 | Matthew 13:36-43
+== Proper 4
+Sunday | 63:1-8(9-11), 98 | 103 | Ecclesiastes 1:1-11 | Acts 8:26-40 | Luke 11:1-13
+Monday | 41, 52 | 44 | Ecclesiastes 2:1-15 | Galatians 1:1-17 | Matthew 13:44-52
+Tuesday | 45 | 47, 48 | Ecclesiastes 2:16-26 | Galatians 1:18—2:10 | Matthew 13:53-58
+Wednesday | 119:49-72 | 49, [53] | Ecclesiastes 3:1-15 | Galatians 2:11-21 | Matthew 14:1-12
+Thursday | 50 | [59, 60] or 8, 84 | Ecclesiastes 3:16—4:3 | Galatians 3:1-14 | Matthew 14:13-21
+Friday | 40, 54 | 51 | Ecclesiastes 5:1-7 | Galatians 3:15-22 | Matthew 14:22-36
+Saturday | 55 | 138, 139:1-17(18-23) | Ecclesiastes 5:8-20 | Galatians 3:23—4:11 | Matthew 15:1-20
+[Year One]
+== Proper 5
+Sunday | 24, 29 | 8, 84 | Deuteronomy 29:16-29 | Revelation 12:1-12 | Matthew 15:29-39
+Monday | 56, 57, [58] | 64, 65 | Deuteronomy 30:1-10 | 2 Corinthians 10:1-18 | Luke 18:31-43
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Deuteronomy 30:11-20 | 2 Corinthians 11:1-21a | Luke 19:1-10
+Wednesday | 72 | 119:73-96 | Deuteronomy 31:30—32:14 | 2 Corinthians 11:21b-33 | Luke 19:11-27
+Thursday | [70], 71 | 74 | Ecclesiasticus 44:19—45:5 | 2 Corinthians 12:1-10 | Luke 19:28-40
+Friday | 69:1-23(24-30)31-38 | 73 | Ecclesiasticus 45:6-16 | 2 Corinthians 12:11-21 | Luke 19:41-48
+Saturday | 75, 76 | 23, 27 | Ecclesiasticus 46:1-10 | 2 Corinthians 13:1-14 | Luke 20:1-8
+== Proper 6
+Sunday | 93, 96 | 34 | Ecclesiasticus 46:11-20 | Revelation 15:1-8 | Matthew 18:1-14
+Monday | 80 | 77, [79] | 1 Samuel 1:1-20 | Acts 1:1-14 | Luke 20:9-19
+Tuesday | 78:1-39 | 78:40-72 | 1 Samuel 1:21—2:11 | Acts 1:15-26 | Luke 20:19-26
+Wednesday | 119:97-120 | 81, 82 | 1 Samuel 2:12-26 | Acts 2:1-21 | Luke 20:27-40
+Thursday | [83] or 34 | 85, 86 | 1 Samuel 2:27-36 | Acts 2:22-36 | Luke 20:41—21:4
+Friday | 88 | 91, 92 | 1 Samuel 3:1-21 | Acts 2:37-47 | Luke 21:5-19
+Saturday | 87, 90 | 136 | 1 Samuel 4:1b-11 | Acts 4:32—5:11 | Luke 21:20-28
+[Year Two]
+== Proper 5
+Sunday | 24, 29 | 8, 84 | Ecclesiastes 6:1-12 | Acts 10:9-23 | Luke 12:32-40
+Monday | 56, 57, [58] | 64, 65 | Ecclesiastes 7:1-14 | Galatians 4:12-20 | Matthew 15:21-28
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Ecclesiastes 8:14—9:10 | Galatians 4:21-31 | Matthew 15:29-39
+Wednesday | 72 | 119:73-96 | Ecclesiastes 9:11-18 | Galatians 5:1-15 | Matthew 16:1-12
+Thursday | [70], 71 | 74 | Ecclesiastes 11:1-8 | Galatians 5:16-24 | Matthew 16:13-20
+Friday | 69:1-23(24-30)31-38 | 73 | Ecclesiastes 11:9—12:14 | Galatians 5:25—6:10 | Matthew 16:21-28
+Saturday | 75, 76 | 23, 27 | Numbers 3:1-13 | Galatians 6:11-18 | Matthew 17:1-13
+== Proper 6
+Sunday | 93, 96 | 34 | Numbers 6:22-27 | Acts 13:1-12 | Luke 12:41-48
+Monday | 80 | 77, [79] | Numbers 9:15-23; 10:29-36 | Romans 1:1-15 | Matthew 17:14-21
+Tuesday | 78:1-39 | 78:40-72 | Numbers 11:1-23 | Romans 1:16-25 | Matthew 17:22-27
+Wednesday | 119:97-120 | 81, 82 | Numbers 11:24-33[34-35] | Romans 1:28—2:11 | Matthew 18:1-9
+Thursday | [83] or 34 | 85, 86 | Numbers 12:1-16 | Romans 2:12-24 | Matthew 18:10-20
+Friday | 88 | 91, 92 | Numbers 13:1-3, 21-30 | Romans 2:25—3:8 | Matthew 18:21-35
+Saturday | 87, 90 | 136 | Numbers 13:31—14:25 | Romans 3:9-20 | Matthew 19:1-12
+[Year One]
+== Proper 7
+Sunday | 66, 67 | 19, 46 | 1 Samuel 4:12-22 | James 1:1-18 | Matthew 19:23-30
+Monday | 89:1-18 | 89:19-52 | 1 Samuel 5:1-12 | Acts 5:12-26 | Luke 21:29-36
+Tuesday | 97, 99, [100] | 94, [95] | 1 Samuel 6:1-16 | Acts 5:27-42 | Luke 21:37—22:13
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | 1 Samuel 7:2-17 | Acts 6:1-15 | Luke 22:14-23
+Thursday | 105:1-22 | 105:23-45 | 1 Samuel 8:1-22 | Acts 6:15—7:16 | Luke 22:24-30
+Friday | 102 | 107:1-32 | 1 Samuel 9:1-14 | Acts 7:17-29 | Luke 22:31-38
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | 1 Samuel 9:15—10:1 | Acts 7:30-43 | Luke 22:39-51
+== Proper 8
+Sunday | 118 | 145 | 1 Samuel 10:1-16 | Romans 4:13-25 | Matthew 21:23-32
+Monday | 106:1-18 | 106:19-48 | 1 Samuel 10:17-27 | Acts 7:44—8:1a | Luke 22:52-62
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | 1 Samuel 11:1-15 | Acts 8:1-13 | Luke 22:63-71
+Wednesday | 119:145-176 | 128, 129, 130 | 1 Samuel 12:1-6, 16-25 | Acts 8:14-25 | Luke 23:1-12
+Thursday | 131, 132, [133] | 134, 135 | 1 Samuel 13:5-18 | Acts 8:26-40 | Luke 23:13-25
+Friday | 140, 142 | 141, 143:1-11(12) | 1 Samuel 13:19—14:15 | Acts 9:1-9 | Luke 23:26-31
+Saturday | 137:1-6(7-9), 144 | 104 | 1 Samuel 14:16-30 | Acts 9:10-19a | Luke 23:32-43
+[Year Two]
+== Proper 7
+Sunday | 66, 67 | 19, 46 | Numbers 14:26-45 | Acts 15:1-12 | Luke 12:49-56
+Monday | 89:1-18 | 89:19-52 | Numbers 16:1-19 | Romans 3:21-31 | Matthew 19:13-22
+Tuesday | 97, 99, [100] | 94, [95] | Numbers 16:20-35 | Romans 4:1-12 | Matthew 19:23-30
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Numbers 16:36-50 | Romans 4:13-25 | Matthew 20:1-16
+Thursday | 105:1-22 | 105:23-45 | Numbers 17:1-11 | Romans 5:1-11 | Matthew 20:17-28
+Friday | 102 | 107:1-32 | Numbers 20:1-13 | Romans 5:12-21 | Matthew 20:29-34
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Numbers 20:14-29 | Romans 6:1-11 | Matthew 21:1-11
+== Proper 8
+Sunday | 118 | 145 | Numbers 21:4-9, 21-35 | Acts 17:[12-21]22-34 | Luke 13:10-17
+Monday | 106:1-18 | 106:19-48 | Numbers 22:1-21 | Romans 6:12-23 | Matthew 21:12-22
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Numbers 22:21-38 | Romans 7:1-12 | Matthew 21:23-32
+Wednesday | 119:145-176 | 128, 129, 130 | Numbers 22:41—23:12 | Romans 7:13-25 | Matthew 21:33-46
+Thursday | 131, 132, [133] | 134, 135 | Numbers 23:11-26 | Romans 8:1-11 | Matthew 22:1-14
+Friday | 140, 142 | 141, 143:1-11(12) | Numbers 24:1-13 | Romans 8:12-17 | Matthew 22:15-22
+Saturday | 137:1-6(7-9), 144 | 104 | Numbers 24:12-25 | Romans 8:18-25 | Matthew 22:23-40
+[Year One]
+== Proper 9
+Sunday | 146, 147 | 111, 112, 113 | 1 Samuel 14:36-45 | Romans 5:1-11 | Matthew 22:1-14
+Monday | 1, 2, 3 | 4, 7 | 1 Samuel 15:1-3, 7-23 | Acts 9:19b-31 | Luke 23:44-56a
+Tuesday | 5, 6 | 10, 11 | 1 Samuel 15:24-35 | Acts 9:32-43 | Luke 23:56b—24:11
+Wednesday | 119:1-24 | 12, 13, 14 | 1 Samuel 16:1-13 | Acts 10:1-16 | Luke 24:13-35
+Thursday | 18:1-20 | 18:21-50 | 1 Samuel 16:14—17:11 | Acts 10:17-33 | Luke 24:36-53
+Friday | 16, 17 | 22 | 1 Samuel 17:17-30 | Acts 10:34-48 | Mark 1:1-13
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | 1 Samuel 17:31-49 | Acts 11:1-18 | Mark 1:14-28
+== Proper 10
+Sunday | 148, 149, 150 | 114, 115 | 1 Samuel 17:50—18:4 | Romans 10:4-17 | Matthew 23:29-39
+Monday | 25 | 9, 15 | 1 Samuel 18:5-16, 27b-30 | Acts 11:19-30 | Mark 1:29-45
+Tuesday | 26, 28 | 36, 39 | 1 Samuel 19:1-18 | Acts 12:1-17 | Mark 2:1-12
+Wednesday | 38 | 119:25-48 | 1 Samuel 20:1-23 | Acts 12:18-25 | Mark 2:13-22
+Thursday | 37:1-18 | 37:19-42 | 1 Samuel 20:24-42 | Acts 13:1-12 | Mark 2:23—3:6
+Friday | 31 | 35 | 1 Samuel 21:1-15 | Acts 13:13-25 | Mark 3:7-19a
+Saturday | 30, 32 | 42, 43 | 1 Samuel 22:1-23 | Acts 13:26-43 | Mark 3:19b-35
+[Year Two]
+== Proper 9
+Sunday | 146, 147 | 111, 112, 113 | Numbers 27:12-23 | Acts 19:11-20 | Mark 1:14-20
+Monday | 1, 2, 3 | 4, 7 | Numbers 32:1-6, 16-27 | Romans 8:26-30 | Matthew 23:1-12
+Tuesday | 5, 6 | 10, 11 | Numbers 35:1-3, 9-15, 30-34 | Romans 8:31-39 | Matthew 23:13-26
+Wednesday | 119:1-24 | 12, 13, 14 | Deuteronomy 1:1-18 | Romans 9:1-18 | Matthew 23:27-39
+Thursday | 18:1-20 | 18:21-50 | Deuteronomy 3:18-28 | Romans 9:19-33 | Matthew 24:1-14
+Friday | 16, 17 | 22 | Deuteronomy 31:7-13, 24—32:4 | Romans 10:1-13 | Matthew 24:15-31
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Deuteronomy 34:1-12 | Romans 10:14-21 | Matthew 24:32-51
+== Proper 10
+Sunday | 148, 149, 150 | 114, 115 | Joshua 1:1-18 | Acts 21:3-15 | Mark 1:21-27
+Monday | 25 | 9, 15 | Joshua 2:1-14 | Romans 11:1-12 | Matthew 25:1-13
+Tuesday | 26, 28 | 36, 39 | Joshua 2:15-24 | Romans 11:13-24 | Matthew 25:14-30
+Wednesday | 38 | 119:25-48 | Joshua 3:1-13 | Romans 11:25-36 | Matthew 25:31-46
+Thursday | 37:1-18 | 37:19-42 | Joshua 3:14—4:7 | Romans 12:1-8 | Matthew 26:1-16
+Friday | 31 | 35 | Joshua 4:19—5:1, 10-15 | Romans 12:9-21 | Matthew 26:17-25
+Saturday | 30, 32 | 42, 43 | Joshua 6:1-14 | Romans 13:1-7 | Matthew 26:26-35
+[Year One]
+== Proper 11
+Sunday | 63:1-8(9-11), 98 | 103 | 1 Samuel 23:7-18 | Romans 11:33—12:2 | Matthew 25:14-30
+Monday | 41, 52 | 44 | 1 Samuel 24:1-22 | Acts 13:44-52 | Mark 4:1-20
+Tuesday | 45 | 47, 48 | 1 Samuel 25:1-22 | Acts 14:1-18 | Mark 4:21-34
+Wednesday | 119:49-72 | 49, [53] | 1 Samuel 25:23-44 | Acts 14:19-28 | Mark 4:35-41
+Thursday | 50 | [59, 60] or 66, 67 | 1 Samuel 28:3-20 | Acts 15:1-11 | Mark 5:1-20
+Friday | 40, 54 | 51 | 1 Samuel 31:1-13 | Acts 15:12-21 | Mark 5:21-43
+Saturday | 55 | 138, 139:1-17(18-23) | 2 Samuel 1:1-16 | Acts 15:22-35 | Mark 6:1-13
+== Proper 12
+Sunday | 24, 29 | 8, 84 | 2 Samuel 1:17-27 | Romans 12:9-21 | Matthew 25:31-46
+Monday | 56, 57, [58] | 64, 65 | 2 Samuel 2:1-11 | Acts 15:36—16:5 | Mark 6:14-29
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | 2 Samuel 3:6-21 | Acts 16:6-15 | Mark 6:30-46
+Wednesday | 72 | 119:73-96 | 2 Samuel 3:22-39 | Acts 16:16-24 | Mark 6:47-56
+Thursday | [70], 71 | 74 | 2 Samuel 4:1-12 | Acts 16:25-40 | Mark 7:1-23
+Friday | 69:1-23(24-30)31-38 | 73 | 2 Samuel 5:1-12 | Acts 17:1-15 | Mark 7:24-37
+Saturday | 75, 76 | 23, 27 | 2 Samuel 5:22—6:11 | Acts 17:16-34 | Mark 8:1-10
+[Year Two]
+== Proper 11
+Sunday | 63:1-8(9-11), 98 | 103 | Joshua 6:15-27 | Acts 22:30—23:11 | Mark 2:1-12
+Monday | 41, 52 | 44 | Joshua 7:1-13 | Romans 13:8-14 | Matthew 26:36-46
+Tuesday | 45 | 47, 48 | Joshua 8:1-22 | Romans 14:1-12 | Matthew 26:47-56
+Wednesday | 119:49-72 | 49, [53] | Joshua 8:30-35 | Romans 14:13-23 | Matthew 26:57-68
+Thursday | 50 | [59, 60] or 66, 67 | Joshua 9:3-21 | Romans 15:1-13 | Matthew 26:69-75
+Friday | 40, 54 | 51 | Joshua 9:22—10:15 | Romans 15:14-24 | Matthew 27:1-10
+Saturday | 55 | 138, 139:1-17(18-23) | Joshua 23:1-16 | Romans 15:25-33 | Matthew 27:11-23
+== Proper 12
+Sunday | 24, 29 | 8, 84 | Joshua 24:1-15 | Acts 28:23-31 | Mark 2:23-28
+Monday | 56, 57, [58] | 64, 65 | Joshua 24:16-33 | Romans 16:1-16 | Matthew 27:24-31
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Judges 2:1-5, 11-23 | Romans 16:17-27 | Matthew 27:32-44
+Wednesday | 72 | 119:73-96 | Judges 3:12-30 | Acts 1:1-14 | Matthew 27:45-54
+Thursday | [70], 71 | 74 | Judges 4:4-23 | Acts 1:15-26 | Matthew 27:55-66
+Friday | 69:1-23(24-30)31-38 | 73 | Judges 5:1-18 | Acts 2:1-21 | Matthew 28:1-10
+Saturday | 75, 76 | 23, 27 | Judges 5:19-31 | Acts 2:22-36 | Matthew 28:11-20
+[Year One]
+== Proper 13
+Sunday | 93, 96 | 34 | 2 Samuel 6:12-23 | Romans 14:7-12 | John 1:43-51
+Monday | 80 | 77, [79] | 2 Samuel 7:1-17 | Acts 18:1-11 | Mark 8:11-21
+Tuesday | 78:1-39 | 78:40-72 | 2 Samuel 7:18-29 | Acts 18:12-28 | Mark 8:22-33
+Wednesday | 119:97-120 | 81, 82 | 2 Samuel 9:1-13 | Acts 19:1-10 | Mark 8:34—9:1
+Thursday | [83] or 145 | 85, 86 | 2 Samuel 11:1-27 | Acts 19:11-20 | Mark 9:2-13
+Friday | 88 | 91, 92 | 2 Samuel 12:1-14 | Acts 19:21-41 | Mark 9:14-29
+Saturday | 87, 90 | 136 | 2 Samuel 12:15-31 | Acts 20:1-16 | Mark 9:30-41
+== Proper 14
+Sunday | 66, 67 | 19, 46 | 2 Samuel 13:1-22 | Romans 15:1-13 | John 3:22-36
+Monday | 89:1-18 | 89:19-52 | 2 Samuel 13:23-39 | Acts 20:17-38 | Mark 9:42-50
+Tuesday | 97, 99, [100] | 94, [95] | 2 Samuel 14:1-20 | Acts 21:1-14 | Mark 10:1-16
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | 2 Samuel 14:21-33 | Acts 21:15-26 | Mark 10:17-31
+Thursday | 105:1-22 | 105:23-45 | 2 Samuel 15:1-18 | Acts 21:27-36 | Mark 10:32-45
+Friday | 102 | 107:1-32 | 2 Samuel 15:19-37 | Acts 21:37—22:16 | Mark 10:46-52
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | 2 Samuel 16:1-23 | Acts 22:17-29 | Mark 11:1-11
+[Year Two]
+== Proper 13
+Sunday | 93, 96 | 34 | Judges 6:1-24 | 2 Corinthians 9:6-15 | Mark 3:20-30
+Monday | 80 | 77, [79] | Judges 6:25-40 | Acts 2:37-47 | John 1:1-18
+Tuesday | 78:1-39 | 78:40-72 | Judges 7:1-18 | Acts 3:1-11 | John 1:19-28
+Wednesday | 119:97-120 | 81, 82 | Judges 7:19—8:12 | Acts 3:12-26 | John 1:29-42
+Thursday | [83] or 145 | 85, 86 | Judges 8:22-35 | Acts 4:1-12 | John 1:43-51
+Friday | 88 | 91, 92 | Judges 9:1-16, 19-21 | Acts 4:13-31 | John 2:1-12
+Saturday | 87, 90 | 136 | Judges 9:22-25, 50-57 | Acts 4:32—5:11 | John 2:13-25
+== Proper 14
+Sunday | 66, 67 | 19, 46 | Judges 11:1-11, 29-40 | 2 Corinthians 11:21b-31 | Mark 4:35-41
+Monday | 89:1-18 | 89:19-52 | Judges 12:1-7 | Acts 5:12-26 | John 3:1-21
+Tuesday | 97, 99, [100] | 94, [95] | Judges 13:1-15 | Acts 5:27-42 | John 3:22-36
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Judges 13:15-24 | Acts 6:1-15 | John 4:1-26
+Thursday | 105:1-22 | 105:23-45 | Judges 14:1-19 | Acts 6:15—7:16 | John 4:27-42
+Friday | 102 | 107:1-32 | Judges 14:20—15:20 | Acts 7:17-29 | John 4:43-54
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Judges 16:1-14 | Acts 7:30-43 | John 5:1-18
+[Year One]
+== Proper 15
+Sunday | 118 | 145 | 2 Samuel 17:1-23 | Galatians 3:6-14 | John 5:30-47
+Monday | 106:1-18 | 106:19-48 | 2 Samuel 17:24—18:8 | Acts 22:30—23:11 | Mark 11:12-26
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | 2 Samuel 18:9-18 | Acts 23:12-24 | Mark 11:27—12:12
+Wednesday | 119:145-176 | 128, 129, 130 | 2 Samuel 18:19-33 | Acts 23:23-35 | Mark 12:13-27
+Thursday | 131, 132, [133] | 134, 135 | 2 Samuel 19:1-23 | Acts 24:1-23 | Mark 12:28-34
+Friday | 140, 142 | 141, 143:1-11(12) | 2 Samuel 19:24-43 | Acts 24:24—25:12 | Mark 12:35-44
+Saturday | 137:1-6(7-9), 144 | 104 | 2 Samuel 23:1-7, 13-17 | Acts 25:13-27 | Mark 13:1-13
+== Proper 16
+Sunday | 146, 147 | 111, 112, 113 | 2 Samuel 24:1-2, 10-25 | Galatians 3:23—4:7 | John 8:12-20
+Monday | 1, 2, 3 | 4, 7 | 1 Kings 1:5-31 | Acts 26:1-23 | Mark 13:14-27
+Tuesday | 5, 6 | 10, 11 | 1 Kings 1:38—2:4 | Acts 26:24—27:8 | Mark 13:28-37
+Wednesday | 119:1-24 | 12, 13, 14 | 1 Kings 3:1-15 | Acts 27:9-26 | Mark 14:1-11
+Thursday | 18:1-20 | 18:21-50 | 1 Kings 3:16-28 | Acts 27:27-44 | Mark 14:12-26
+Friday | 16, 17 | 22 | 1 Kings 5:1—6:1, 7 | Acts 28:1-16 | Mark 14:27-42
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | 1 Kings 7:51—8:21 | Acts 28:17-31 | Mark 14:43-52
+[Year Two]
+== Proper 15
+Sunday | 118 | 145 | Judges 16:15-31 | 2 Corinthians 13:1-11 | Mark 5:25-34
+Monday | 106:1-18 | 106:19-48 | Judges 17:1-13 | Acts 7:44—8:1a | John 5:19-29
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Judges 18:1-15 | Acts 8:1-13 | John 5:30-47
+Wednesday | 119:145-176 | 128, 129, 130 | Judges 18:16-31 | Acts 8:14-25 | John 6:1-15
+Thursday | 131, 132, [133] | 134, 135 | Job 1:1-22 | Acts 8:26-40 | John 6:16-27
+Friday | 140, 142 | 141, 143:1-11(12) | Job 2:1-13 | Acts 9:1-9 | John 6:27-40
+Saturday | 137:1-6)7-9), 144 | 104 | Job 3:1-26 | Acts 9:10-19a | John 6:41-51
+== Proper 16
+Sunday | 146, 147 | 111, 112, 113 | Job 4:1-6, 12-21 | Revelation 4:1-11 | Mark 6:1-6a
+Monday | 1, 2, 3 | 4, 7 | Job 4:1; 5:1-11, 17-21, 26-27 | Acts 9:19b-31 | John 6:52-59
+Tuesday | 5, 6 | 10, 11 | Job 6:1-4, 8-15, 21 | Acts 9:32-43 | John 6:60-71
+Wednesday | 119:1-24 | 12, 13, 14 | Job 6:1; 7:1-21 | Acts 10:1-16 | John 7:1-13
+Thursday | 18:1-20 | 18:21-50 | Job 8:1-10, 20-22 | Acts 10:17-33 | John 7:14-36
+Friday | 16, 17 | 22 | Job 9:1-15, 32-35 | Acts 10:34-48 | John 7:37-52
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Job 9:1; 10:1-9, 16-22 | Acts 11:1-18 | John 8:12-20
+[Year One]
+== Proper 17
+Sunday | 148, 149, 150 | 114, 115 | 1 Kings 8:22-30[31-40] | 1 Timothy 4:7b-16 | John 8:47-59
+Monday | 25 | 9, 15 | 2 Chronicles 6:32—7:7 | James 2:1-13 | Mark 14:53-65
+Tuesday | 26, 28 | 36, 39 | 1 Kings 8:65—9:9 | James 2:14-26 | Mark 14:66-72
+Wednesday | 38 | 119:25-48 | 1 Kings 9:24—10:13 | James 3:1-12 | Mark 15:1-11
+Thursday | 37:1-18 | 37:19-42 | 1 Kings 11:1-13 | James 3:13—4:12 | Mark 15:12-21
+Friday | 31 | 35 | 1 Kings 11:26-43 | James 4:13—5:6 | Mark 15:22-32
+Saturday | 30, 32 | 42, 43 | 1 Kings 12:1-20 | James 5:7-12, 19-20 | Mark 15:33-39
+== Proper 18
+Sunday | 63:1-8(9-11), 98 | 103 | 1 Kings 12:21-33 | Acts 4:18-31 | John 10:31-42
+Monday | 41, 52 | 44 | 1 Kings 13:1-10 | Philippians 1:1-11 | Mark 15:40-47
+Tuesday | 45 | 47, 48 | 1 Kings 16:23-34 | Philippians 1:12-30 | Mark 16:1-8[9-20]
+Wednesday | 119:49-72 | 49, [53] | 1 Kings 17:1-24 | Philippians 2:1-11 | Matthew 2:1-12
+Thursday | 50 | [59, 60] or 93, 96 | 1 Kings 18:1-19 | Philippians 2:12-30 | Matthew 2:13-23
+Friday | 40, 54 | 51 | 1 Kings 18:20-40 | Philippians 3:1-16 | Matthew 3:1-12
+Saturday | 55 | 138, 139:1-17(18-23) | 1 Kings 18:41—19:8 | Philippians 3:17—4:7 | Matthew 3:13-17
+[Year Two]
+== Proper 17
+Sunday | 148, 149, 150 | 114, 115 | Job 11:1-9, 13-20 | Revelation 5:1-14 | Matthew 5:1-12
+Monday | 25 | 9, 15 | Job 12:1-6, 13-25 | Acts 11:19-30 | John 8:21-32
+Tuesday | 26, 28 | 36, 39 | Job 12:1; 13:3-17, 21-27 | Acts 12:1-17 | John 8:33-47
+Wednesday | 38 | 119:25-48 | Job 12:1; 14:1-22 | Acts 12:18-25 | John 8:47-59
+Thursday | 37:1-18 | 37:19-42 | Job 16:16-22; 17:1, 13-16 | Acts 13:1-12 | John 9:1-17
+Friday | 31 | 35 | Job 19:1-7, 14-27 | Acts 13:13-25 | John 9:18-41
+Saturday | 30, 32 | 42, 43 | Job 22:1-4, 21—23:7 | Acts 13:26-43 | John 10:1-18
+== Proper 18
+Sunday | 63:1-8(9-11), 98 | 103 | Job 25:1-6; 27:1-6 | Revelation 14:1-7, 13 | Matthew 5:13-20
+Monday | 41, 52 | 44 | Job 32:1-10, 19—33:1, 19-28 | Acts 13:44-52 | John 10:19-30
+Tuesday | 45 | 47, 48 | Job 29:1-20 | Acts 14:1-18 | John 10:31-42
+Wednesday | 119:49-72 | 49, [53] | Job 29:1; 30:1-2, 16-31 | Acts 14:19-28 | John 11:1-16
+Thursday | 50 | [59, 60] or 93, 96 | Job 29:1; 31:1-23 | Acts 15:1-11 | John 11:17-29
+Friday | 40, 54 | 51 | Job 29:1; 31:24-40 | Acts 15:12-21 | John 11:30-44
+Saturday | 55 | 138, 139:1-17(18-23) | Job 38:1-17 | Acts 15:22-35 | John 11:45-54
+[Year One]
+== Proper 19
+Sunday | 24, 29 | 8, 84 | 1 Kings 19:8-21 | Acts 5:34-42 | John 11:45-57
+Monday | 56, 57, [58] | 64, 65 | 1 Kings 21:1-16 | 1 Corinthians 1:1-19 | Matthew 4:1-11
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | 1 Kings 21:17-29 | 1 Corinthians 1:20-31 | Matthew 4:12-17
+Wednesday | 72 | 119:73-96 | 1 Kings 22:1-28 | 1 Corinthians 2:1-13 | Matthew 4:18-25
+Thursday | [70], 71 | 74 | 1 Kings 22:29-45 | 1 Corinthians 2:14—3:15 | Matthew 5:1-10
+Friday | 69:1-23(24-30)31-38 | 73 | 2 Kings 1:2-17 | 1 Corinthians 3:16-23 | Matthew 5:11-16
+Saturday | 75, 76 | 23, 27 | 2 Kings 2:1-18 | 1 Corinthians 4:1-7 | Matthew 5:17-20
+== Proper 20
+Sunday | 93, 96 | 34 | 2 Kings 4:8-37 | Acts 9:10-31 | Luke 3:7-18
+Monday | 80 | 77, [79] | 2 Kings 5:1-19 | 1 Corinthians 4:8-21 | Matthew 5:21-26
+Tuesday | 78:1-39 | 78:40-72 | 2 Kings 5:19-27 | 1 Corinthians 5:1-8 | Matthew 5:27-37
+Wednesday | 119:97-120 | 81, 82 | 2 Kings 6:1-23 | 1 Corinthians 5:9—6:8 | Matthew 5:38-48
+Thursday | [83] or 116, 117 | 85, 86 | 2 Kings 9:1-16 | 1 Corinthians 6:12-20 | Matthew 6:1-6, 16-18
+Friday | 88 | 91, 92 | 2 Kings 9:17-37 | 1 Corinthians 7:1-9 | Matthew 6:7-15
+Saturday | 87, 90 | 136 | 2 Kings 11:1-20a | 1 Corinthians 7:10-24 | Matthew 6:19-24
+[Year Two]
+== Proper 19
+Sunday | 24, 29 | 8, 84 | Job 38:1, 18-41 | Revelation 18:1-8 | Matthew 5:21-26
+Monday | 56, 57, [58] | 64, 65 | Job 40:1-24 | Acts 15:36—16:5 | John 11:55—12:8
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Job 40:1; 41:1-11 | Acts 16:6-15 | John 12:9-19
+Wednesday | 72 | 119:73-96 | Job 42:1-17 | Acts 16:16-24 | John 12:20-26
+Thursday | [70], 71 | 74 | Job 28:1-28 | Acts 16:25-40 | John 12:27-36a
+Friday | 69:1-23(24-30)31-38 | 73 | Esther 1:1-4, 10-19 | Acts 17:1-15 | John 12:36b-43
+Saturday | 75, 76 | 23, 27 | Esther 2:5-8, 15-23 | Acts 17:16-34 | John 12:44-50
+== Proper 20
+Sunday | 93, 96 | 34 | Esther 3:1—4:3 | James 1:19-27 | Matthew 6:1-6, 16-18
+Monday | 80 | 77, [79] | Esther 4:4-17 | Acts 18:1-11 | Luke [1:1-4]; 3:1-14
+Tuesday | 78:1-39 | 78:40-72 | Esther 5:1-14 | Acts 18:12-28 | Luke 3:15-22
+Wednesday | 119:97-120 | 81, 82 | Esther 6:1-14 | Acts 19:1-10 | Luke 4:1-13
+Thursday | [83] or 116, 117 | 85, 86 | Esther 7:1-10 | Acts 19:11-20 | Luke 4:14-30
+Friday | 88 | 91, 92 | Esther 8:1-8, 15-17 | Acts 19:21-41 | Luke 4:31-37
+Saturday | 87, 90 | 136 | Hosea 1:1—2:1 | Acts 20:1-16 | Luke 4:38-44
+[Year One]
+== Proper 21
+Sunday | 66, 67 | 19, 46 | 2 Kings 17:1-18 | Acts 9:36-43 | Luke 5:1-11
+Monday | 89:1-18 | 89:19-52 | 2 Kings 17:24-41 | 1 Corinthians 7:25-31 | Matthew 6:25-34
+Tuesday | 97, 99, [100] | 94, [95] | 2 Chronicles 29:1-3; 30:1[2-9] 10-27 | 1 Corinthians 7:32-40 | Matthew 7:1-12
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | 2 Kings 18:9-25 | 1 Corinthians 8:1-13 | Matthew 7:13-21
+Thursday | 105:1-22 | 105:23-45 | 2 Kings 18:28-37 | 1 Corinthians 9:1-15 | Matthew 7:22-29
+Friday | 102 | 107:1-32 | 2 Kings 19:1-20 | 1 Corinthians 9:16-27 | Matthew 8:1-17
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | 2 Kings 19:21-36 | 1 Corinthians 10:1-13 | Matthew 8:18-27
+== Proper 22
+Sunday | 118 | 145 | 2 Kings 20:1-21 | Acts 12:1-17 | Luke 7:11-17
+Monday | 106:1-18 | 106:19-48 | 2 Kings 21:1-18 | 1 Corinthians 10:14—11:1 | Matthew 8:28-34
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | 2 Kings 22:1-13 | 1 Corinthians 11:2, 17-22 | Matthew 9:1-8
+Wednesday | 119:145-176 | 128, 129, 130 | 2 Kings 22:14—23:3 | 1 Corinthians 11:23-34 | Matthew 9:9-17
+Thursday | 131, 132, [133] | 134, 135 | 2 Kings 23:4-25 | 1 Corinthians 12:1-11 | Matthew 9:18-26
+Friday | 140, 142 | 141, 143:1-11(12) | 2 Kings 23:36—24:17 | 1 Corinthians 12:12-26 | Matthew 9:27-34
+Saturday | 137:1-6(7-9), 144 | 104 | Jeremiah 35:1-19 | 1 Corinthians 12:27—13:3 | Matthew 9:35—10:4
+[Year Two]
+== Proper 21
+Sunday | 66, 67 | 19, 46 | Hosea 2:2-14 | James 3:1-13 | Matthew 13:44-52
+Monday | 89:1-18 | 89:19-52 | Hosea 2:14-23 | Acts 20:17-38 | Luke 5:1-11
+Tuesday | 97, 99, [100] | 94, [95] | Hosea 4:1-10 | Acts 21:1-14 | Luke 5:12-26
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Hosea 4:11-19 | Acts 21:15-26 | Luke 5:27-39
+Thursday | 105:1-22 | 105:23-45 | Hosea 5:8—6:6 | Acts 21:27-36 | Luke 6:1-11
+Friday | 102 | 107:1-32 | Hosea 10:1-15 | Acts 21:37—22:16 | Luke 6:12-26
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Hosea 11:1-9 | Acts 22:17-29 | Luke 6:27-38
+== Proper 22
+Sunday | 118 | 145 | Hosea 13:4-14 | 1 Corinthians 2:6-16 | Matthew 14:1-12
+Monday | 106:1-18 | 106:19-48 | Hosea 14:1-9 | Acts 22:30—23:11 | Luke 6:39-49
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Micah 1:1-9 | Acts 23:12-24 | Luke 7:1-17
+Wednesday | 119:145-176 | 128, 129, 130 | Micah 2:1-13 | Acts 23:23-35 | Luke 7:18-35
+Thursday | 131, 132, [133] | 134, 135 | Micah 3:1-8 | Acts 24:1-23 | Luke 7:36-50
+Friday | 140, 142 | 141, 143:1-11(12) | Micah 3:9—4:5 | Acts 24:24—25:12 | Luke 8:1-15
+Saturday | 137:1-6(7-9), 144 | 104 | Micah 5:1-4, 10-15 | Acts 25:13-27 | Luke 8:16-25
+[Year One]
+== Proper 23
+Sunday | 146, 147 | 111, 112, 113 | Jeremiah 36:1-10 | Acts 14:8-18 | Luke 7:36-50
+Monday | 1, 2, 3 | 4, 7 | Jeremiah 36:11-26 | 1 Corinthians 13:[1-3]4-13 | Matthew 10:5-15
+Tuesday | 5, 6 | 10, 11 | Jeremiah 36:27—37:2 | 1 Corinthians 14:1-12 | Matthew 10:16-23
+Wednesday | 119:1-24 | 12, 13, 14 | Jeremiah 37:3-21 | 1 Corinthians 14:13-25 | Matthew 10:24-33
+Thursday | 18:1-20 | 18:21-50 | Jeremiah 38:1-13 | 1 Corinthians 14:26-33a, 37-40 | Matthew 10:34-42
+Friday | 16, 17 | 22 | Jeremiah 38:14-28 | 1 Corinthians 15:1-11 | Matthew 11:1-6
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | 2 Kings 25:8-12, 22-26 | 1 Corinthians 15:12-29 | Matthew 11:7-15
+== Proper 24
+Sunday | 148, 149, 150 | 114, 115 | Jeremiah 29:1, 4-14 | Acts 16:6-15 | Luke 10:1-12, 17-20
+Monday | 25 | 9, 15 | Jeremiah 44:1-14 | 1 Corinthians 15:30-41 | Matthew 11:16-24
+Tuesday | 26, 28 | 36, 39 | Lamentations 1:1-5[6-9]10-12 | 1 Corinthians 15:41-50 | Matthew 11:25-30
+Wednesday | 38 | 119:25-48 | Lamentations 2:8-15 | 1 Corinthians 15:51-58 | Matthew 12:1-14
+Thursday | 37:1-18 | 37:19-42 | Ezra 1:1-11 | 1 Corinthians 16:1-9 | Matthew 12:15-21
+Friday | 31 | 35 | Ezra 3:1-13 | 1 Corinthians 16:10-24 | Matthew 12:22-32
+Saturday | 30, 32 | 42, 43 | Ezra 4:7, 11-24 | Philemon 1-24 | Matthew 12:33-42
+[Year Two]
+== Proper 23
+Sunday | 146, 147 | 111, 112, 113 | Micah 6:1-8 | 1 Corinthians 4:9-16 | Matthew 15:21-28
+Monday | 1, 2, 3 | 4, 7 | Micah 7:1-7 | Acts 26:1-23 | Luke 8:26-39
+Tuesday | 5, 6 | 10, 11 | Jonah 1:1-17a | Acts 26:24—27:8 | Luke 8:40-56
+Wednesday | 119:1-24 | 12, 13, 14 | Jonah 1:17—2:10 | Acts 27:9-26 | Luke 9:1-17
+Thursday | 18:1-20 | 18:21-50 | Jonah 3:1—4:11 | Acts 27:27-44 | Luke 9:18-27
+Friday | 16, 17 | 22 | Ecclesiasticus 1:1-10, 18-27 | Acts 28:1-16 | Luke 9:28-36
+Saturday | 20, 21:1-7(8-14) | 110:1-5(6-7), 116, 117 | Ecclesiasticus 3:17-31 | Acts 28:17-31 | Luke 9:37-50
+== Proper 24
+Sunday | 148, 149, 150 | 114, 115 | Ecclesiasticus 4:1-10 | 1 Corinthians 10:1-13 | Matthew 16:13-20
+Monday | 25 | 9, 15 | Ecclesiasticus 4:20—5:7 | Revelation 7:1-8 | Luke 9:51-62
+Tuesday | 26, 28 | 36, 39 | Ecclesiasticus 6:5-17 | Revelation 7:9-17 | Luke 10:1-16
+Wednesday | 38 | 119:25-48 | Ecclesiasticus 7:4-14 | Revelation 8:1-13 | Luke 10:17-24
+Thursday | 37:1-18 | 37:19-42 | Ecclesiasticus 10:1-18 | Revelation 9:1-12 | Luke 10:25-37
+Friday | 31 | 35 | Ecclesiasticus 11:2-20 | Revelation 9:13-21 | Luke 10:38-42
+Saturday | 30, 32 | 42, 43 | Ecclesiasticus 15:9-20 | Revelation 10:1-11 | Luke 11:1-13
+[Year One]
+== Proper 25
+Sunday | 63:1-8(9-11), 98 | 103 | Haggai 1:1—2:9 | Acts 18:24—19:7 | Luke 10:25-37
+Monday | 41, 52 | 44 | Zechariah 1:7-17 | Revelation 1:4-20 | Matthew 12:43-50
+Tuesday | 45 | 47, 48 | Ezra 5:1-17 | Revelation 4:1-11 | Matthew 13:1-9
+Wednesday | 119:49-72 | 49, [53] | Ezra 6:1-22 | Revelation 5:1-10 | Matthew 13:10-17
+Thursday | 50 | [59, 60] or 103 | Nehemiah 1:1-11 | Revelation 5:11—6:11 | Matthew 13:18-23
+Friday | 40, 54 | 51 | Nehemiah 2:1-20 | Revelation 6:12—7:4 | Matthew 13:24-30
+Saturday | 55 | 138, 139:1-17(18-23) | Nehemiah 4:1-23 | Revelation 7:[4-8]9-17 | Matthew 13:31-35
+== Proper 26
+Sunday | 24, 29 | 8, 84 | Nehemiah 5:1-19 | Acts 20:7-12 | Luke 12:22-31
+Monday | 56, 57, [58] | 64, 65 | Nehemiah 6:1-19 | Revelation 10:1-11 | Matthew 13:36-43
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Nehemiah 12:27-31a, 42b-47 | Revelation 11:1-19 | Matthew 13:44-52
+Wednesday | 72 | 119:73-96 | Nehemiah 13:4-22 | Revelation 12:1-12 | Matthew 13:53-58
+Thursday | [70], 71 | 74 | Ezra 7:[1-10]11-26 | Revelation 14:1-13 | Matthew 14:1-12
+Friday | 69:1-23(24-30)31-38 | 73 | Ezra 7:27-28; 8:21-36 | Revelation 15:1-8 | Matthew 14:13-21
+Saturday | 75, 76 | 23, 27 | Ezra 9:1-15 | Revelation 17:1-14 | Matthew 14:22-36
+[Year Two]
+== Proper 25
+Sunday | 63:1-8(9-11), 98 | 103 | Ecclesiasticus 18:19-33 | 1 Corinthians 10:15-24 | Matthew 18:15-20
+Monday | 41, 52 | 44 | Ecclesiasticus 19:4-17 | Revelation 11:1-14 | Luke 11:14-26
+Tuesday | 45 | 47, 48 | Ecclesiasticus 24:1-12 | Revelation 11:14-19 | Luke 11:27-36
+Wednesday | 119:49-72 | 49, [53] | Ecclesiasticus 28:14-26 | Revelation 12:1-6 | Luke 11:37-52
+Thursday | 50 | [59, 60] or 103 | Ecclesiasticus 31:12-18, 25—32:2 | Revelation 12:7-17 | Luke 11:53—12:12
+Friday | 40, 54 | 51 | Ecclesiasticus 34:1-8, 18-22 | Revelation 13:1-10 | Luke 12:13-31
+Saturday | 55 | 138, 139:1-17(18-23) | Ecclesiasticus 35:1-17 | Revelation 13:11-18 | Luke 12:32-48
+== Proper 26
+Sunday | 24, 29 | 8, 84 | Ecclesiasticus 36:1-17 | 1 Corinthians 12:27—13:13 | Matthew 18:21-35
+Monday | 56, 57, [58] | 64, 65 | Ecclesiasticus 38:24-34 | Revelation 14:1-13 | Luke 12:49-59
+Tuesday | 61, 62 | 68:1-20(21-23)24-36 | Ecclesiasticus 43:1-22 | Revelation 14:14—15:8 | Luke 13:1-9
+Wednesday | 72 | 119:73-96 | Ecclesiasticus 43:23-33 | Revelation 16:1-11 | Luke 13:10-17
+Thursday | [70], 71 | 74 | Ecclesiasticus 44:1-15 | Revelation 16:12-21 | Luke 13:18-30
+Friday | 69:1-23(24-30)31-38 | 73 | Ecclesiasticus 50:1, 11-24 | Revelation 17:1-18 | Luke 13:31-35
+Saturday | 75, 76 | 23, 27 | Ecclesiasticus 51:1-12 | Revelation 18:1-14 | Luke 14:1-11
+[Year One]
+== Proper 27
+Sunday | 93, 96 | 34 | Ezra 10:1-17 | Acts 24:10-21 | Luke 14:12-24
+Monday | 80 | 77, [79] | Nehemiah 9:1-15[16-25] | Revelation 18:1-8 | Matthew 15:1-20
+Tuesday | 78:1-39 | 78:40-72 | Nehemiah 9:26-38 | Revelation 18:9-20 | Matthew 15:21-28
+Wednesday | 119:97-120 | 81, 82 | Nehemiah 7:73b—8:3, 5-18 | Revelation 18:21-24 | Matthew 15:29-39
+Thursday | [83] or 23, 27 | 85, 86 | 1 Maccabees 1:1-28 | Revelation 19:1-10 | Matthew 16:1-12
+Friday | 88 | 91, 92 | 1 Maccabees 1:41-63 | Revelation 19:11-16 | Matthew 16:13-20
+Saturday | 87, 90 | 136 | 1 Maccabees 2:1-28 | Revelation 20:1-6 | Matthew 16:21-28
+== Proper 28
+Sunday | 66, 67 | 19, 46 | 1 Maccabees 2:29-43, 49-50 | Acts 28:14b-23 | Luke 16:1-13
+Monday | 89:1-18 | 89:19-52 | 1 Maccabees 3:1-24 | Revelation 20:7-15 | Matthew 17:1-13
+Tuesday | 97, 99, [100] | 94, [95] | 1 Maccabees 3:25-41 | Revelation 21:1-8 | Matthew 17:14-21
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | 1 Maccabees 3:42-60 | Revelation 21:9-21 | Matthew 17:22-27
+Thursday | 105:1-22 | 105:23-45 | 1 Maccabees 4:1-25 | Revelation 21:22—22:5 | Matthew 18:1-9
+Friday | 102 | 107:1-32 | 1 Maccabees 4:36-59 | Revelation 22:6-13 | Matthew 18:10-20
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Isaiah 65:17-25 | Revelation 22:14-21 | Matthew 18:21-35
+[Year Two]
+== Proper 27
+Sunday | 93, 96 | 34 | Ecclesiasticus 51:13-22 | 1 Corinthians 14:1-12 | Matthew 20:1-16
+Monday | 80 | 77, [79] | Joel 1:1-13 | Revelation 18:15-24 | Luke 14:12-24
+Tuesday | 78:1-39 | 78:40-72 | Joel 1:15—2:2[3-11] | Revelation 19:1-10 | Luke 14:25-35
+Wednesday | 119:97-120 | 81, 82 | Joel 2:12-19 | Revelation 19:11-21 | Luke 15:1-10
+Thursday | [83] or 23, 27 | 85, 86 | Joel 2:21-27 | James 1:1-15 | Luke 15:1-2, 11-32
+Friday | 88 | 91, 92 | Joel 2:28—3:8 | James 1:16-27 | Luke 16:1-9
+Saturday | 87, 90 | 136 | Joel 3:9-17 | James 2:1-13 | Luke 16:10-17[18]
+== Proper 28
+Sunday | 66, 67 | 19, 46 | Habakkuk 1:1-4[5-11]12—2:1 | Philippians 3:13—4:1 | Matthew 23:13-24
+Monday | 89:1-18 | 89:19-52 | Habakkuk 2:1-4, 9-20 | James 2:14-26 | Luke 16:19-31
+Tuesday | 97, 99, [100] | 94, [95] | Habakkuk 3:1-10[11-15]16-18 | James 3:1-12 | Luke 17:1-10
+Wednesday | 101, 109:1-4(5-19)20-30 | 119:121-144 | Malachi 1:1, 6-14 | James 3:13—4:12 | Luke 17:11-19
+Thursday | 105:1-22 | 105:23-45 | Malachi 2:1-16 | James 4:13—5:6 | Luke 17:20-37
+Friday | 102 | 107:1-32 | Malachi 3:1-12 | James 5:7-12 | Luke 18:1-8
+Saturday | 107:33-43, 108:1-6(7-13) | 33 | Malachi 3:13—4:6 | James 5:13-20 | Luke 18:9-14
+[Year One]
+== Proper 29
+Sunday | 118 | 145 | Isaiah 19:19-25 | Romans 15:5-13 | Luke 19:11-27
+Monday | 106:1-18 | 106:19-48 | Joel 3:1-2, 9-17 | 1 Peter 1:1-12 | Matthew 19:1-12
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Nahum 1:1-13 | 1 Peter 1:13-25 | Matthew 19:13-22
+Wednesday | 119:145-176 | 128, 129, 130 | Obadiah 15-21 | 1 Peter 2:1-10 | Matthew 19:23-30
+Thursday | 131, 132, [133] | 134, 135 | Zephaniah 3:1-13 | 1 Peter 2:11-25 | Matthew 20:1-16
+Friday | 140, 142 | 141, 143:1-11(12) | Isaiah 24:14-23 | 1 Peter 3:13—4:6 | Matthew 20:17-28
+Saturday | 137:1-6(7-9), 144 | 104 | Micah 7:11-20 | 1 Peter 4:7-19 | Matthew 20:29-34
+[Year Two]
+== Proper 29
+Sunday | 118 | 145 | Zechariah 9:9-16 | 1 Peter 3:13-22 | Matthew 21:1-13
+Monday | 106:1-18 | 106:19-48 | Zechariah 10:1-12 | Galatians 6:1-10 | Luke 18:15-30
+Tuesday | [120], 121, 122, 123 | 124, 125, 126, [127] | Zechariah 11:4-17 | 1 Corinthians 3:10-23 | Luke 18:31-43
+Wednesday | 119:145-176 | 128, 129, 130 | Zechariah 12:1-10 | Ephesians 1:3-14 | Luke 19:1-10
+Thursday | 131, 132, [133] | 134, 135 | Zechariah 13:1-9 | Ephesians 1:15-23 | Luke 19:11-27
+Friday | 140, 142 | 141, 143:1-11(12) | Zechariah 14:1-11 | Romans 15:7-13 | Luke 19:28-40
+Saturday | 137:1-6(7-9), 144 | 104 | Zechariah 14:12-21 | Philippians 2:1-11 | Luke 19:41-48
+
+[Holy Days]
+
+Saint Andrew (November 30) | 34 | 96, 100 | Isaiah 49:1-6 (morning) | 1 Corinthians 4:1-16 (morning) | Isaiah 55:1-5 (evening) | John 1:35-42 (evening)
+Saint Thomas (December 21) | 23, 121 | 27 | Job 42:1-6 (morning) | 1 Peter 1:3-9 (morning) | Isaiah 43:8-13 (evening) | John 14:1-7 (evening)
+Saint Stephen (December 26) | 28, 30 | 118 | 2 Chronicles 24:17-22 (morning) | Acts 6:1-7 (morning) | Wisdom 4:7-15 (evening) | Acts 7:59—8:8 (evening)
+Saint John (December 27) | 97, 98 | 145 | Proverbs 8:22-30 (morning) | John 13:20-35 (morning) | Isaiah 44:1-8 (evening) | 1 John 5:1-12 (evening)
+The Holy Innocents (December 28) | 2, 26 | 19, 126 | Isaiah 49:13-23 (morning) | Matthew 18:1-14 (morning) | Isaiah 54:1-13 (evening) | Mark 10:13-16 (evening)
+The Confession of Saint Peter (January 18) | 66, 67 | 118 | Ezekiel 3:4-11 (morning) | Acts 10:34-44 (morning) | Ezekiel 34:11-16 (evening) | John 21:15-22 (evening)
+The Conversion of Saint Paul (January 25) | 19 | 119:89-112 | Isaiah 45:18-25 (morning) | Philippians 3:4b-11 (morning) | Ecclesiasticus 39:1-10 (evening) | Acts 9:1-22 (evening)
+Eve of the Presentation (February 1) | - | 113, 122 | 1 Samuel 1:20-28a | Romans 8:14-21
+The Presentation (February 2) | 42, 43 | 48, 87 | 1 Samuel 2:1-10 (morning) | John 8:31-36 (morning) | Haggai 2:1-9 (evening) | 1 John 3:1-8 (evening)
+Saint Matthias (February 24) | 80 | 33 | 1 Samuel 16:1-13 (morning) | 1 John 2:18-25 (morning) | 1 Samuel 12:1-5 (evening) | Acts 20:17-35 (evening)
+Saint Joseph (March 19) | 132 | 34 | Isaiah 63:7-16 (morning) | Matthew 1:18-25 (morning) | 2 Chronicles 6:12-17 (evening) | Ephesians 3:14-21 (evening)
+Eve of the Annunciation (March 24) | - | 8, 138 | Genesis 3:1-15 | Romans 5:12-21 (or Galatians 4:1-7)
+The Annunciation (March 25) | 85, 87 | 110:1-5(6-7), 132 | Isaiah 52:7-12 (morning) | Hebrews 2:5-10 (morning) | Wisdom 9:1-12 (evening) | John 1:9-14 (evening)
+Saint Mark (April 25) | 145 | 67, 96 | Ecclesiasticus 2:1-11 (morning) | Acts 12:25—13:3 (morning) | Isaiah 62:6-12 (evening) | 2 Timothy 4:1-11 (evening)
+Saint Philip and Saint James (May 1) | 119:137-160 | 139 | Job 23:1-12 (morning) | John 1:43-51 (morning) | Proverbs 4:7-18 (evening) | John 12:20-26 (evening)
+Eve of the Visitation (May 30) | - | 132 | Isaiah 11:1-10 | Hebrews 2:11-18
+The Visitation (May 31) | 72 | 146, 147 | 1 Samuel 1:1-20 (morning) | Hebrews 3:1-6 (morning) | Zechariah 2:10-13 (evening) | John 3:25-30 (evening)
+Saint Barnabas (June 11) | 15, 67 | 19, 146 | Ecclesiasticus 31:3-11 (morning) | Acts 4:32-37 (morning) | Job 29:1-16 (evening) | Acts 9:26-31 (evening)
+Eve of Saint John the Baptist (June 23) | - | 103 | Ecclesiasticus 48:1-11 | Luke 1:5-23
+The Nativity of Saint John the Baptist (June 24) | 82, 98 | 80 | Malachi 3:1-5 (morning) | John 3:22-30 (morning) | Malachi 4:1-6 (evening) | Matthew 11:2-19 (evening)
+Saint Peter and Saint Paul (June 29) | 66 | 97, 138 | Ezekiel 2:1-7 (morning) | Acts 11:1-18 (morning) | Isaiah 49:1-6 (evening) | Galatians 2:1-9 (evening)
+Independence Day (July 4) | 33 | 107:1-32 | Ecclesiasticus 10:1-8, 12-18 (morning) | James 5:7-10 (morning) | Micah 4:1-5 (evening) | Revelation 21:1-7 (evening)
+Saint Mary Magdalene (July 22) | 116 | 30, 149 | Zephaniah 3:14-20 (morning) | Mark 15:47—16:7 (morning) | Exodus 15:19-21 (evening) | 2 Corinthians 1:3-7 (evening)
+Saint James (July 25) | 34 | 33 | Jeremiah 16:14-21 (morning) | Mark 1:14-20 (morning) | Jeremiah 26:1-15 (evening) | Matthew 10:16-32 (evening)
+Eve of the Transfiguration (August 5) | - | 84 | 1 Kings 19:1-12 | 2 Corinthians 3:1-9, 18
+The Transfiguration (August 6) | 2, 24 | 72 | Exodus 24:12-18 (morning) | 2 Corinthians 4:1-6 (morning) | Daniel 7:9-10, 13-14 (evening) | John 12:27-36a (evening)
+Saint Mary the Virgin (August 15) | 113, 115 | 45 or 138, 149 | 1 Samuel 2:1-10 (morning) | John 2:1-12 (morning) | Jeremiah 31:1-14 (or Zechariah 2:10-13) (evening) | John 19:23-27 (or Acts 1:6-14) (evening)
+Saint Bartholomew (August 24) | 86 | 15, 67 | Genesis 28:10-17 (morning) | John 1:43-51 (morning) | Isaiah 66:1-2, 18-23 (evening) | 1 Peter 5:1-11 (evening)
+Eve of Holy Cross (September 13) | - | 46, 87 | 1 Kings 8:22-30 | Ephesians 2:11-22
+Holy Cross Day (September 14) | 66 | 118 | Numbers 21:4-9 (morning) | John 3:11-17 (morning) | Genesis 3:1-15 (evening) | 1 Peter 3:17-22 (evening)
+Saint Matthew (September 21) | 119:41-64 | 19, 112 | Isaiah 8:11-20 (morning) | Romans 10:1-15 (morning) | Job 28:12-28 (evening) | Matthew 13:44-52 (evening)
+Saint Michael and All Angels (September 29) | 8, 148 | 34, 150 or 104 | Job 38:1-7 (morning) | Hebrews 1:1-14 (morning) | Daniel 12:1-3 (or 2 Kings 6:8-17) (evening) | Mark 13:21-27 (or Revelation 5:1-14) (evening)
+Saint Luke (October 18) | 103 | 67, 96 | Ezekiel 47:1-12 (morning) | Luke 1:1-4 (morning) | Isaiah 52:7-10 (evening) | Acts 1:1-8 (evening)
+Saint James of Jerusalem (October 23) | 119:145-168 | 122, 125 | Jeremiah 11:18-23 (morning) | Matthew 10:16-22 (morning) | Isaiah 65:17-25 (evening) | Hebrews 12:12-24 (evening)
+Saint Simon and Saint Jude (October 28) | 66 | 116, 117 | Isaiah 28:9-16 (morning) | Ephesians 4:1-16 (morning) | Isaiah 4:2-6 (evening) | John 14:15-31 (evening)
+Eve of All Saints (October 31) | - | 34 | Wisdom 3:1-9 | Revelation 19:1, 4-10
+All Saints' Day (November 1) | 111, 112 | 148, 150 | 2 Esdras 2:42-47 (morning) | Hebrews 11:32—12:2 (morning) | Wisdom 5:1-5, 14-16 (evening) | Revelation 21:1-4, 22—22:5 (evening)
+Thanksgiving Day | 147 | 145 | Deuteronomy 26:1-11 (morning) | John 6:26-35 (morning) | Joel 2:21-27 (evening) | 1 Thessalonians 5:12-24 (evening)
+
