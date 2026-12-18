@@ -69,10 +69,11 @@ In a hymn the rows are the song's parts:
 
 * **Verse 1, 2 …**: the next number is offered, and **+ ADD BLOCK** starts
   the next verse.
-* **Refrain**, **Chorus**, **Bridge**, **Intro** and **Outro**.
+* **Refrain**, **Chorus**, **Antiphon**, **Bridge**, **Intro** and **Outro**.
 * For sung responses: **Cantor**, **Choir**, **Call** and **All** (bold).
   A new row after Cantor or Call is All.
-* For parts: **Men** and **Women**, or **This Side** and **That Side**. A
+* For parts: **Men** and **Women**, **This Side** and **That Side**, or **Left Side**
+  and **Right Side**. A
   new row takes the other one.
 
 ### Undo
