@@ -262,8 +262,8 @@ the selected item; **← Editor** goes back. **Apply** parses it and applies it
   stays red while its effect is active. Clear Text and Clear Media reset when
   you move to another slide; Blackout stays on until you press it again.
 * **Camera**, under Blackout, puts the [live camera](#live-camera-on-the-sanctuary-screen)
-  full screen on the **sanctuary screen only** until the next slide (or
-  Clear All, or Before the service). Blackout still wins over it.
+  full screen on the **sanctuary screen only** until you press it again (or
+  Clear All, or Before the service); moving to another slide leaves it up. Blackout still wins over it.
 * **Blackout** blacks out the **sanctuary screen only**; the live stream
   carries on. The **🔓** beside it locks Blackout as it is (on or off), on
   every computer: the button, **B** and Clear All cannot change it until you
@@ -340,8 +340,8 @@ camera from the switcher.
    camera: choose **OK**. The choice is kept on this computer, by the
    camera's name. Until a camera is chosen the app never opens one.
 3. **Camera** (key **C**, or **Camera** on the tablet remote) puts it full
-   screen on the sanctuary. The next slide, Clear All or Before the service
-   takes it down.
+   screen on the sanctuary. It stays up across slides until you press
+   **Camera** again, Clear All or Before the service.
 4. To plan it, give an item (the sermon, a baptism) the sanctuary look
    **Live camera: what the stream shows (no slide)**. The stream shows its
    usual look.
