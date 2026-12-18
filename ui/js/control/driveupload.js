@@ -48,7 +48,7 @@ function ask(pending) {
   let off = null;
   const title = el("h3");
   const text = el("p");
-  const note = el("p.muted.small");
+  const note = el("p.muted.small", { style: { whiteSpace: "pre-line" } });
   const waitBtn = el("button.primary", { onclick: () => wait() }, "Close when uploaded");
   const done = () => {
     clearInterval(timer);
@@ -68,8 +68,8 @@ function ask(pending) {
     text.textContent = waiting
       ? `Uploading to ${to}… ${words(n)} still to go. ${appName()} closes by itself when it is done.`
       : `${words(n)} saved on this computer ${n === 1 ? "has" : "have"} not reached ${to} yet. If you close now, the other computers won't get ${n === 1 ? "it" : "them"} until ${appName()} is opened here again.`;
-    note.textContent = p?.error ? `${to} can't be reached right now: ${p.error}` : "";
-    note.hidden = !p?.error;
+    note.textContent = p?.error ? `${to} can't be reached right now: ${p.error}` : (p?.notes ?? []).join("\n");
+    note.hidden = !note.textContent;
     waitBtn.disabled = waiting;
     waitBtn.textContent = waiting ? "Waiting…" : "Close when uploaded";
   };

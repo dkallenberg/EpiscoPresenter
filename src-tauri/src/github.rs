@@ -66,6 +66,9 @@ Repository permissions → Contents to Read and write.";
 /// A file changed less than this long ago may still be being written, and
 /// a save writes several files: nothing is sent until all are this old.
 const SETTLE: Duration = Duration::from_secs(3);
+/// A file dated more than this far ahead of the clock is not one being
+/// written now (see [`Mirror::push`]).
+const FUTURE_SLACK: Duration = Duration::from_secs(60);
 /// "Open on another computer" marks (inuse.rs) are rewritten every 20
 /// seconds; with Git each would be a commit, so a changed mark is sent at
 /// most this often (it counts as current for 3 minutes).
@@ -430,10 +433,14 @@ impl Mirror {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         self.problems.clear();
         let mut out = Outcome::default();
-        for _ in 0..4 {
+        for n in 0..4 {
             self.pull(remote, dir, &mut out)?;
             self.ready = true;
             match self.push(remote, dir, who, settle, &mut out)? {
+                Pushed::Behind if n == 3 => self.problems.push(
+                    "GitHub would not take this computer's changes on top of the newest version (tried 4 times); trying again shortly"
+                        .into(),
+                ),
                 Pushed::Behind => continue,
                 Pushed::Nothing | Pushed::Waiting | Pushed::Done => break,
             }
@@ -558,8 +565,13 @@ impl Mirror {
         out: &mut Outcome,
     ) -> Result<Pushed, String> {
         let ours = walk(dir);
-        let young = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
-            - if settle { SETTLE.as_nanos() } else { 0 };
+        let now_ns = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let young = now_ns.saturating_sub(if settle { SETTLE.as_nanos() } else { 0 });
+        // A file dated well ahead of this computer's clock (the clock was
+        // once set ahead, or the file came from a computer whose clock was)
+        // is not being written now: waiting for it would hold every change
+        // here back for good.
+        let ahead = now_ns + FUTURE_SLACK.as_nanos();
         let mut changed: Vec<(String, Vec<u8>, String, Stamp)> = Vec::new();
         let mut waiting = false;
         for (rel, s) in &ours {
@@ -567,7 +579,10 @@ impl Mirror {
             if known.is_some_and(|k| k.local == Some(*s)) || !kept(rel) {
                 continue;
             }
-            if s.0 > young {
+            if s.0 > young && s.0 <= ahead {
+                if !waiting {
+                    self.problems.push(format!("{rel} is still being saved: this computer's changes go once it is done"));
+                }
                 waiting = true;
                 continue;
             }
@@ -579,7 +594,13 @@ impl Mirror {
             if is_mark(rel) && known.is_some() && settle && now() < self.marks_at + MARKS_EVERY {
                 continue;
             }
-            let Ok(bytes) = std::fs::read(local_path(dir, rel)) else { continue };
+            let bytes = match std::fs::read(local_path(dir, rel)) {
+                Ok(b) => b,
+                Err(e) => {
+                    self.problems.push(format!("{rel} could not be read on this computer ({e}) and was not sent"));
+                    continue;
+                }
+            };
             let sha = blob_sha(&bytes);
             if let Some(k) = known.filter(|k| k.sha == sha) {
                 let k = Known { local: Some(*s), ..k.clone() };
@@ -872,12 +893,19 @@ pub fn pending(app: &AppHandle) -> Option<crate::drive::Pending> {
     if let Err(e) = crate::sync::run(app) {
         tracing::warn!("library sync: {e}");
     }
-    let error = if load_key(app).is_none() {
-        Some("No GitHub key is saved on this computer.".to_string())
-    } else {
-        STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
+    let (error, notes) = {
+        let s = STATUS.lock().unwrap_or_else(|e| e.into_inner());
+        let notes = s.as_ref().map(|s| s.notes.clone()).unwrap_or_default();
+        let error = if load_key(app).is_none() {
+            Some("No GitHub key is saved on this computer.".to_string())
+        } else {
+            s.as_ref().and_then(|s| s.error.clone())
+        };
+        (error, notes)
     };
-    let none = |unsent, busy, error| Some(crate::drive::Pending { to: "GitHub", unsent, busy, error });
+    let none = |unsent, busy, error| {
+        Some(crate::drive::Pending { to: "GitHub", unsent, busy, error, notes: notes.clone() })
+    };
     let Ok(dir) = mirror_dir(app, &link) else {
         return none(0, false, error);
     };
@@ -1304,6 +1332,31 @@ mod tests {
         assert!(walk(&mac).keys().all(|k| !k.starts_with(".conflicts")), "never sent");
         let _ = std::fs::remove_dir_all(pc);
         let _ = std::fs::remove_dir_all(mac);
+    }
+
+    #[test]
+    fn a_file_dated_in_the_future_does_not_hold_everything_back() {
+        let gh = Fake::default();
+        gh.commit(&[("README.md", Some("x"))]);
+        let pc = tmp("future");
+        let mut p = Mirror::new("r");
+        p.sync(&gh, &pc, "Rector", true).unwrap();
+        // Saved while this computer's clock was a day ahead.
+        let odd = local_path(&pc, "library/hymn-9.ewm");
+        std::fs::create_dir_all(odd.parent().unwrap()).unwrap();
+        std::fs::write(&odd, "Nine").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&odd)
+            .unwrap()
+            .set_modified(SystemTime::now() + Duration::from_secs(86_400))
+            .unwrap();
+        put_here(&pc, TEXT, "Blessed be God");
+        assert_eq!(p.sync(&gh, &pc, "Rector", true).unwrap().sent, 2);
+        assert_eq!(gh.file("library/hymn-9.ewm").as_deref(), Some("Nine"));
+        assert_eq!(gh.file(TEXT).as_deref(), Some("Blessed be God"));
+        assert_eq!(p.unsent(&pc).1, 0, "⇡ Not sent yet goes away");
+        let _ = std::fs::remove_dir_all(pc);
     }
 
     #[test]
