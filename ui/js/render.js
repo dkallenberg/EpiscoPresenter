@@ -290,13 +290,13 @@ function renderBlocks(blocks, cue, opts) {
 
 /** A hymn's parts that everyone sings, set in the hymn's own type with its
  *  verses (and untagged words). */
-const SHARED_PART = /^(refrain|chorus|bridge|all|people)$/i;
+const SHARED_PART = /^(refrain|chorus|bridge)$/i;
 const isSharedPart = (role) => !role?.trim() || isVerseNumber(role.trim()) || SHARED_PART.test(role.trim());
 
 /**
  * The sanctuary's hymn words: the font of each part (`{ bold, italic }` by
  * role). The verses, refrain, chorus and bridge share the hymn's type
- * (`bold`); when the hymn has other parts too (Cantor, Men and Women, Left
+ * (`bold`); when the hymn has other parts too (Cantor, All, Men and Women, Left
  * Side and Right Side, an Antiphon …) each takes a different font, in the
  * order it first comes, the same on all of the hymn's slides.
  */
