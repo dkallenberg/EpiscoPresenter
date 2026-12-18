@@ -73,8 +73,13 @@ In a hymn the rows are the song's parts:
 * For sung responses: **Cantor**, **Choir**, **Call** and **All** (bold).
   A new row after Cantor or Call is All.
 * For parts: **Men** and **Women**, **This Side** and **That Side**, or **Left Side**
-  and **Right Side**. A
-  new row takes the other one.
+  and **Right Side**. A new row takes the other one.
+
+On the sanctuary screen every part but a verse is named beside its words
+(Refrain, Cantor, Left Side …); verse numbers are not shown. The verses,
+Refrain, Chorus, Bridge and All share the hymn's type. When a hymn has other
+parts too, each of them gets its own font (plain, italic, or plain italic),
+the same on every slide, so the congregation can tell at a glance who sings.
 
 ### Undo
 
