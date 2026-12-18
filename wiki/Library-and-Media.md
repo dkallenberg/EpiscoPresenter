@@ -193,6 +193,12 @@ any date: Sundays (Years A, B and C, Track 1 or 2), holy days, and the
 Lesser Feasts. The Prayer Book's rules decide which observance takes
 precedence. Tick what you want and click **Add to service**.
 
+The **Daily Office** tab gives the psalms, lessons and canticles for
+**Morning Prayer** or **Evening Prayer** on a date, from the Prayer Book's
+two-year Daily Office Lectionary, with the Collect of the Day. Evening
+Prayer before a Sunday or holy day has the eve's lessons and the next day's
+collect. (A new service of Morning or Evening Prayer already has them.)
+
 ## Media
 
 **Library → Media** holds pictures (`png`, `jpg`, `gif`, `svg`, `webp`) and

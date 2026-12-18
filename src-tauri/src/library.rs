@@ -1435,6 +1435,82 @@ pub fn lectionary_propers(date: String, observance: Option<String>) -> CmdResult
     Ok(episco_core::lectionary::for_date(date, observance.as_deref()))
 }
 
+/// One item of the Daily Office's propers, as the Propers dialog lists it.
+#[derive(serde::Serialize)]
+pub struct OfficeItemInfo {
+    /// "psalm", "lesson", "canticle" or "collect".
+    kind: &'static str,
+    title: String,
+    citation: String,
+    alternative: bool,
+}
+
+/// The Daily Office's propers for a date, for the Propers dialog.
+#[derive(serde::Serialize)]
+pub struct OfficePropersInfo {
+    title: String,
+    /// "Year One · Week of 2 Advent: Tuesday".
+    info: String,
+    items: Vec<OfficeItemInfo>,
+}
+
+fn office_items(
+    date: &str,
+    office: episco_core::daily_office::Office,
+    rite: episco_core::bcp::Rite,
+) -> CmdResult<(episco_core::daily_office::OfficePropers, Vec<episco_core::daily_office::OfficeItem>)> {
+    let p = episco_core::daily_office::for_office(date.parse()?, office);
+    let items = episco_core::daily_office::items(&p, rite);
+    Ok((p, items))
+}
+
+/// The psalms, lessons, canticles and Collect of the Day appointed for
+/// Morning or Evening Prayer on a date (the Daily Office Lectionary), in
+/// the open service's rite.
+#[tauri::command]
+pub fn daily_office_propers(
+    engine: State<'_, Engine>,
+    date: String,
+    office: episco_core::daily_office::Office,
+) -> CmdResult<OfficePropersInfo> {
+    let rite = engine.service().and_then(|s| s.rite).unwrap_or_default();
+    let (p, items) = office_items(&date, office, rite)?;
+    Ok(OfficePropersInfo {
+        title: format!("{}: {}", office.label(), p.title),
+        info: format!("{} · {}", p.year, p.source),
+        items: items
+            .into_iter()
+            .map(|i| OfficeItemInfo {
+                kind: i.kind,
+                citation: i.document.meta.citation.clone().unwrap_or_default(),
+                title: i.document.meta.title,
+                alternative: i.alternative,
+            })
+            .collect(),
+    })
+}
+
+/// Adds the chosen Daily Office items (indexes into
+/// [`daily_office_propers`]' list) to the service after cue `after`.
+#[tauri::command]
+pub fn add_daily_office(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    date: String,
+    office: episco_core::daily_office::Office,
+    picks: Vec<usize>,
+    after: Option<usize>,
+) -> CmdResult<Vec<String>> {
+    let service = engine.service();
+    let rite = service.as_ref().and_then(|s| s.rite).unwrap_or_default();
+    let (_, items) = office_items(&date, office, rite)?;
+    let mut docs: Vec<_> =
+        items.into_iter().enumerate().filter(|(i, _)| picks.contains(i)).map(|(_, item)| item.document).collect();
+    // Lesson texts from the parish's Bible file, if it has one.
+    crate::scripture::fill_documents(&app, &mut docs, service.and_then(|s| s.bible).unwrap_or_default());
+    insert_documents(&engine, docs, after)
+}
+
 /// Sets (or, with empty text, removes) the text of a reading from pasted
 /// NRSV / NRSVue text, laid out about `words` words to a slide.
 #[tauri::command]

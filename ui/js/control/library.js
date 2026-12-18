@@ -780,7 +780,8 @@ function nextSunday() {
 
 /**
  * The Propers dialog: the day's Collect, readings and psalm from the
- * lectionary (by date), or from a pasted lectionary page.
+ * lectionary (by date), the psalms, lessons and canticles of the Daily
+ * Office, or from a pasted lectionary page.
  */
 export function openPropers() {
   const remember = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -936,6 +937,60 @@ export function openPropers() {
     dayInfo,
   );
 
+  // ---- the Daily Office (Morning and Evening Prayer) ----
+  const OFFICE_KINDS = { psalm: "Psalm", lesson: "Lesson", canticle: "Canticle", collect: "Collect" };
+  let office = null; // { date, office, items } shown in the Daily Office pane
+  // An Office service's own kind wins over the last one used here.
+  const officeDefault =
+    svc?.liturgy === "Evening Prayer" ? "evening" : svc?.liturgy === "Morning Prayer" ? "morning" : recall("propers.office", "morning");
+  const officeDate = el("input", { type: "date", value: svc?.date ?? nextSunday() });
+  const officeWhich = el(
+    "select",
+    {},
+    [["morning", "Morning Prayer"], ["evening", "Evening Prayer"]].map(([v, l]) =>
+      el("option", { value: v, selected: v === officeDefault }, l),
+    ),
+  );
+  const officeInfo = el("span.muted.small");
+  const loadOffice = async () => {
+    if (!officeDate.value) return;
+    const which = officeWhich.value;
+    const dp = await call("daily_office_propers", { date: officeDate.value, office: which });
+    if (!dp) return;
+    office = { date: officeDate.value, office: which, items: dp.items };
+    officeInfo.textContent = dp.info;
+    results.replaceChildren(
+      el("div.propers-top", {}, el("strong", {}, dp.title)),
+      ...dp.items.map((item, i) =>
+        el(
+          "label.propers-row",
+          {},
+          el("input", { type: "checkbox", checked: !item.alternative, dataset: { index: i } }),
+          el("span.muted.small", {}, OFFICE_KINDS[item.kind] ?? item.kind),
+          el("span.propers-what", {}, item.kind === "lesson" ? `${item.title}: ${item.citation}` : item.title),
+          item.alternative ? el("span.badge", {}, "or") : null,
+        ),
+      ),
+    );
+  };
+  officeDate.addEventListener("change", loadOffice);
+  officeWhich.addEventListener("change", () => {
+    remember("propers.office", officeWhich.value);
+    loadOffice();
+  });
+  const officePane = el(
+    "div.propers-pane",
+    { hidden: true },
+    el(
+      "div.propers-when",
+      {},
+      el("label.field.inline", {}, el("span", {}, "Date"), officeDate),
+      el("label.field.inline", {}, el("span", {}, "Office"), officeWhich),
+    ),
+    officeInfo,
+    el("p.muted.small", {}, "The Daily Office Lectionary (BCP 934): Year One begins at Advent before an odd-numbered year. Evening Prayer before a Sunday or holy day has the eve's lessons and the next day's collect."),
+  );
+
   // ---- from a pasted page ----
   const text = el("textarea.propers-text", {
     placeholder:
@@ -951,30 +1006,37 @@ export function openPropers() {
       el("button", { onclick: async () => showItems(await call("parse_propers", { text: text.value }), "No collect or scripture citations found in that text.") }, "Find readings & collect"),
     ),
   );
+  let current = "lectionary";
   const mode = (m) => {
+    current = m;
     lectionaryPane.hidden = m !== "lectionary";
+    officePane.hidden = m !== "office";
     pastePane.hidden = m !== "paste";
     tabs.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
     results.replaceChildren();
     parsed = null;
+    office = null;
     if (m === "lectionary") load(observance.value || null);
+    if (m === "office") loadOffice();
   };
   const tabs = el(
     "div.seg.propers-modes",
     {},
     el("button.active", { dataset: { mode: "lectionary" }, onclick: () => mode("lectionary") }, "Lectionary"),
+    el("button", { dataset: { mode: "office" }, onclick: () => mode("office") }, "Daily Office"),
     el("button", { dataset: { mode: "paste" }, onclick: () => mode("paste") }, "Paste a page"),
   );
 
   const close = () => overlay.remove();
   const addChosen = async () => {
-    if (!parsed) return;
+    if (current === "office" ? !office : !parsed) return;
     if (!app.service) return toast("Open a service first (☰ Services).", "warn");
-    const chosen = [...results.querySelectorAll("input[type=checkbox]")]
-      .filter((c) => c.checked)
-      .map((c) => parsed.items[Number(c.dataset.index)]);
-    if (!chosen.length) return;
-    const ids = await call("add_propers", { items: chosen, day: parsed.day ?? null, after: insertionPoint() });
+    const picks = [...results.querySelectorAll("input[type=checkbox]")].filter((c) => c.checked).map((c) => Number(c.dataset.index));
+    if (!picks.length) return;
+    const ids =
+      current === "office"
+        ? await call("add_daily_office", { date: office.date, office: office.office, picks, after: insertionPoint() })
+        : await call("add_propers", { items: picks.map((i) => parsed.items[i]), day: parsed.day ?? null, after: insertionPoint() });
     if (ids?.length) {
       app.select(ids[0]);
       toast(`Added ${ids.length} item${ids.length === 1 ? "" : "s"} to the service`);
@@ -992,9 +1054,10 @@ export function openPropers() {
       el(
         "p.muted.small",
         {},
-        "The Collect of the Day (Rite I or II), the readings and the psalm (verses from the Prayer Book) for a date. Tick the items to add; they go after the selected cue.",
+        "The Collect of the Day (Rite I or II), the readings and the psalm (verses from the Prayer Book) for a date, or the psalms, lessons and canticles of Morning or Evening Prayer. Tick the items to add; they go after the selected cue.",
       ),
       lectionaryPane,
+      officePane,
       pastePane,
       results,
       el("div.modal-actions", {}, el("button", { onclick: close }, "Cancel"), el("button.primary", { onclick: addChosen }, "Add to service")),

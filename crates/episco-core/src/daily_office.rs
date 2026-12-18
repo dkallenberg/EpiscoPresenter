@@ -611,11 +611,44 @@ pub fn documents(p: &OfficePropers, rite: Rite) -> Vec<(&'static str, LiturgyDoc
     out
 }
 
+/// One item of an Office's propers, as the Propers dialog lists them.
+#[derive(Debug, Clone)]
+pub struct OfficeItem {
+    /// "psalm", "lesson", "canticle" or "collect".
+    pub kind: &'static str,
+    /// An alternative lesson the lectionary offers ("or …").
+    pub alternative: bool,
+    pub document: LiturgyDocument,
+}
+
+/// The psalms, each lesson (followed by its alternatives) and canticle, and
+/// the Collect of the Day, in the order of the Office.
+pub fn items(p: &OfficePropers, rite: Rite) -> Vec<OfficeItem> {
+    let mut out = Vec::new();
+    let mut lesson = 0;
+    for (kind, document) in documents(p, rite) {
+        out.push(OfficeItem { kind, alternative: false, document });
+        if kind == "lesson" {
+            for alt in p.lessons.get(lesson).map(|(_, a)| a.as_slice()).unwrap_or_default() {
+                out.push(OfficeItem { kind, alternative: true, document: lesson_document(lesson, alt, rite) });
+            }
+            lesson += 1;
+        }
+    }
+    if let Some(document) = collect(p, rite) {
+        out.push(OfficeItem { kind: "collect", alternative: false, document });
+    }
+    out
+}
+
 /// The Collect of the Day for an Office (the Eucharistic lectionary's, in
 /// `rite`), if the day has one.
 pub fn collect(p: &OfficePropers, rite: Rite) -> Option<LiturgyDocument> {
-    // The national days have their own collects (BCP pp. 242, 246).
-    let own = p.holy_day.as_deref().filter(|h| matches!(*h, "Thanksgiving Day" | "Independence Day"));
+    // The national days have their own collects (BCP pp. 242, 246), and
+    // Holy Saturday's is not in the Sunday lectionary.
+    let date: Date = p.collect_date.parse().ok()?;
+    let holy_saturday = (easter(date.year).days_until(date) == -1).then_some("Holy Saturday");
+    let own = p.holy_day.as_deref().filter(|h| matches!(*h, "Thanksgiving Day" | "Independence Day")).or(holy_saturday);
     if let Some(c) = own.and_then(bcp::find_collect) {
         let item = ProperItem {
             kind: ProperKind::Collect,
@@ -629,7 +662,6 @@ pub fn collect(p: &OfficePropers, rite: Rite) -> Option<LiturgyDocument> {
         };
         return Some(propers::build_document_in(&item, own, rite));
     }
-    let date: Date = p.collect_date.parse().ok()?;
     let day = lectionary::for_date(date, None);
     let item = day
         .items
@@ -781,5 +813,30 @@ mod tests {
         // Rite I: the traditional canticle.
         let docs = documents(&p, Rite::One);
         assert!(docs[3].1.meta.title.starts_with("Canticle 2"), "{}", docs[3].1.meta.title);
+    }
+
+    #[test]
+    fn items_list_the_alternative_lessons() {
+        // Sunday of 1 Advent, Year One: Morning Prayer's first lesson is
+        // Isaiah 1:1-9 (no alternative); find a day with "or".
+        let mut found = false;
+        let mut d: Date = "2026-11-29".parse().unwrap();
+        for _ in 0..400 {
+            for office in [Office::Morning, Office::Evening] {
+                let p = for_office(d, office);
+                let items = items(&p, Rite::Two);
+                let collect = usize::from(collect(&p, Rite::Two).is_some());
+                assert_eq!(items.iter().filter(|i| !i.alternative).count(), documents(&p, Rite::Two).len() + collect);
+                assert!(collect == 0 || items.last().unwrap().kind == "collect", "{d} {office:?}");
+                assert_eq!(collect, 1, "{d} {office:?} has a Collect of the Day");
+                if let Some(i) = items.iter().position(|i| i.alternative) {
+                    assert_eq!(items[i - 1].kind, "lesson");
+                    assert_eq!(items[i].document.meta.title, items[i - 1].document.meta.title);
+                    found = true;
+                }
+            }
+            d = d.add_days(1);
+        }
+        assert!(found, "some lesson has an alternative");
     }
 }
