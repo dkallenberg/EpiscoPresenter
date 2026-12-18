@@ -433,10 +433,14 @@ impl Mirror {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         self.problems.clear();
         let mut out = Outcome::default();
-        for _ in 0..4 {
+        for n in 0..4 {
             self.pull(remote, dir, &mut out)?;
             self.ready = true;
             match self.push(remote, dir, who, settle, &mut out)? {
+                Pushed::Behind if n == 3 => self.problems.push(
+                    "GitHub would not take this computer's changes on top of the newest version (tried 4 times); trying again shortly"
+                        .into(),
+                ),
                 Pushed::Behind => continue,
                 Pushed::Nothing | Pushed::Waiting | Pushed::Done => break,
             }
@@ -576,6 +580,9 @@ impl Mirror {
                 continue;
             }
             if s.0 > young && s.0 <= ahead {
+                if !waiting {
+                    self.problems.push(format!("{rel} is still being saved: this computer's changes go once it is done"));
+                }
                 waiting = true;
                 continue;
             }
@@ -886,12 +893,19 @@ pub fn pending(app: &AppHandle) -> Option<crate::drive::Pending> {
     if let Err(e) = crate::sync::run(app) {
         tracing::warn!("library sync: {e}");
     }
-    let error = if load_key(app).is_none() {
-        Some("No GitHub key is saved on this computer.".to_string())
-    } else {
-        STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
+    let (error, notes) = {
+        let s = STATUS.lock().unwrap_or_else(|e| e.into_inner());
+        let notes = s.as_ref().map(|s| s.notes.clone()).unwrap_or_default();
+        let error = if load_key(app).is_none() {
+            Some("No GitHub key is saved on this computer.".to_string())
+        } else {
+            s.as_ref().and_then(|s| s.error.clone())
+        };
+        (error, notes)
     };
-    let none = |unsent, busy, error| Some(crate::drive::Pending { to: "GitHub", unsent, busy, error });
+    let none = |unsent, busy, error| {
+        Some(crate::drive::Pending { to: "GitHub", unsent, busy, error, notes: notes.clone() })
+    };
     let Ok(dir) = mirror_dir(app, &link) else {
         return none(0, false, error);
     };

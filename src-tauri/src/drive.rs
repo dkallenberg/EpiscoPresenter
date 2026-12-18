@@ -1360,6 +1360,10 @@ pub struct Pending {
     pub busy: bool,
     /// Why uploads are not going through (signed out, offline…).
     pub error: Option<String>,
+    /// Why changes are waiting although nothing is wrong (e.g. a file still
+    /// being saved), from the last sync.
+    #[serde(default)]
+    pub notes: Vec<String>,
 }
 
 impl Pending {
@@ -1382,11 +1386,11 @@ pub fn pending(app: &AppHandle) -> Option<Pending> {
         STATUS.lock().unwrap_or_else(|e| e.into_inner()).as_ref().and_then(|s| s.error.clone())
     };
     let Ok(dir) = mirror_dir(app, &link.id) else {
-        return Some(Pending { to: "Google Drive", unsent: 0, busy: false, error });
+        return Some(Pending { to: "Google Drive", unsent: 0, busy: false, error, notes: Vec::new() });
     };
     // A sync running now holds the mirror's state; it is still uploading.
     let Ok(_one) = RUNNING.try_lock() else {
-        return Some(Pending { to: "Google Drive", unsent: 1, busy: true, error });
+        return Some(Pending { to: "Google Drive", unsent: 1, busy: true, error, notes: Vec::new() });
     };
     let unsent = std::fs::read_to_string(state_path(&dir))
         .ok()
@@ -1398,7 +1402,7 @@ pub fn pending(app: &AppHandle) -> Option<Pending> {
     if unsent > 0 {
         soon();
     }
-    Some(Pending { to: "Google Drive", unsent, busy: false, error })
+    Some(Pending { to: "Google Drive", unsent, busy: false, error, notes: Vec::new() })
 }
 
 /// How often Drive is asked for changes.
