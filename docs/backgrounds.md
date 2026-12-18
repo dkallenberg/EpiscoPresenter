@@ -138,6 +138,8 @@ paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
 ## Text areas (for making your own backgrounds)
 
 Positions are percentages of a 16:9 canvas, so they hold for 1920×1080 or 1280×720.
+For an image generator, use the prompts in [background-prompts.md](background-prompts.md)
+with the layout guides in [background-guides/](background-guides/).
 
 | Layout | Text area | Notes |
 | --- | --- | --- |
