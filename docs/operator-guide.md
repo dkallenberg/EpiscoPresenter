@@ -137,7 +137,7 @@ See [backgrounds.md](backgrounds.md) for the layouts and their text areas.
   In a hymn the dropdown has the song's parts instead: Verse 1, 2 … (one
   past the last), Refrain, Chorus, Antiphon, Bridge, Intro, Outro, Cantor, Choir,
   Call, All, Men, Women, This Side, That Side, Left Side and Right Side; a new row continues the
-  verses, or answers Cantor or Call with All and alternates Men and Women
+  verses, or answers Cantor or Call with All and alternates Men and Women,
   This Side and That Side, and Left Side and Right Side. (Choir /
   People for each verse is the psalm's.)
 * Hover between rows for **( + ADD BLOCK )**. The new block continues the
