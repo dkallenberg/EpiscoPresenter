@@ -51,7 +51,7 @@ each stream design leaves room for it (1920 × 1080 pixels):
 | `stream-prayers` | x 988–1854, y 60–1023, right of the text panel |
 | `stream-hymn` | x 1108–1854, y 33–1050, right of the wide text panel |
 | `stream-bar-bottom` | x 839–1847, y 34–601 beside the psalm title; x 93–1824, y 34–602 (wide) for the Eucharistic Prayer. The guide marks the part both cover. |
-| `stream-welcome` | the window, x 208–1712, y 0–842 |
+| `stream-welcome` | x 219–1698, y 0–836 (16:9), in the window above the information bar; before the service the switcher shows the sanctuary screen's announcement slides there |
 | `stream-lower-third`, `stream-lower-third-box` | the whole screen, through the key colour |
 
 ## Shared instructions (paste at the start of every prompt)
@@ -195,13 +195,14 @@ with a blue key.
 
 > Layout: decorative strips down the left (x 0–182) and right (x 1738–1920)
 > edges, the full height. Between them, at the top, a large plain window
-> x 208–1712, y 0–842, framed by thin vertical borders x 182–208 and
-> x 1712–1738 and a horizontal border x 182–1738, y 842–868. Below it, an
-> information bar x 182–1738, y 868–1080.
+> x 219–1698, y 0–836 (16:9), with a decorative frame around it that comes
+> right up to its edges (x 182–219 on the left, x 1698–1738 on the right,
+> y 836–868 below). Below that, an information bar x 182–1738, y 868–1080.
 >
 > The window is a flat, very dark grey (#1F1F1F), with nothing in it: the
-> camera is placed there. The information bar is **dark** in the theme's
-> main colour (about 20–35 % brightness), smooth: **white text
+> video switcher puts the camera, or the announcement slides, exactly over
+> it, so no dark gap shows around it. The information bar is **dark** in
+> the theme's main colour (about 20–35 % brightness), smooth: **white text
 > (#FFFFFF)** is centred in x 200 to 1720, y 880 to 1066: three lines about
 > 30 px high before the service, or one bold title about 70 px high.
 

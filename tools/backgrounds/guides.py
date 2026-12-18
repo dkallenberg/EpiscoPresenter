@@ -40,7 +40,9 @@ CAMERA = {
     "stream-prayers": (988, 60, 1854, 1023),
     "stream-hymn": (1108, 33, 1854, 1050),
     "stream-bar-bottom": (839, 34, 1824, 601),
-    "stream-welcome": (208, 0, 1712, 842),
+    # A 16:9 picture inside the window (x 208-1712, y 0-842): the frame
+    # around the window comes right up to it.
+    "stream-welcome": (219, 0, 1698, 836),
 }
 
 # name: (background, [((x0, y0, x1, y1), colour), ...]), drawn in order.
