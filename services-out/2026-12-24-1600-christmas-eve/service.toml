@@ -1,0 +1,129 @@
+# Christmas Eve, December 24, 2026, 4:00 pm
+# The Cathedral of Saint James, South Bend.
+# Built from the bulletin "2026_12_24_1600_Christmas_Eve.docx".
+title = "Christmas Eve"
+date = "2026-12-24"
+time = "16:00"
+season = "Christmas"
+color = "White"
+rite = "II"
+preface = "none"
+
+[prelude]
+title = "some music to get us started"
+
+[[cue]]
+file = "liturgies/01-praise-god.ewm"
+
+[[cue]]
+file = "liturgies/02-joy-to-the-world.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/03-prayer-for-christmas-eve.ewm"
+
+[[cue]]
+file = "liturgies/04-isaiah.ewm"
+
+[[cue]]
+file = "liturgies/05-psalm-96.ewm"
+title = "Gradual"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/06-pageant.ewm"
+
+[[cue]]
+file = "liturgies/07-first-reading.ewm"
+title = "First Reading"
+
+[[cue]]
+file = "liturgies/08-o-little-town.ewm"
+title = "Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/09-second-reading.ewm"
+title = "Second Reading"
+
+[[cue]]
+file = "liturgies/10-silent-night.ewm"
+title = "Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/11-third-reading.ewm"
+title = "Third Reading"
+
+[[cue]]
+file = "liturgies/12-angels-we-have-heard.ewm"
+title = "Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/13-fourth-reading.ewm"
+title = "Fourth Reading"
+
+[[cue]]
+file = "liturgies/14-good-christian-friends.ewm"
+title = "Hymn"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/15-nicene-creed.ewm"
+
+[[cue]]
+file = "liturgies/16-prayers-of-the-people.ewm"
+
+[[cue]]
+file = "liturgies/17-the-peace.ewm"
+
+[[cue]]
+file = "liturgies/18-offertory.ewm"
+
+[[cue]]
+file = "liturgies/19-the-first-nowell.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/20-the-holy-eucharist.ewm"
+
+[[cue]]
+file = "liturgies/21-lords-prayer.ewm"
+
+[[cue]]
+file = "liturgies/22-breaking-of-the-bread.ewm"
+
+[[cue]]
+file = "liturgies/23-invitation.ewm"
+
+[[cue]]
+file = "liturgies/24-what-child-is-this.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/25-it-came-upon-the-midnight-clear.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/26-silent-night.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/27-postcommunion-prayer.ewm"
+
+[[cue]]
+file = "liturgies/28-the-blessing.ewm"
+
+[[cue]]
+file = "liturgies/29-o-come-all-ye-faithful.ewm"
+title = "Let’s Sing!"
+bulletin = "full"
+
+[[cue]]
+file = "liturgies/30-the-dismissal.ewm"
