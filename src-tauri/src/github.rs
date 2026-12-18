@@ -66,6 +66,9 @@ Repository permissions → Contents to Read and write.";
 /// A file changed less than this long ago may still be being written, and
 /// a save writes several files: nothing is sent until all are this old.
 const SETTLE: Duration = Duration::from_secs(3);
+/// A file dated more than this far ahead of the clock is not one being
+/// written now (see [`Mirror::push`]).
+const FUTURE_SLACK: Duration = Duration::from_secs(60);
 /// "Open on another computer" marks (inuse.rs) are rewritten every 20
 /// seconds; with Git each would be a commit, so a changed mark is sent at
 /// most this often (it counts as current for 3 minutes).
@@ -558,8 +561,13 @@ impl Mirror {
         out: &mut Outcome,
     ) -> Result<Pushed, String> {
         let ours = walk(dir);
-        let young = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
-            - if settle { SETTLE.as_nanos() } else { 0 };
+        let now_ns = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let young = now_ns.saturating_sub(if settle { SETTLE.as_nanos() } else { 0 });
+        // A file dated well ahead of this computer's clock (the clock was
+        // once set ahead, or the file came from a computer whose clock was)
+        // is not being written now: waiting for it would hold every change
+        // here back for good.
+        let ahead = now_ns + FUTURE_SLACK.as_nanos();
         let mut changed: Vec<(String, Vec<u8>, String, Stamp)> = Vec::new();
         let mut waiting = false;
         for (rel, s) in &ours {
@@ -567,7 +575,7 @@ impl Mirror {
             if known.is_some_and(|k| k.local == Some(*s)) || !kept(rel) {
                 continue;
             }
-            if s.0 > young {
+            if s.0 > young && s.0 <= ahead {
                 waiting = true;
                 continue;
             }
@@ -579,7 +587,13 @@ impl Mirror {
             if is_mark(rel) && known.is_some() && settle && now() < self.marks_at + MARKS_EVERY {
                 continue;
             }
-            let Ok(bytes) = std::fs::read(local_path(dir, rel)) else { continue };
+            let bytes = match std::fs::read(local_path(dir, rel)) {
+                Ok(b) => b,
+                Err(e) => {
+                    self.problems.push(format!("{rel} could not be read on this computer ({e}) and was not sent"));
+                    continue;
+                }
+            };
             let sha = blob_sha(&bytes);
             if let Some(k) = known.filter(|k| k.sha == sha) {
                 let k = Known { local: Some(*s), ..k.clone() };
@@ -1304,6 +1318,31 @@ mod tests {
         assert!(walk(&mac).keys().all(|k| !k.starts_with(".conflicts")), "never sent");
         let _ = std::fs::remove_dir_all(pc);
         let _ = std::fs::remove_dir_all(mac);
+    }
+
+    #[test]
+    fn a_file_dated_in_the_future_does_not_hold_everything_back() {
+        let gh = Fake::default();
+        gh.commit(&[("README.md", Some("x"))]);
+        let pc = tmp("future");
+        let mut p = Mirror::new("r");
+        p.sync(&gh, &pc, "Rector", true).unwrap();
+        // Saved while this computer's clock was a day ahead.
+        let odd = local_path(&pc, "library/hymn-9.ewm");
+        std::fs::create_dir_all(odd.parent().unwrap()).unwrap();
+        std::fs::write(&odd, "Nine").unwrap();
+        std::fs::File::options()
+            .write(true)
+            .open(&odd)
+            .unwrap()
+            .set_modified(SystemTime::now() + Duration::from_secs(86_400))
+            .unwrap();
+        put_here(&pc, TEXT, "Blessed be God");
+        assert_eq!(p.sync(&gh, &pc, "Rector", true).unwrap().sent, 2);
+        assert_eq!(gh.file("library/hymn-9.ewm").as_deref(), Some("Nine"));
+        assert_eq!(gh.file(TEXT).as_deref(), Some("Blessed be God"));
+        assert_eq!(p.unsent(&pc).1, 0, "⇡ Not sent yet goes away");
+        let _ = std::fs::remove_dir_all(pc);
     }
 
     #[test]

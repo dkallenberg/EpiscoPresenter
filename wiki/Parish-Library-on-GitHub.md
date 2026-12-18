@@ -179,6 +179,11 @@ leave the planner open with the computer awake until the badge goes:
 changes on a computer that was shut down or put to sleep go up only once
 it's back on.
 
+Also check that the computer's date and time are right (set automatically).
+In older versions, one file dated ahead of the computer's clock held back
+every change on that computer, with no message: install the newest planner
+if the badge still won't go.
+
 ### The service didn't arrive on the presentation computer
 
 1. On the planner's computer: the service is **✓ Ready**, has no
