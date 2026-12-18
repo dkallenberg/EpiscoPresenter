@@ -173,7 +173,10 @@ announcements' Google Slides link. A hymn taken out stays out.
 **The propers are added automatically** from the lectionary for the date:
 the Collect of the Day, the first reading and psalm (of the chosen track),
 the second reading and the Gospel, with the psalm's verses from the Prayer
-Book. To choose a holy day or different readings instead, use
+Book. Christmas Eve gets Christmas Day's propers, and a weekday with no
+holy day of its own gets the propers of the Sunday before it. To choose a
+holy day (one from the same week, for a feast kept on a weekday) or
+different readings instead, use
 **Library → Propers…** (see [library.md](library.md#propers)).
 
 ## Service order templates

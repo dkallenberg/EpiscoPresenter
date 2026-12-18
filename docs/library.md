@@ -292,8 +292,18 @@ reference (`library/lectionary/rcl.md`):
   Pentecost; other holy days falling on a Sunday are offered under
   **Observance** but do not replace it; All Saints' Day is also offered on
   the Sunday after November 1.
-* **Observance** also lists the Common of Saints and the Lesser Feasts for
-  the date, for weekday services.
+* **Christmas Eve** uses the propers of Christmas Day (Proper I; II and III
+  are offered). When December 24 is a Sunday the day is the Fourth Sunday of
+  Advent, and Christmas Day's propers are offered for an evening service.
+* **Weekdays.** A weekday with no holy day of its own uses the propers of
+  the Sunday before it (BCP p. 158), or of Christmas Day, the Epiphany, Ash
+  Wednesday or Ascension Day when one of those came since. Monday, Tuesday
+  and Wednesday in Holy Week have their own.
+* **Observance** also lists the Lesser Feast of the date and, for a weekday
+  service, the holy days and Lesser Feasts of the rest of the week (Sunday
+  to Saturday), nearest first, so a feast can be kept at the parish's
+  weekday service (for example, Saint Andrew on the Friday); then the
+  Common of Saints.
 
 Each item is listed with a tick box:
 
