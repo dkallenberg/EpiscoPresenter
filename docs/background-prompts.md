@@ -64,7 +64,10 @@ each stream design leaves room for it (1920 × 1080 pixels):
 > would fight with the text, and must keep the brightness given so the
 > text colour stays easy to read from the back of a church. Decoration
 > stays inside the areas marked for it, with crisp, straight edges where
-> one area meets another.
+> one area meets another. Any area marked for the camera is covered by the
+> live video, so nothing drawn there is ever seen: leave it a flat, very
+> dark grey, and put the main motifs (stars, candles, symbols) in the parts
+> of the decoration that stay visible around it.
 
 ---
 
@@ -118,8 +121,11 @@ each stream design leaves room for it (1920 × 1080 pixels):
 > decorative strip x 0–32; a thin vertical border x 32–58; a plain text
 > panel x 58–893; a vertical border x 893–929; and a large decorative area
 > x 929–1920 on the right. The camera picture covers x 988–1854,
-> y 60–1023 of that area: keep it a flat, very dark grey (#1F1F1F), with
-> the decoration framing it.
+> y 60–1023 of that area: keep it a flat, very dark grey (#1F1F1F). Only a
+> frame of the right-hand decoration stays visible around the camera, about
+> 60 px wide: x 929–988 and x 1854–1920 down the sides, y 0–60 across the
+> top and y 1023–1080 across the bottom. Put the decoration's detail in that
+> frame and in the strip x 0–32.
 >
 > The text panel is **dark** in the theme's main colour (about 20–35 %
 > brightness), smooth. On it, text in **cream (#F6EFC4)**, with headings
@@ -133,8 +139,11 @@ each stream design leaves room for it (1920 × 1080 pixels):
 > Layout, from left to right, each the full height: a narrow decorative
 > strip x 0–58; a plain text panel x 58–1048; and a decorative area
 > x 1048–1920 on the right. The camera picture covers x 1108–1854,
-> y 33–1050 of that area: keep it a flat, very dark grey (#1F1F1F), with
-> the decoration framing it.
+> y 33–1050 of that area: keep it a flat, very dark grey (#1F1F1F). Only a
+> thin frame of the right-hand decoration stays visible around the camera:
+> x 1048–1108 and x 1854–1920 down the sides, y 0–33 across the top and
+> y 1050–1080 across the bottom. Put the decoration's detail in that frame
+> and in the strip x 0–58.
 >
 > The text panel is **light** (about 85–95 % brightness), warm and smooth.
 > On it, **dark text: #2B2B2B**, headings **#111111**, bold lines
@@ -159,16 +168,22 @@ each stream design leaves room for it (1920 × 1080 pixels):
 > a picture of sheet music (black on white) may be placed; keep that spot
 > quiet.
 >
-> The camera picture covers x 839–1824, y 34–601 at the right of the
-> decorative area: keep it a flat, very dark grey (#1F1F1F). For the
-> Eucharistic Prayer the camera is wider, x 93–1824, y 34–602, over the
-> label box, so the decoration around both shapes must look finished.
+> The camera picture covers x 839–1847, y 34–601 at the right of the
+> decorative area: keep that a flat, very dark grey (#1F1F1F). For the
+> Eucharistic Prayer the camera is wider, x 93–1824, y 34–602, and covers
+> the label box and most of the decorative area, so the decoration around
+> both shapes must look finished. What stays visible in both: a frame
+> about 35–90 px wide, x 0–93 down the left, x 1847–1920 down the right,
+> y 0–34 across the top and y 602–633 above the bar, plus the borders and
+> the bottom strip. Put the main motifs there; the area x 93–839 around the
+> label box shows only beside the psalm title.
 
 ## 8. Live stream · lower third — `stream-lower-third`
 
 > The whole image is a single flat, perfectly even **pure blue #0000FF**
 > (the video switcher's key colour, which is replaced by the camera) except
-> for one framed box at the bottom-left.
+> for one framed box at the bottom-left. Only the box is seen on the stream:
+> all the decoration belongs in its frame.
 >
 > The box's frame runs from x 29 to 1354 and y 810 to 1054, a border about
 > 32 px thick in an accent colour. Inside it, the panel x 61 to 1322,
@@ -201,7 +216,9 @@ with a blue key.
 >
 > The window is a flat, very dark grey (#1F1F1F), with nothing in it: the
 > video switcher puts the camera, or the announcement slides, exactly over
-> it, so no dark gap shows around it. The information bar is **dark** in
+> it, so nothing drawn there is seen and no dark gap shows around it. The
+> visible decoration is the two side strips and the frame; put the main
+> motifs in the side strips. The information bar is **dark** in
 > the theme's main colour (about 20–35 % brightness), smooth: **white text
 > (#FFFFFF)** is centred in x 200 to 1720, y 880 to 1066: three lines about
 > 30 px high before the service, or one bold title about 70 px high.
