@@ -26,6 +26,7 @@ mod library_edit;
 mod made;
 mod media;
 mod occasions;
+mod office;
 mod prayer_list;
 mod scripture;
 mod services;

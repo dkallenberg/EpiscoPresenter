@@ -14,6 +14,7 @@
 
 use episco_core::bcp::{self, Rite};
 use episco_core::calendar::{easter, liturgical_day, Date};
+use episco_core::daily_office::Office;
 use episco_core::propers::{self, ProperItem, ProperKind};
 use episco_core::{AnnouncementMode, Cue, CueOverrides, ElementCategory, Service};
 use serde::{Deserialize, Serialize};
@@ -41,14 +42,20 @@ pub enum Occasion {
     Marriage,
     /// The Burial of the Dead, in the service's rite (BCP 469, 491).
     Burial,
+    /// Daily Morning Prayer (BCP 37, 75), with the Daily Office Lectionary.
+    MorningPrayer,
+    /// Daily Evening Prayer (BCP 61, 115), with the Daily Office Lectionary.
+    EveningPrayer,
     /// Not a service (a meeting, a concert, a parish dinner): one blank
     /// item of slides to make.
     Event,
 }
 
 impl Occasion {
-    pub const ALL: [Occasion; 13] = [
+    pub const ALL: [Occasion; 15] = [
         Occasion::Eucharist,
+        Occasion::MorningPrayer,
+        Occasion::EveningPrayer,
         Occasion::AshWednesday,
         Occasion::PalmSunday,
         Occasion::MaundyThursday,
@@ -77,6 +84,8 @@ impl Occasion {
             Occasion::OrdinationBishop => "The Ordination of a Bishop",
             Occasion::Marriage => "The Celebration and Blessing of a Marriage",
             Occasion::Burial => "The Burial of the Dead",
+            Occasion::MorningPrayer => "Morning Prayer",
+            Occasion::EveningPrayer => "Evening Prayer",
             Occasion::Event => "Event (not a service)",
         }
     }
@@ -86,6 +95,15 @@ impl Occasion {
     }
 
     /// A pastoral office (Marriage, Burial): the Holy Communion is optional.
+    /// Morning or Evening Prayer.
+    pub fn office(self) -> Option<Office> {
+        match self {
+            Occasion::MorningPrayer => Some(Office::Morning),
+            Occasion::EveningPrayer => Some(Office::Evening),
+            _ => None,
+        }
+    }
+
     pub fn is_pastoral(self) -> bool {
         matches!(self, Occasion::Marriage | Occasion::Burial)
     }
@@ -175,11 +193,13 @@ fn table(rite: Rite, postcommunion: Option<Cue>, dismissal: bool) -> Vec<Option<
 /// The order of a service that is not the Sunday Eucharist (None for the
 /// Eucharist and Maundy Thursday, which use the standard or saved order).
 /// Propers are added afterwards before the sermon.
-pub fn order(o: Options, rite: Rite, prayers: Option<crate::services::PrayersForm>) -> Option<Vec<Cue>> {
+pub fn order(o: Options, rite: Rite, prayers: Option<crate::services::PrayersForm>, date: Date) -> Option<Vec<Cue>> {
     let pop = || lib(rite, &crate::services::prayers_item(rite, prayers));
     let sermon = Some(sermon_cue());
     let mut v: Vec<Option<Cue>> = match o.occasion {
         Occasion::Eucharist | Occasion::MaundyThursday => return None,
+        Occasion::MorningPrayer => return Some(crate::office::order(Office::Morning, rite, date)),
+        Occasion::EveningPrayer => return Some(crate::office::order(Office::Evening, rite, date)),
         // A blank item of slides to make (nothing to show yet).
         Occasion::Event => {
             let mut doc = crate::made::slides_document(Some("Slides".into()), Some(Default::default()));
@@ -366,7 +386,8 @@ pub fn fixed_propers(o: Occasion, date: Date, rite: Rite) -> Option<Vec<Cue>> {
         })
     };
     let year = liturgical_day(date).year;
-    if o == Occasion::Event {
+    // An Office has its readings from the Daily Office Lectionary already.
+    if o == Occasion::Event || o.office().is_some() {
         return Some(Vec::new());
     }
     let items: Vec<ProperItem> = match o {
@@ -480,6 +501,11 @@ pub fn apply(s: &mut Service, o: Options) {
     let bishop = o.bishop || o.confirmation || o.occasion.is_ordination();
     s.bishop = bishop;
     s.no_deacon = o.no_deacon;
+    // The Daily Office has no sacrament, preface or blessing to add.
+    if o.occasion.office().is_some() {
+        s.liturgy = Some(o.occasion.label().to_string());
+        return;
+    }
     // The cover names the liturgy (Palm Sunday and Maundy Thursday are
     // the Eucharist of the day).
     if !matches!(o.occasion, Occasion::Eucharist | Occasion::PalmSunday | Occasion::MaundyThursday) {

@@ -47,7 +47,9 @@ impl Role {
     pub fn parse(name: &str) -> Role {
         let trimmed = name.trim();
         match trimmed.to_ascii_lowercase().as_str() {
-            "celebrant" | "officiant" => Role::Celebrant,
+            "celebrant" => Role::Celebrant,
+            // The Officiant leads the Daily Office (and may be lay).
+            "officiant" => Role::Custom("Officiant".into()),
             "priest" | "presider" => Role::Priest,
             "bishop" => Role::Bishop,
             "deacon" => Role::Deacon,
@@ -98,7 +100,7 @@ impl Role {
             Role::Celebrant | Role::Priest | Role::Bishop | Role::Deacon | Role::Reader => true,
             Role::Custom(n) => matches!(
                 n.trim().to_ascii_lowercase().as_str(),
-                "bishops" | "bishop-elect" | "leader" | "new bishop" | "new priest" | "new deacon"
+                "bishops" | "bishop-elect" | "leader" | "officiant" | "new bishop" | "new priest" | "new deacon"
             ),
             _ => false,
         }

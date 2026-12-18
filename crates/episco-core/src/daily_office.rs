@@ -525,18 +525,13 @@ fn has_gloria(n: u32) -> bool {
     matches!(n, 3 | 4 | 5 | 8 | 9 | 10 | 11 | 15 | 16 | 17 | 19)
 }
 
-/// The Gloria Patri as a slide for all to say.
-fn gloria_patri(rite: Rite) -> Vec<Block> {
-    let lines = match rite {
-        Rite::Two => [
-            "Glory to the Father, and to the Son, and to the Holy Spirit: *",
-            "as it was in the beginning, is now, and will be for ever. Amen.",
-        ],
-        Rite::One => [
-            "Glory be to the Father, and to the Son, and to the Holy Ghost: *",
-            "as it was in the beginning, is now, and ever shall be, world without end. Amen.",
-        ],
-    };
+/// The Gloria Patri as a slide for all to say (the Prayer Book prints this
+/// form in the Offices of both rites).
+fn gloria_patri() -> Vec<Block> {
+    let lines = [
+        "Glory to the Father, and to the Son, and to the Holy Spirit: *",
+        "as it was in the beginning, is now, and will be for ever. Amen.",
+    ];
     vec![
         Block::SlideBreak,
         Block::Paragraph {
@@ -596,7 +591,7 @@ pub fn documents(p: &OfficePropers, rite: Rite) -> Vec<(&'static str, LiturgyDoc
         let verses = bcp::psalm_selection(citation, true).unwrap_or_default();
         let mut doc = propers::build_document_in(&psalm_item(citation.clone(), verses), None, rite);
         if i + 1 == count {
-            doc.blocks.extend(gloria_patri(rite));
+            doc.blocks.extend(gloria_patri());
         }
         out.push(("psalm", doc));
     }
@@ -608,7 +603,7 @@ pub fn documents(p: &OfficePropers, rite: Rite) -> Vec<(&'static str, LiturgyDoc
             let item = psalm_item(format!("Canticle {n}: {}", c.title), bcp::canticle_verses(n).unwrap_or_default());
             let mut doc = propers::build_document_in(&item, None, rite);
             if has_gloria(n) {
-                doc.blocks.extend(gloria_patri(rite));
+                doc.blocks.extend(gloria_patri());
             }
             out.push(("canticle", doc));
         }
