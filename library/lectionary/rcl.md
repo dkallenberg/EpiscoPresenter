@@ -241,6 +241,27 @@ When a fixed-date feast falls on a Sunday, apply these rules in order:
   * **Second Reading:** Philippians 2:5-11
   * **Gospel (Passion):** Matthew 26:14—27:66 (or Matthew 27:11-54)
 
+* **Monday in Holy Week**
+  * **Collect:** Monday in Holy Week (BCP p. 220)
+  * **First Reading:** Isaiah 42:1-9
+  * **Psalm:** Psalm 36:5-11
+  * **Second Reading:** Hebrews 9:11-15
+  * **Gospel:** John 12:1-11
+
+* **Tuesday in Holy Week**
+  * **Collect:** Tuesday in Holy Week (BCP p. 220)
+  * **First Reading:** Isaiah 49:1-7
+  * **Psalm:** Psalm 71:1-14
+  * **Second Reading:** 1 Corinthians 1:18-31
+  * **Gospel:** John 12:20-36
+
+* **Wednesday in Holy Week**
+  * **Collect:** Wednesday in Holy Week (BCP p. 220)
+  * **First Reading:** Isaiah 50:4-9a
+  * **Psalm:** Psalm 70
+  * **Second Reading:** Hebrews 12:1-3
+  * **Gospel:** John 13:21-32
+
 * **Maundy Thursday**
   * **Collect:** Maundy Thursday (BCP p. 221)
   * **First Reading:** Exodus 12:1-4 [5-10] 11-14
@@ -673,6 +694,9 @@ When a fixed-date feast falls on a Sunday, apply these rules in order:
   * **Second Reading:** Philippians 2:5-11
   * **Gospel (Passion):** Mark 14:1—15:47 (or Mark 15:1-39 [40-47])
 
+* **Monday in Holy Week** — *Same as Year A*
+* **Tuesday in Holy Week** — *Same as Year A*
+* **Wednesday in Holy Week** — *Same as Year A*
 * **Maundy Thursday & Good Friday** — *Same as Year A*
 
 ### Easter Season (Year B)
@@ -1088,6 +1112,9 @@ When a fixed-date feast falls on a Sunday, apply these rules in order:
   * **Second Reading:** Philippians 2:5-11
   * **Gospel (Passion):** Luke 22:14—23:56 (or Luke 23:1-49)
 
+* **Monday in Holy Week** — *Same as Year A*
+* **Tuesday in Holy Week** — *Same as Year A*
+* **Wednesday in Holy Week** — *Same as Year A*
 * **Maundy Thursday & Good Friday** — *Same as Year A*
 
 ### Easter Season (Year C)

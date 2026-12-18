@@ -430,7 +430,14 @@ pub fn observances(date: Date) -> (LiturgicalDay, Vec<&'static Entry>) {
     let privileged_sunday =
         sunday && matches!(day.season, Season::Advent | Season::Lent | Season::Easter | Season::HolyWeek);
 
-    let principal: Vec<&Entry> = holy.iter().copied().filter(|e| principal_fixed(&e.name)).collect();
+    let mut principal: Vec<&Entry> = holy.iter().copied().filter(|e| principal_fixed(&e.name)).collect();
+    // Christmas Eve keeps the Nativity: Christmas Day's propers (I, II, III).
+    // On a Sunday the morning is still Advent 4, so Christmas comes second.
+    let christmas_eve = (date.month, date.day) == (12, 24);
+    let christmas = if christmas_eve { year_entries(year, "christmas day") } else { Vec::new() };
+    if christmas_eve && !sunday {
+        principal.extend(christmas.iter().copied());
+    }
     let lord: Vec<&Entry> = holy
         .iter()
         .copied()
@@ -452,6 +459,14 @@ pub fn observances(date: Date) -> (LiturgicalDay, Vec<&'static Entry>) {
         list.extend(holy.iter().copied());
         list.extend(the_day.iter().copied());
     }
+    if christmas_eve && sunday {
+        list.extend(christmas.iter().copied());
+    }
+    // A weekday with no proper of its own uses the propers of the Sunday
+    // (or principal feast) before it (BCP p. 158), after any holy day.
+    if !sunday && list.is_empty() && !(-7..0).contains(&east.days_until(date)) {
+        list.extend(weekday_propers(date));
+    }
     // All Saints' Day may be kept on the Sunday after November 1.
     if sunday && date.month == 11 && (2..=7).contains(&date.day) {
         if let Some(e) =
@@ -461,6 +476,11 @@ pub fn observances(date: Date) -> (LiturgicalDay, Vec<&'static Entry>) {
         }
     }
     list.extend(minor);
+    // On a weekday, the week's other holy days and lesser feasts may be kept
+    // instead (a feast moved to the parish's weekday service), nearest first.
+    if !sunday && !holy_week && principal.is_empty() {
+        list.extend(feasts_this_week(date, year));
+    }
     list.extend(entries().iter().filter(|e| e.section == Section::Common));
     let mut seen = Vec::new();
     list.retain(|e| {
@@ -470,6 +490,42 @@ pub fn observances(date: Date) -> (LiturgicalDay, Vec<&'static Entry>) {
         new
     });
     (day, list)
+}
+
+/// The propers a plain weekday borrows: those of the last Sunday, or of a
+/// later Christmas Day, Epiphany, Ash Wednesday or Ascension Day.
+fn weekday_propers(date: Date) -> Vec<&'static Entry> {
+    for back in 1..=7 {
+        let d = date.add_days(-back);
+        let day = liturgical_day(d);
+        let key = name_key(&day.name);
+        let anchor =
+            d.is_sunday() || ["christmas day", "epiphany", "ash wednesday", "ascension day"].contains(&key.as_str());
+        if anchor {
+            let found = year_entries(day.year, &day_key(&day, d));
+            // Christmas Day: Proper I only.
+            return found.into_iter().take(1).collect();
+        }
+    }
+    Vec::new()
+}
+
+/// Holy days and lesser feasts from the Sunday before `date` to the
+/// Saturday after it, other than `date`'s own, nearest first.
+fn feasts_this_week(date: Date, year: char) -> Vec<&'static Entry> {
+    let mut days: Vec<i64> =
+        (-i64::from(date.weekday())..=(6 - i64::from(date.weekday()))).filter(|n| *n != 0).collect();
+    days.sort_by_key(|n| (n.abs(), *n));
+    let mut out = Vec::new();
+    for n in days {
+        let d = date.add_days(n);
+        out.extend(entries().iter().filter(|e| {
+            e.date == Some((d.month, d.day))
+                && matches!(e.section, Section::HolyDay | Section::Minor)
+                && (e.year.is_none() || e.year == Some(year))
+        }));
+    }
+    out
 }
 
 /// "Common IV" → "Of a Theologian and Teacher".
@@ -788,6 +844,68 @@ mod tests {
         // A weekday with a holy day.
         let p = for_date(d("2026-11-30"), None);
         assert!(p.observance.as_deref().unwrap().starts_with("Saint Andrew"));
+    }
+
+    #[test]
+    fn christmas_eve_has_the_christmas_propers() {
+        // A weekday Christmas Eve: Christmas Day, Proper I (II and III offered).
+        let p = for_date(d("2026-12-24"), None);
+        assert!(p.observance.as_deref().unwrap().contains("Proper I"), "{:?}", p.observance);
+        assert_eq!(cites(&p, ProperKind::Gospel), vec!["Luke 2:1-14 [15-20]"]);
+        assert!(p.observances.iter().any(|o| o.contains("Proper III")));
+        assert!(!p.observances.iter().any(|o| o.contains("Saint Thomas")), "no saints on Christmas Eve");
+        assert_eq!(preface_for(d("2026-12-24"), None).as_deref(), Some("Incarnation"));
+        // A Sunday Christmas Eve is Advent 4, with Christmas offered for the evening.
+        let p = for_date(d("2028-12-24"), None);
+        assert_eq!(p.observance.as_deref(), Some("Fourth Sunday of Advent"));
+        assert!(p.observances.iter().any(|o| o.starts_with("Christmas Day")));
+    }
+
+    #[test]
+    fn weekdays_use_the_sundays_propers_and_offer_the_weeks_feasts() {
+        // A plain weekday: the Sunday before (Proper 27), its feasts offered.
+        let p = for_date(d("2026-11-10"), None);
+        assert_eq!(p.observance.as_deref(), Some("Proper 27"));
+        assert_eq!(cites(&p, ProperKind::Gospel), vec!["Matthew 25:1-13"]);
+        assert!(p.observances.iter().any(|o| o.contains("Martin, Bishop of Tours")), "Nov 11, later in the week");
+        // A Friday service may keep the week's holy day instead.
+        let p = for_date(d("2026-12-04"), None);
+        assert_eq!(p.observance.as_deref(), Some("First Sunday of Advent"));
+        let andrew = p.observances.iter().find(|o| o.starts_with("Saint Andrew")).unwrap();
+        let p = for_date(d("2026-12-04"), Some(andrew));
+        assert_eq!(p.title.as_deref(), Some("Saint Andrew the Apostle"));
+        assert!(!cites(&p, ProperKind::Gospel).is_empty());
+        // A holy day on its own weekday still comes first.
+        let p = for_date(d("2026-11-30"), None);
+        assert!(p.observance.as_deref().unwrap().starts_with("Saint Andrew"));
+        // After a principal feast its propers carry on to the Sunday.
+        let p = |s: &str| for_date(d(s), None).observance.unwrap();
+        assert_eq!(p("2027-01-08"), "The Epiphany (January 6)");
+        assert_eq!(p("2027-02-11"), "Ash Wednesday");
+        assert_eq!(p("2027-05-07"), "Ascension Day");
+        assert!(p("2027-03-30").starts_with("Easter Day"));
+        assert!(p("2026-12-29").starts_with("First Sunday after Christmas"));
+        // Holy Week has its own weekdays.
+        let h = for_date(d("2027-03-23"), None);
+        assert_eq!(h.observance.as_deref(), Some("Tuesday in Holy Week"));
+        assert_eq!(cites(&h, ProperKind::Gospel), vec!["John 12:20-36"]);
+        assert!(h.items.iter().any(|i| i.kind == ProperKind::Collect));
+    }
+
+    #[test]
+    fn every_weekday_for_years_has_propers() {
+        let mut date = d("2025-11-30");
+        let mut missing = Vec::new();
+        while date < d("2029-12-01") {
+            let p = for_date(date, None);
+            if !p.items.iter().any(|i| i.kind == ProperKind::Gospel && !i.alternative) {
+                missing.push(format!("{date} {}", p.day.name));
+            }
+            date = date.add_days(1);
+        }
+        // Holy Saturday has no Eucharist; its readings are for the Liturgy of the Word.
+        missing.retain(|m| !m.contains("Holy Saturday"));
+        assert!(missing.is_empty(), "{} days without propers:\n{}", missing.len(), missing.join("\n"));
     }
 
     #[test]
