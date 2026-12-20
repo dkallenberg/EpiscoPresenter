@@ -657,6 +657,21 @@ xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawin
 xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
 xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
 
+/// Ends the section of `body` so far with `sect` (its settings, in its last
+/// paragraph, as Word keeps them); the next starts on a new page.
+fn end_section(body: &mut String, sect: &str) {
+    if body.ends_with("</w:p>") {
+        if let Some(p) = body.rfind("<w:p>") {
+            match body[p..].find("</w:pPr>") {
+                Some(i) => body.insert_str(p + i, sect),
+                None => body.insert_str(p + 5, &format!("<w:pPr>{sect}</w:pPr>")),
+            }
+            return;
+        }
+    }
+    body.push_str(&format!("<w:p><w:pPr>{sect}</w:pPr></w:p>"));
+}
+
 /// The document as the bytes of a `.docx` file (a bulletin set up for
 /// book fold).
 pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
@@ -696,13 +711,8 @@ fn build(doc: &Doc, for_pdf: bool) -> Result<Vec<u8>, String> {
             w.piece(p);
         }
     }
-    match (&back_page, &doc.back) {
-        (Some(b), _) => {
-            w.page_break();
-            w.body.push_str(&b.body);
-        }
-        (None, Some(back)) => w.back(back),
-        (None, None) => {}
+    if let (None, Some(back)) = (&back_page, &doc.back) {
+        w.back(back);
     }
 
     let orient = if page.landscape { " w:orient=\"landscape\"" } else { "" };
@@ -730,6 +740,18 @@ fn build(doc: &Doc, for_pdf: bool) -> Result<Vec<u8>, String> {
             b.ignorable.iter().map(String::as_str).filter(|p| ns.contains(&format!("xmlns:{p}="))).collect();
         if !ignorable.is_empty() && ns.contains("xmlns:mc=") {
             ns.push_str(&format!(" mc:Ignorable=\"{}\"", ignorable.join(" ")));
+        }
+    }
+    // A back page from Word: a section of its own (its own margins and
+    // columns) on the bulletin's pages, after the bulletin's.
+    let mut sect = sect;
+    if let Some(b) = &back_page {
+        let size = format!("<w:pgSz w:w=\"{}\" w:h=\"{}\"{orient}/>", page.width, page.height);
+        let (body, last) = b.for_page(&size);
+        end_section(&mut w.body, &sect);
+        w.body.push_str(&body);
+        if let Some(last) = last {
+            sect = last;
         }
     }
     let document = format!(
@@ -820,6 +842,20 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
     let mut styles = styles(&page);
     if let Some(b) = &back_page {
         styles = styles.replace("</w:styles>", &format!("{}</w:styles>", b.styles));
+        // The namespaces its styles use (Word's newer settings, `w14:`…).
+        let root = "<w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\"";
+        let mut decl = String::from(root);
+        for (prefix, uri) in &b.style_namespaces {
+            if !decl.contains(&format!("xmlns:{prefix}=")) {
+                decl.push_str(&format!(" xmlns:{prefix}=\"{}\"", escape(uri)));
+            }
+        }
+        let ignorable: Vec<&str> =
+            b.style_ignorable.iter().map(String::as_str).filter(|p| decl.contains(&format!("xmlns:{p}="))).collect();
+        if !ignorable.is_empty() && decl.contains("xmlns:mc=") {
+            decl.push_str(&format!(" mc:Ignorable=\"{}\"", ignorable.join(" ")));
+        }
+        styles = styles.replacen(root, &decl, 1);
     }
     add("word/styles.xml", styles.as_bytes())?;
     add("word/settings.xml", settings.as_bytes())?;
@@ -916,7 +952,7 @@ mod tests {
         assert!(body.contains("xmlns:w14=") && body.contains("mc:Ignorable=\"w14\""));
         assert!(part(&x, "word/styles.xml").contains("w:styleId=\"BkHeading1\""));
         let rels = part(&x, "word/_rels/document.xml.rels");
-        assert!(rels.contains("Target=\"media/bk2-image1.png\"") && rels.contains("TargetMode=\"External\""), "{rels}");
+        assert!(rels.contains("Target=\"bk/media/image1.png\"") && rels.contains("TargetMode=\"External\""), "{rels}");
         assert!(part(&x, "word/settings.xml").contains("bookFoldPrinting"));
         // For a PDF: one page to a page, no book fold.
         let p = to_docx_for_pdf(&doc).unwrap();

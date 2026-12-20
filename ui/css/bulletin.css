@@ -181,3 +181,8 @@
 .doc .back.from-word img.bk-pic.anchored { display: block; margin: 0.1in auto; }
 .doc .back.from-word p.bk-li { padding-left: 0.3in; text-indent: -0.2in; }
 .doc .back.from-word p.bk-li::before { content: "•"; display: inline-block; width: 0.2in; text-indent: 0; }
+/* A floating picture takes no room: where Word puts it, from its paragraph
+   (one the text wraps beside is at its side, the text around it). */
+.doc .back.from-word p.bk { position: relative; }
+.doc .back.from-word img.bk-pic.floating { position: absolute; z-index: 1; }
+.doc .back.from-word img.bk-pic.floating.beside { position: static; float: left; margin: 0 0.1in 0.05in 0; }
