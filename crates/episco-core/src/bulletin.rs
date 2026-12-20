@@ -422,6 +422,9 @@ pub enum Piece {
         incipit: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
         reference: Option<String>,
+        /// Under the reference, at the right: a preacher's position.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        position: Option<String>,
     },
     /// An instruction, in italics (red in the script).
     Rubric {
@@ -661,6 +664,7 @@ fn music_entry(label: &str, music: Option<&crate::music::Music>, script: bool) -
         detail: None,
         incipit,
         reference,
+        position: None,
     };
     let piece = match style {
         BulletinStyle::Hidden => return None,
@@ -797,14 +801,21 @@ fn reference(cue: &Cue) -> Option<String> {
         (None, Some(v)) => return Some(v),
         (None, None) => {}
     }
-    // The preacher and their position: "The Rev. Jane Doe, Rector".
+    // The preacher: "The Rev. Jane Doe" (their position goes under it).
     if let Some(p) = meta.extra("preacher").filter(|v| !v.trim().is_empty()) {
-        return Some(preacher_line(meta.extra("preacher_honorific"), p, meta.extra("preacher_title")));
+        return Some(preacher_line(meta.extra("preacher_honorific"), p, None));
     }
     if let Some(v) = meta.extra("composer").filter(|v| !v.is_empty()) {
         return Some(v.to_string());
     }
     meta.citation.as_deref().filter(|c| is_bcp(c)).map(String::from)
+}
+
+/// A preacher's position ("Rector"), printed under their name at the right.
+fn position(cue: &Cue) -> Option<String> {
+    let meta = &cue.document()?.meta;
+    meta.extra("preacher").filter(|v| !v.trim().is_empty())?;
+    meta.extra("preacher_title").map(str::trim).filter(|t| !t.is_empty()).map(String::from)
 }
 
 /// Scripture (not a prayer book page) shown after the title: "Job 19:23-27a".
@@ -961,7 +972,7 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
             // The music sung before the Gospel: its own heading and, unless
             // the slide has a rubric of its own, how it is sung.
             Block::Heading { text, .. } if text == crate::propers::GOSPEL_MUSIC => {
-                out.push(Piece::Line { title: text.clone(), detail: None, incipit: None, reference: None });
+                out.push(Piece::Line { title: text.clone(), detail: None, incipit: None, reference: None, position: None });
                 let slide = doc.blocks[i + 1..].iter().take_while(|b| !matches!(b, Block::SlideBreak));
                 let (mut rubric, mut music) = (false, String::new());
                 for b in slide {
@@ -1249,6 +1260,7 @@ fn title_line(cue: &Cue, style: BulletinStyle) -> Piece {
             _ => work,
         },
         reference: reference(cue),
+        position: position(cue),
     }
 }
 
@@ -1266,6 +1278,7 @@ fn entry(cue: &Cue, style: BulletinStyle, script: bool, root: Option<&Path>) -> 
                 detail: scripture(cue),
                 incipit: work_title(cue),
                 reference: reference(cue),
+                position: position(cue),
             });
             pieces.extend(if style == BulletinStyle::Full { rest } else { responses(rest) });
         }
@@ -1691,7 +1704,7 @@ pub fn to_html(doc: &Doc) -> String {
         for p in &e.pieces {
             match p {
                 Piece::Section { text } => h.push_str(&format!("<h2>{}</h2>", escape(text))),
-                Piece::Line { title, detail, incipit, reference } => {
+                Piece::Line { title, detail, incipit, reference, position } => {
                     h.push_str("<p class=\"line\"><span class=\"lead\">");
                     h.push_str(&format!("<b class=\"ed-title\">{}</b>", escape(title)));
                     if let Some(d) = detail {
@@ -1703,6 +1716,9 @@ pub fn to_html(doc: &Doc) -> String {
                     h.push_str("</span>");
                     if let Some(r) = reference {
                         h.push_str(&format!("<span class=\"ref\">{}</span>", escape(r)));
+                    }
+                    if let Some(pos) = position {
+                        h.push_str(&format!("<span class=\"pos\">{}</span>", escape(pos)));
                     }
                     h.push_str("</p>");
                 }
@@ -1982,6 +1998,7 @@ mod tests {
                 detail: None,
                 incipit: Some("Almighty God, unto whom all hearts are open\u{2026}".into()),
                 reference: Some("BCP 323".into()),
+                position: None,
             }
         );
 
@@ -2019,6 +2036,7 @@ mod tests {
                 detail: None,
                 incipit: Some("God, My King, Thy Might Confessing".into()),
                 reference: Some("Hymn 414".into()),
+                position: None,
             }
         );
     }
@@ -2274,7 +2292,8 @@ mod tests {
                 title: "The Sermon".into(),
                 detail: None,
                 incipit: Some("The Kingdom Is Near".into()),
-                reference: Some("The Very Rev. Jane Doe, Rector".into()),
+                reference: Some("The Very Rev. Jane Doe".into()),
+                position: Some("Rector".into()),
             }
         );
         // An older file's fixed places become the staff list.
@@ -2773,6 +2792,7 @@ mod tests {
                 detail: None,
                 incipit: Some("Adagio".into()),
                 reference: Some("Johann Sebastian Bach, arr. by Homer Whitfield".into()),
+                position: None,
             }
         );
         assert!(matches!(script(&s, &ParishInfo::default()).entries[0].pieces[0], Piece::Line { .. }));

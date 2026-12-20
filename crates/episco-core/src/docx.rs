@@ -304,7 +304,7 @@ impl Writer<'_> {
         let page = self.page;
         match p {
             Piece::Section { text } => self.para("Section", "", &text_run(text, "")),
-            Piece::Line { title, detail, incipit, reference } => {
+            Piece::Line { title, detail, incipit, reference, position } => {
                 let mut x = text_run(title, "<w:b/>");
                 if let Some(d) = detail {
                     x.push_str(&text_run(&format!("  {d}"), ""));
@@ -315,6 +315,11 @@ impl Writer<'_> {
                 if let Some(r) = reference {
                     x.push_str("<w:r><w:tab/></w:r>");
                     x.push_str(&text_run(r, ""));
+                }
+                // A preacher's position on the next line, at the right.
+                if let Some(pos) = position {
+                    x.push_str("<w:r><w:br/><w:tab/></w:r>");
+                    x.push_str(&text_run(pos, ""));
                 }
                 let tabs = format!("<w:tabs><w:tab w:val=\"right\" w:pos=\"{}\"/></w:tabs>", page.text);
                 self.para("ItemLine", &tabs, &x);
