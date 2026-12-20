@@ -279,8 +279,8 @@ pub fn default_look(category: ElementCategory, output: Output) -> Look {
 
 /// A reading whose scripture is shown on the slides (`slide_text: true`):
 /// its text slides on old paper on the sanctuary (its title and responses
-/// stay title cards), and the whole reading on a paper bar across the lower
-/// third of the stream.
+/// stay title cards), and on the stream the reading on a paper bar across
+/// the lower third (its title slide keeps the usual lower third).
 pub fn reading_text_look(output: Output) -> Look {
     match output {
         Output::Sanctuary => look(PAPER, Layout::Centered, TextTone::Dark),

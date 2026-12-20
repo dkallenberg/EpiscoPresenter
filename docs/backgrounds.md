@@ -50,7 +50,7 @@ paths.
 | Psalm | Glass · charcoal, centered, light text | Stream bottom bar |
 | Gospel | Glass · colour, centered, light text | Stream bottom bar |
 | Reading, sermon, anthem, announcements | Glass · colour, centered, light text | Key colour, lower third |
-| Reading with its text shown (`slide_text: true`) | Title and responses as above; the scripture slides on Old paper (`builtin:paper`), dark text | Old paper across the lower third (`builtin:paper-bar`, over the key colour), bottom bar, dark text |
+| Reading with its text shown (`slide_text: true`) | Title and responses as above; the scripture slides on Old paper (`builtin:paper`), dark text | The title in the usual lower third; the rest on old paper across the lower third (`builtin:paper-bar`, over the key colour), bottom bar, dark text |
 | Gospel with its text shown | As a reading's: title and responses as above, the scripture slides on Old paper | The music and the announcement in the bottom bar as above; the scripture slides on the paper bar |
 
 Before the first cue, the stream shows the **Welcome window** design. Its
