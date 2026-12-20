@@ -205,14 +205,16 @@ beyond what the parish's use of the translation allows.
   exact: check in Word before printing if a break matters.
 * **Service time** goes on the cover, e.g. *November 9, 2025 at 8 o'clock in
   the morning*, with the Sunday's name from the date.
-* **Export to Word** saves a `.docx` (in the library's `bulletins` folder,
+* **Download** (the **⤓ ▾** button at the right) opens a menu with the
+  two ways to save the bulletin, below.
+* **Word document (.docx)** saves a `.docx` (in the library's `bulletins` folder,
   named like `2025-11-09 0800 Bulletin.docx`) and opens it. It's set up for
   **book fold**: Word shows one page at a time and prints two on each side
   of the sheet, in booklet order. Print on both sides, flipping on the short
   edge, and fold the stack in half. Make last touches in Word if you like.
   Print from Word itself: book fold is a Word setting, and other programs
   may not keep it.
-* **PDF for printing** saves a PDF ready to print (named like
+* **PDF for printing** (in the same menu) saves a PDF ready to print (named like
   `2025-11-09 0800 Bulletin (booklet).pdf`) and opens it: each side of the
   sheet has two pages side by side, in booklet order. Print it at actual
   size on both sides, flipping on the short edge, and fold the stack in
@@ -230,8 +232,8 @@ beyond what the parish's use of the translation allows.
 
 The **Script** tab has every word of every item, the rubrics in red, in
 large type on letter paper, with the Great Thanksgiving starting a new
-page. Its page breaks show as the bulletin's do. **Export to Word** works
-the same way.
+page. Its page breaks show as the bulletin's do. Its **⤓ ▾** menu has
+**Word document (.docx)** and **PDF** and works the same way.
 
 **Hymns in the script** have the bulletin's choices. Click a hymn on the
 Script tab and choose in the bar above it: **Reference line**, **Full

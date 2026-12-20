@@ -186,3 +186,10 @@
 .doc .back.from-word p.bk { position: relative; }
 .doc .back.from-word img.bk-pic.floating { position: absolute; z-index: 1; }
 .doc .back.from-word img.bk-pic.floating.beside { position: static; float: left; margin: 0 0.1in 0.05in 0; }
+
+/* The download button's menu: the Word file or the PDF. */
+.download-btn { min-width: 52px; }
+.download-menu { min-width: 280px; }
+.download-menu .download-item { display: flex; flex-direction: column; gap: 2px; }
+.download-menu .download-label { font-weight: 600; }
+.download-menu .download-note { font-size: 12px; color: var(--muted, #999); white-space: normal; }

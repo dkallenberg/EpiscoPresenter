@@ -28,8 +28,9 @@ A typical week for a parish with an 8:00 and a 10:30 service.
    [Editing items](Editing-Items) and
    [Slides, events and video](Slides-Events-and-Video).
 4. On the **Documents** tab, choose **Bulletin** at the right, click
-   **Export to Word**, check it, and print.
-5. Choose **Script**: **Export to Word** makes the officiant's copy.
+   **⤓ ▾**, then **Word document (.docx)** or **PDF for printing**, check
+   it, and print.
+5. Choose **Script**: its **⤓ ▾** menu makes the officiant's copy.
    Click a hymn there to choose how much of it the script prints.
 
 ## By Saturday (EpiscoPlanner)

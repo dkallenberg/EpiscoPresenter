@@ -58,7 +58,7 @@ function makeView(kind) {
   const scroll = el("div.doc-scroll", {}, page);
   const todo = el("aside.doc-todo");
   const web = kind === "web";
-  const exportLabel = web ? "Copy for Squarespace" : "Export to Word";
+  const exportLabel = "Copy for Squarespace";
   const paper =
     kind === "bulletin"
       ? el(
@@ -172,23 +172,12 @@ function makeView(kind) {
     el("button", { onclick: () => openPrayerList(), title: "The names read in the Prayers of the People" }, "Prayer list…"),
     el("button", { onclick: openParish, title: "Name, logo, address, welcome and licence notice for the cover and back page" }, "Parish details…"),
     web
-      ? null
-      : el(
-          "button",
-          {
-            onclick: () => exportPdf(kind),
-            title:
-              kind === "bulletin"
-                ? "A PDF ready to print: two pages to each side of the sheet, in booklet order. Print on both sides, flipping on the short edge, and fold."
-                : "The script as a PDF, a page to each page",
-          },
-          kind === "bulletin" ? "⤓ PDF for printing" : "⤓ PDF",
-        ),
-    el(
-      "button.primary",
-      { onclick: () => (web ? copyWeb() : exportDoc(kind)), title: web ? "Copy the website bulletin, to paste into a Squarespace Code Block" : "" },
-      `${web ? "⧉" : "⤓"} ${exportLabel}`,
-    ),
+      ? el(
+          "button.primary",
+          { onclick: () => copyWeb(), title: "Copy the website bulletin, to paste into a Squarespace Code Block" },
+          `⧉ ${exportLabel}`,
+        )
+      : downloadMenu(kind),
   );
   page.addEventListener("click", (e) => {
     // The Prelude's or Postlude's line (or the place for it).
@@ -841,6 +830,54 @@ async function exportDoc(kind) {
   if (!app.service) return toast("Open a service first.", "warn");
   const path = await call("bulletin_export", { kind });
   if (path) toast(`Saved ${String(path).split(/[\\/]/).pop()}; opening it in Word.`);
+}
+
+/** The download button (⤓) and its menu: the Word file or the PDF. */
+function downloadMenu(kind) {
+  const bulletin = kind === "bulletin";
+  const item = (label, note, go) =>
+    el(
+      "button.download-item",
+      {
+        onclick: () => {
+          menu.hidden = true;
+          go();
+        },
+      },
+      el("span.download-label", {}, label),
+      el("span.download-note", {}, note),
+    );
+  const menu = el(
+    "div.settings-menu.download-menu",
+    { hidden: true, role: "menu" },
+    item("Word document (.docx)", bulletin ? "Book fold, to change or print in Word" : "To change or print in Word", () => exportDoc(kind)),
+    item(
+      bulletin ? "PDF for printing" : "PDF",
+      bulletin ? "A booklet: two pages to each side, print on both sides and fold" : "A page to each page",
+      () => exportPdf(kind),
+    ),
+  );
+  const button = el(
+    "button.primary.download-btn",
+    {
+      title: bulletin ? "Download the bulletin as a Word file or a PDF" : "Download the script as a Word file or a PDF",
+      "aria-haspopup": "menu",
+      onclick: (e) => {
+        e.stopPropagation();
+        menu.hidden = !menu.hidden;
+      },
+    },
+    "⤓ ▾",
+  );
+  // Closed by a click elsewhere, or Escape.
+  document.addEventListener("click", (e) => {
+    if (!menu.hidden && !wrap.contains(e.target)) menu.hidden = true;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") menu.hidden = true;
+  });
+  const wrap = el("div.menu-wrap", {}, button, menu);
+  return wrap;
 }
 
 /** Saves the bulletin (as a booklet) or the script as a PDF to print. */

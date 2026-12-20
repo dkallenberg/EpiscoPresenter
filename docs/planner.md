@@ -120,7 +120,7 @@ bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded
 into 5½ × 8½ pages; also in Parish details),
-**B** / **I**, **Reading texts…**, **Parish details…**, **PDF for printing** (a booklet, made with Word or LibreOffice) and **Export to Word**.
+**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice).
 
 **To do**, beside the page, lists what the service still needs: the
 parish's name and details, the service time, the announcements' Google
