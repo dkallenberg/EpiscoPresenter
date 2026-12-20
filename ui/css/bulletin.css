@@ -169,3 +169,15 @@
 .music-checks label.check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .music-checks input[type=checkbox] { width: auto; flex: none; margin: 0; }
 .music-checks .no-music { font-style: italic; }
+
+/* A back page from a Word file (backpage.rs draws it near enough: its own
+   fonts, sizes and spacing in each paragraph). */
+.doc .back.from-word { line-height: 1.15; cursor: default; }
+.doc .back.from-word p.bk { margin: 0; }
+.doc .back.from-word .bk-tab { display: inline-block; width: 0.5in; }
+.doc .back.from-word .bk-table { border-collapse: collapse; width: 100%; margin: 0.1in 0; }
+.doc .back.from-word .bk-table td { border: 1px solid #bbb; padding: 2px 6px; vertical-align: top; }
+.doc .back.from-word img.bk-pic { max-width: 100%; object-fit: contain; vertical-align: bottom; }
+.doc .back.from-word img.bk-pic.anchored { display: block; margin: 0.1in auto; }
+.doc .back.from-word p.bk-li { padding-left: 0.3in; text-indent: -0.2in; }
+.doc .back.from-word p.bk-li::before { content: "•"; display: inline-block; width: 0.2in; text-indent: 0; }

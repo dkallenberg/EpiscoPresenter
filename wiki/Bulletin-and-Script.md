@@ -180,6 +180,15 @@ beyond what the parish's use of the translation allows.
   folder is copied into its `media` folder, so every computer has it.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
+* **Back page…** takes a page laid out in Word (announcements, the week's
+  calendar, a map: a `.docx` file) as the bulletin's last page, in place of
+  the welcome and contact details made from Parish details. Its own fonts,
+  styles, lists, tables and pictures come with it. One from outside the
+  library folder is copied into its `media` folder. **Edit in Word** opens
+  it to change; the preview shows the change once it is saved there.
+  **✕ Usual back page** goes back to the parish's. Parish details can hold
+  a usual back page from Word for every service. Keep it to one page: more
+  carries on over the next.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -197,6 +206,15 @@ beyond what the parish's use of the translation allows.
   edge, and fold the stack in half. Make last touches in Word if you like.
   Print from Word itself: book fold is a Word setting, and other programs
   may not keep it.
+* **PDF for printing** saves a PDF ready to print (named like
+  `2025-11-09 0800 Bulletin (booklet).pdf`) and opens it: each side of the
+  sheet has two pages side by side, in booklet order. Print it at actual
+  size on both sides, flipping on the short edge, and fold the stack in
+  half. Blank pages, if the pages don't fill the last sheet, go just before
+  the back page, so it stays on the back. The PDF is made from the Word file
+  by Microsoft Word if it is on the computer, else by LibreOffice (free,
+  from libreoffice.org); one of them is needed. The script's **PDF** has a
+  page to each page.
 
 ## The script
 

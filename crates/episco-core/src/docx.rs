@@ -14,6 +14,7 @@ use std::path::Path;
 
 use zip::write::SimpleFileOptions;
 
+use crate::backpage::BackPage;
 use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, ParishInfo, Piece, Run};
 
 /// Layout numbers for one kind of document (twentieths of a point).
@@ -656,10 +657,38 @@ xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawin
 xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" \
 xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"";
 
-/// The document as the bytes of a `.docx` file.
+/// The document as the bytes of a `.docx` file (a bulletin set up for
+/// book fold).
 pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
+    build(doc, false)
+}
+
+/// The document as a `.docx` file to turn into a PDF: a bulletin's pages
+/// one to a page, each its own size (the PDF is then laid out as a
+/// booklet, [`crate::booklet`]).
+pub fn to_docx_for_pdf(doc: &Doc) -> Result<Vec<u8>, String> {
+    build(doc, true)
+}
+
+/// The back page from a Word file, if the bulletin has one.
+fn back_page(doc: &Doc) -> Result<Option<BackPage>, String> {
+    let Some(file) = doc.back.as_ref().and_then(|p| p.back_page.as_ref()).filter(|_| doc.kind == DocKind::Bulletin)
+    else {
+        return Ok(None);
+    };
+    let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let bytes = std::fs::read(file).map_err(|e| format!("could not read the back page {name}: {e}"))?;
+    BackPage::read(&bytes).map(Some).map_err(|e| format!("could not use the back page {name}: {e}"))
+}
+
+fn build(doc: &Doc, for_pdf: bool) -> Result<Vec<u8>, String> {
     let paper = doc.back.as_ref().map(|p| p.paper).unwrap_or_default();
-    let page = Page::for_kind(doc.kind, paper);
+    let mut page = Page::for_kind(doc.kind, paper);
+    // For a PDF, each page as it is: not half a sheet.
+    if for_pdf {
+        page.landscape = false;
+    }
+    let back_page = back_page(doc)?;
     let mut w = Writer { page: &page, body: String::new(), media: Vec::new() };
     w.cover(doc);
     for e in &doc.entries {
@@ -667,8 +696,13 @@ pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
             w.piece(p);
         }
     }
-    if let Some(back) = &doc.back {
-        w.back(back);
+    match (&back_page, &doc.back) {
+        (Some(b), _) => {
+            w.page_break();
+            w.body.push_str(&b.body);
+        }
+        (None, Some(back)) => w.back(back),
+        (None, None) => {}
     }
 
     let orient = if page.landscape { " w:orient=\"landscape\"" } else { "" };
@@ -684,8 +718,22 @@ pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
         page.height,
         m = page.margin
     );
+    // The namespaces the back page's text uses, beside the bulletin's own.
+    let mut ns = NS.to_string();
+    if let Some(b) = &back_page {
+        for (prefix, uri) in &b.namespaces {
+            if !ns.contains(&format!("xmlns:{prefix}=")) {
+                ns.push_str(&format!(" xmlns:{prefix}=\"{}\"", escape(uri)));
+            }
+        }
+        let ignorable: Vec<&str> =
+            b.ignorable.iter().map(String::as_str).filter(|p| ns.contains(&format!("xmlns:{p}="))).collect();
+        if !ignorable.is_empty() && ns.contains("xmlns:mc=") {
+            ns.push_str(&format!(" mc:Ignorable=\"{}\"", ignorable.join(" ")));
+        }
+    }
     let document = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document {NS}><w:body>{}{sect}</w:body></w:document>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?><w:document {ns}><w:body>{}{sect}</w:body></w:document>",
         w.body
     );
     let footer = format!(
@@ -693,7 +741,7 @@ pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
 <w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText xml:space=\"preserve\"> PAGE </w:instrText></w:r>\
 <w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p></w:ftr>"
     );
-    let book_fold = if doc.kind == DocKind::Bulletin { "<w:bookFoldPrinting/>" } else { "" };
+    let book_fold = if doc.kind == DocKind::Bulletin && !for_pdf { "<w:bookFoldPrinting/>" } else { "" };
     let settings = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
 <w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{book_fold}\
@@ -714,8 +762,17 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
             m.name
         ));
     }
+    for r in back_page.iter().flat_map(|b| &b.rels) {
+        let mode = if r.external { " TargetMode=\"External\"" } else { "" };
+        rels.push_str(&format!(
+            "<Relationship Id=\"{}\" Type=\"{}\" Target=\"{}\"{mode}/>",
+            r.id,
+            escape(&r.kind),
+            r.target
+        ));
+    }
     rels.push_str("</Relationships>");
-    let content_types = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+    let mut content_types = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
 <Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\
 <Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/>\
 <Default Extension=\"xml\" ContentType=\"application/xml\"/>\
@@ -724,8 +781,27 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
 <Override PartName=\"/word/document.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml\"/>\
 <Override PartName=\"/word/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml\"/>\
 <Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/>\
-<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>\
-</Types>";
+<Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>",
+    );
+    if let Some(b) = &back_page {
+        for (ext, ct) in &b.defaults {
+            if !matches!(ext.as_str(), "png" | "jpeg" | "xml" | "rels") {
+                content_types.push_str(&format!(
+                    "<Default Extension=\"{}\" ContentType=\"{}\"/>",
+                    escape(ext),
+                    escape(ct)
+                ));
+            }
+        }
+        for (part, ct) in &b.overrides {
+            content_types.push_str(&format!(
+                "<Override PartName=\"{}\" ContentType=\"{}\"/>",
+                escape(part),
+                escape(ct)
+            ));
+        }
+    }
+    content_types.push_str("</Types>");
     let root_rels = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
 <Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">\
 <Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument\" Target=\"word/document.xml\"/>\
@@ -741,12 +817,19 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
     add("[Content_Types].xml", content_types.as_bytes())?;
     add("_rels/.rels", root_rels.as_bytes())?;
     add("word/document.xml", document.as_bytes())?;
-    add("word/styles.xml", styles(&page).as_bytes())?;
+    let mut styles = styles(&page);
+    if let Some(b) = &back_page {
+        styles = styles.replace("</w:styles>", &format!("{}</w:styles>", b.styles));
+    }
+    add("word/styles.xml", styles.as_bytes())?;
     add("word/settings.xml", settings.as_bytes())?;
     add("word/footer1.xml", footer.as_bytes())?;
     add("word/_rels/document.xml.rels", rels.as_bytes())?;
     for m in &w.media {
         add(&format!("word/media/{}", m.name), &m.bytes)?;
+    }
+    for (path, bytes) in back_page.iter().flat_map(|b| &b.parts) {
+        add(path, bytes)?;
     }
     Ok(zip.finish().map_err(err)?.into_inner())
 }
@@ -807,5 +890,42 @@ mod tests {
         let jpg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 4, 0, 0, 0xFF, 0xC0, 0, 11, 8, 0, 50, 0, 100, 3, 0, 0, 0];
         assert_eq!(image_size(&jpg), Some((100, 50)));
         assert_eq!(image_size(b"GIF89a"), None);
+    }
+
+    fn part(docx: &[u8], name: &str) -> String {
+        use std::io::Read;
+        let mut z = zip::ZipArchive::new(Cursor::new(docx)).unwrap();
+        let mut f = z.by_name(name).unwrap();
+        let mut s = String::new();
+        f.read_to_string(&mut s).unwrap();
+        s
+    }
+
+    #[test]
+    fn a_back_page_from_word_takes_the_place_of_the_parish_details() {
+        use crate::bulletin::{Cover, ParishInfo};
+        let dir = std::env::temp_dir().join(format!("episco-back-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("back.docx");
+        std::fs::write(&file, crate::backpage::tests::sample()).unwrap();
+        let parish = ParishInfo { name: "St. Example".into(), back_page: Some(file), ..Default::default() };
+        let doc = Doc { kind: DocKind::Bulletin, cover: Cover::plain("T"), entries: vec![], back: Some(parish) };
+        let x = to_docx(&doc).unwrap();
+        let body = part(&x, "word/document.xml");
+        assert!(body.contains(">This Week<") && !body.contains("St. Example"), "{body}");
+        assert!(body.contains("xmlns:w14=") && body.contains("mc:Ignorable=\"w14\""));
+        assert!(part(&x, "word/styles.xml").contains("w:styleId=\"BkHeading1\""));
+        let rels = part(&x, "word/_rels/document.xml.rels");
+        assert!(rels.contains("Target=\"media/bk2-image1.png\"") && rels.contains("TargetMode=\"External\""), "{rels}");
+        assert!(part(&x, "word/settings.xml").contains("bookFoldPrinting"));
+        // For a PDF: one page to a page, no book fold.
+        let p = to_docx_for_pdf(&doc).unwrap();
+        assert!(!part(&p, "word/settings.xml").contains("bookFoldPrinting"));
+        assert!(!part(&p, "word/document.xml").contains("w:orient"));
+        // A file that isn't there says so.
+        let gone =
+            Doc { back: Some(ParishInfo { back_page: Some(dir.join("gone.docx")), ..Default::default() }), ..doc };
+        assert!(to_docx(&gone).unwrap_err().contains("gone.docx"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

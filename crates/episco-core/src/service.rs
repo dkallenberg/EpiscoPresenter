@@ -118,6 +118,10 @@ pub struct Service {
     /// (`library:…` inside the parish library folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover_image: Option<String>,
+    /// A Word file laid out as the bulletin's back page, in place of the
+    /// parish's (`library:…` inside the parish library folder).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub back_page: Option<String>,
     /// The names read in its Prayers of the People (see [`crate::names`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer_names: Option<crate::names::ServiceNames>,
@@ -970,6 +974,7 @@ impl Service {
             cover_size: plan.cover_size,
             cover_caption: plan.cover_caption.filter(|c| !c.trim().is_empty()),
             cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
+            back_page: plan.back_page.filter(|p| !p.trim().is_empty()),
             ..Default::default()
         };
 
@@ -1156,6 +1161,7 @@ impl Service {
             cover_size: self.cover_size,
             cover_caption: self.cover_caption.clone(),
             cover_image: self.cover_image.clone(),
+            back_page: self.back_page.clone(),
             looks: self.looks.clone(),
             cues,
         };
@@ -1236,6 +1242,9 @@ struct ServicePlan {
     /// The bulletin's cover picture, when not the parish logo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_image: Option<String>,
+    /// The bulletin's back page from a Word file, when not the parish's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    back_page: Option<String>,
     // Tables must follow plain values in TOML.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     prelude: Option<crate::music::Music>,

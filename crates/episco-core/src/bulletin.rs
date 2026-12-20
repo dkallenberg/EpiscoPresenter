@@ -87,6 +87,10 @@ pub struct ParishInfo {
     /// A logo image (PNG or JPEG) for the cover and back page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub logo: Option<PathBuf>,
+    /// A Word file (`.docx`) laid out as the bulletin's back page, in place
+    /// of the welcome and contact details (a service may have its own).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub back_page: Option<PathBuf>,
     /// Where the logo goes on the cover (a service may choose its own).
     #[serde(skip_serializing_if = "CoverLayout::is_above")]
     pub cover_layout: CoverLayout,
@@ -1269,10 +1273,25 @@ fn entry(cue: &Cue, style: BulletinStyle, script: bool, root: Option<&Path>) -> 
     Entry { cue: Some(cue.id.clone()), style, pieces }
 }
 
+/// The Word file for the bulletin's back page: the service's own, if its
+/// file is there, else the parish's.
+fn back_page(service: &Service, parish: &ParishInfo) -> Option<PathBuf> {
+    service
+        .back_page
+        .as_deref()
+        .and_then(|v| crate::portable::resolve(v, service.library_root.as_deref()))
+        .filter(|p| p.is_file())
+        .or_else(|| parish.back_page.clone())
+}
+
 /// The congregation's bulletin for a service.
 pub fn bulletin(service: &Service, parish: &ParishInfo) -> Doc {
     // The service's own paper (from its regular service), else the parish's.
-    let parish = &ParishInfo { paper: service.paper.unwrap_or(parish.paper), ..parish.clone() };
+    let parish = &ParishInfo {
+        paper: service.paper.unwrap_or(parish.paper),
+        back_page: back_page(service, parish),
+        ..parish.clone()
+    };
     let entries = prelude_entry(service, false)
         .into_iter()
         .chain(
@@ -1738,6 +1757,22 @@ pub fn to_html(doc: &Doc) -> String {
             }
         }
         h.push_str("</section>");
+    }
+    // A back page from a Word file, drawn near enough.
+    if let Some(file) = doc.back.as_ref().and_then(|p| p.back_page.as_ref()).filter(|_| doc.kind == DocKind::Bulletin) {
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let page = std::fs::read(file)
+            .map_err(|e| e.to_string())
+            .and_then(|b| crate::backpage::preview_html(&b))
+            .unwrap_or_else(|e| {
+                format!("<p class=\"missing\">Couldn\u{2019}t read {}: {}</p>", escape(&name), escape(&e))
+            });
+        h.push_str(&format!(
+            "<footer class=\"back from-word\" data-file=\"{}\" title=\"The back page, from {}: edit it in Word\">{page}</footer></article>",
+            escape(&name),
+            escape(&name)
+        ));
+        return h;
     }
     if let Some(p) = &doc.back {
         h.push_str("<footer class=\"back\">");

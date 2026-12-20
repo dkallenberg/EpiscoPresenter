@@ -153,7 +153,7 @@ export function paginate(page, kind) {
     const sheets = Math.ceil(pages / 4);
     const blank = sheets * 4 - pages;
     total += ` · ${sheets} sheet${sheets === 1 ? "" : "s"}, folded`;
-    if (blank) total += ` · ${blank} blank page${blank === 1 ? "" : "s"} at the end`;
+    if (blank) total += ` · ${blank} blank page${blank === 1 ? "" : "s"}`;
   }
   page.append(el("div", "page-mark end", start + H, `End of page ${pages} · ${total}`, "The end of the last page"));
   return pages;

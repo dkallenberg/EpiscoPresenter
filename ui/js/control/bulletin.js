@@ -119,6 +119,19 @@ function makeView(kind) {
     kind === "bulletin"
       ? el("button.doc-cover-reset", { hidden: true, onclick: () => call("clear_service_cover_image"), title: "Use the parish logo on the cover again" }, "✕ Parish logo")
       : null;
+  // The back page: from a Word file, the service's own or the parish's.
+  const backPick =
+    kind === "bulletin"
+      ? el("button.doc-back-pick", { onclick: () => call("pick_service_back_page"), title: "Choose a Word file (.docx) laid out as this service's back page, in place of the parish's" }, "Back page…")
+      : null;
+  const backEdit =
+    kind === "bulletin"
+      ? el("button.doc-back-edit", { hidden: true, onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved" }, "Edit in Word")
+      : null;
+  const backReset =
+    kind === "bulletin"
+      ? el("button.doc-back-reset", { hidden: true, onclick: () => call("clear_service_back_page"), title: "Use the parish's usual back page again" }, "✕ Usual back page")
+      : null;
   const toolbar = el(
     "div.doc-toolbar",
     {},
@@ -128,6 +141,9 @@ function makeView(kind) {
     coverCaptionField,
     coverPic,
     coverReset,
+    backPick,
+    backEdit,
+    backReset,
     paper
       ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
       : el(
@@ -146,6 +162,19 @@ function makeView(kind) {
     el("button.reading-texts", { onclick: () => openReadings(), title: "Paste the scripture text of each reading (NRSV or NRSVue)" }, "Reading texts…"),
     el("button", { onclick: () => openPrayerList(), title: "The names read in the Prayers of the People" }, "Prayer list…"),
     el("button", { onclick: openParish, title: "Name, logo, address, welcome and licence notice for the cover and back page" }, "Parish details…"),
+    web
+      ? null
+      : el(
+          "button",
+          {
+            onclick: () => exportPdf(kind),
+            title:
+              kind === "bulletin"
+                ? "A PDF ready to print: two pages to each side of the sheet, in booklet order. Print on both sides, flipping on the short edge, and fold."
+                : "The script as a PDF, a page to each page",
+          },
+          kind === "bulletin" ? "⤓ PDF for printing" : "⤓ PDF",
+        ),
     el(
       "button.primary",
       { onclick: () => (web ? copyWeb() : exportDoc(kind)), title: web ? "Copy the website bulletin, to paste into a Squarespace Code Block" : "" },
@@ -163,7 +192,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, backPick, backEdit, backReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -310,6 +339,13 @@ async function renderTodo(v) {
     v.coverReset.hidden = !s.cover_image;
     const name = s.cover_image?.split("/").pop();
     v.coverPic.textContent = name ? `Cover: ${name}` : "Cover picture…";
+  }
+  if (v.backPick) {
+    const own = s.back_page?.split(/[\\/]/).pop();
+    const usual = parish.back_page?.split(/[\\/]/).pop();
+    v.backReset.hidden = !own;
+    v.backEdit.hidden = !own && !usual;
+    v.backPick.textContent = own ? `Back page: ${own}` : usual ? `Back page: ${usual} (usual)` : "Back page…";
   }
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
@@ -791,11 +827,23 @@ async function exportDoc(kind) {
   if (path) toast(`Saved ${String(path).split(/[\\/]/).pop()}; opening it in Word.`);
 }
 
+/** Saves the bulletin (as a booklet) or the script as a PDF to print. */
+async function exportPdf(kind) {
+  if (!app.service) return toast("Open a service first.", "warn");
+  const busy = toast("Making the PDF (Word or LibreOffice is turning the bulletin into one)…");
+  const path = await call("bulletin_pdf", { kind });
+  busy?.remove?.();
+  if (!path) return;
+  const name = String(path).split(/[\\/]/).pop();
+  toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
+}
+
 /** The parish details dialog. */
 export async function openParish(pane = "main") {
   if (typeof pane !== "string") pane = "main"; // called as a click handler
   const info = (await call("parish_get")) ?? {};
   let logo = info.logo ?? null;
+  let backPage = info.back_page ?? null;
   const input = (key, placeholder) => el("input", { value: info[key] ?? "", placeholder });
   const area = (key, rows, placeholder) => el("textarea", { rows, placeholder }, info[key] ?? "");
   const f = {
@@ -838,6 +886,12 @@ export async function openParish(pane = "main") {
     removeBtn.hidden = !logo;
   };
   const removeBtn = el("button", { onclick: () => ((logo = null), showLogo()) }, "Remove");
+  const backName = el("span.muted.small");
+  const backRemove = el("button", { onclick: () => ((backPage = null), showBack()) }, "Remove");
+  const showBack = () => {
+    backName.textContent = backPage ? String(backPage).split(/[\\/]/).pop() : "None: made from these details";
+    backRemove.hidden = !backPage;
+  };
   const field = (label, node, wide) => el("label.field" + (wide ? ".wide" : ""), {}, el("span", {}, label), node);
   // The regular services.
   const services = (info.services ?? []).map((r) => ({ ...r, music: r.music ? [...r.music] : undefined }));
@@ -916,6 +970,27 @@ export async function openParish(pane = "main") {
         field("Website", f.website),
         field("Email", f.email),
         el("span"),
+        el(
+          "div.field.wide",
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own." },
+          el("span", {}, "Back page from a Word file (.docx)"),
+          el(
+            "div.parish-logo-row",
+            {},
+            backName,
+            el(
+              "button",
+              {
+                onclick: async () => {
+                  const p = await call("parish_pick_back_page");
+                  if (p) ((backPage = p), showBack());
+                },
+              },
+              "Choose…",
+            ),
+            backRemove,
+          ),
+        ),
         field("Music licence notice", f.licence, true),
         field("Welcome for visitors", f.welcome, true),
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
@@ -945,7 +1020,7 @@ export async function openParish(pane = "main") {
           "button.primary",
           {
             onclick: async () => {
-              const out = { logo, prayer_list: prayerPane.value() };
+              const out = { logo, back_page: backPage, prayer_list: prayerPane.value() };
               for (const [k, n] of Object.entries(f)) out[k] = n.value;
               out.services = services
                 .filter((r) => /^\d{2}:\d{2}$/.test(r.time ?? ""))
@@ -968,6 +1043,7 @@ export async function openParish(pane = "main") {
     ),
   );
   showLogo();
+  showBack();
   document.body.append(overlay);
   showPane(pane);
   if (pane === "main") f.name.focus();
@@ -993,6 +1069,11 @@ export function initBulletin() {
       else requestAnimationFrame(() => v.repage());
     });
   }
+  // Back from changing the back page in Word: show the change.
+  window.addEventListener("focus", () => {
+    const v = views.bulletin;
+    if (v && visible(v) && v.page.querySelector(".back.from-word")) refresh(v);
+  });
   // The page's own font, once loaded, sets where the pages break.
   document.fonts?.ready.then(() => vs.forEach((v) => v.repage()));
 }
