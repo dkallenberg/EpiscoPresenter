@@ -59,7 +59,7 @@ const PRESETS = {
     ["paper-bar", "Old paper across the lower third", { layout: "bottom_bar", background: "builtin:paper-bar", tone: "dark" }],
     ["lower-third", "Lower third over the camera", { layout: "lower_third", background: "key", tone: "light" }],
     ["overlay-left", "Overlay: text on the left over the camera", { layout: "left_panel", background: "builtin:overlay", tone: "light" }],
-    ["overlay-left-wide", "Overlay: wide text on the left over the camera (hymns)", { layout: "left_panel_wide", background: "builtin:overlay", tone: "light" }],
+    ["overlay-left-wide", "Overlay: wide text on the left over the camera (hymns)", { layout: "left_panel_wide", background: "builtin:overlay", tone: "dark" }],
     ["overlay-bar", "Overlay: bar across the bottom over the camera", { layout: "bottom_bar", background: "builtin:overlay", tone: "light" }],
     ["full", "Full screen, as the sanctuary", { layout: "centered", background: "builtin:glass-dark", tone: "light" }],
     ["camera", "Camera only: nothing shown", { blank: true }],
@@ -153,7 +153,7 @@ export function lookPanel(cue) {
       "Appearance",
       // A glance at both screens' backgrounds while closed.
       OUTPUTS.map(([output, label]) =>
-        el("span.look-chip", { title: `${label}: ${lookName(cue, output)}`, style: { background: backgroundCss(app.service, cue, cue[output].background, "fill", cue[output].layout) } }),
+        el("span.look-chip", { title: `${label}: ${lookName(cue, output)}`, style: { background: backgroundCss(app.service, cue, cue[output].background, "fill", cue[output].layout, cue[output].tone) } }),
       ),
       el("span.muted.small", {}, ` Sanctuary: ${lookName(cue, "sanctuary")} · Live stream: ${lookName(cue, "stream")}`),
     ),
@@ -203,8 +203,8 @@ function lookCard(cue, output, label) {
 
   const bgButton = el(
     "button.bg-button" + (own.background ? ".overridden" : ""),
-    { disabled: ro, title: eff.background, onclick: (e) => openPicker(e.currentTarget, cue, output, own, auto("background"), eff.layout) },
-    el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, eff.background, "fill", eff.layout) } }),
+    { disabled: ro, title: eff.background, onclick: (e) => openPicker(e.currentTarget, cue, output, own, auto("background"), eff.layout, eff.tone) },
+    el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, eff.background, "fill", eff.layout, eff.tone) } }),
     el("span.bg-name", {}, own.background ? backgroundName(eff.background) : `Auto · ${backgroundName(auto("background"))}`),
     el("span.muted", {}, "▾"),
   );
@@ -298,7 +298,7 @@ document.addEventListener("mousedown", (e) => {
 });
 document.addEventListener("keydown", (e) => e.key === "Escape" && closePicker());
 
-async function openPicker(anchor, cue, output, own, autoBackground, layout = null) {
+async function openPicker(anchor, cue, output, own, autoBackground, layout = null, tone = "light") {
   closePicker();
   const choose = async (value) => {
     closePicker();
@@ -308,7 +308,7 @@ async function openPicker(anchor, cue, output, own, autoBackground, layout = nul
     el(
       "button.bg-tile" + (current ? ".current" : ""),
       { title: value ?? "", onclick: () => choose(value) },
-      el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, value ?? autoBackground, "fill", layout) } }),
+      el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, value ?? autoBackground, "fill", layout, tone) } }),
       el("span.bg-tile-name", {}, name),
     );
 

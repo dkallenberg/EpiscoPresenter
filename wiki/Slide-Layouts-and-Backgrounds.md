@@ -25,8 +25,9 @@ and how the picture **Fits**.
 The **Overlay** looks show only the text panel, in the season's colour with
 a black border; the rest of the stream is the key colour, so the video
 switcher shows the camera full screen around the words. The panel sits where
-the text goes in its layout, and is a darker shade of the colour so the
-words stay easy to read over the picture.
+the text goes in its layout. For hymns it is light, with dark text, as the
+usual hymn panel is; for the others it is a darker shade of the colour, with
+light text, so the words stay easy to read over the picture.
 
 * **Use for all … items** makes this look the default for every item of the
   same kind in the service (for example every Collect), so you set it once.

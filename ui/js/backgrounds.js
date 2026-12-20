@@ -366,15 +366,17 @@ const OVERLAY_PANELS = {
 };
 const OVERLAY_BORDER = 8;
 
-/** The overlay for a layout in a liturgical colour: the panel in the
- *  colour with a black border, transparent elsewhere (drawn over the key
- *  colour). */
-export function overlayUrl(layout, color) {
-  const key = `overlay|${layout}|${color}`;
+/** The overlay for a layout in a liturgical colour: the panel with a black
+ *  border, transparent elsewhere (drawn over the key colour). For light
+ *  text (`tone`) the panel is the colour; for dark text (hymns) it is the
+ *  colour's light tint, as the hymn panel is. */
+export function overlayUrl(layout, color, tone = "light") {
+  const key = `overlay|${layout}|${color}|${tone}`;
   if (!cache.has(key)) {
-    // Darker than the designs' panels, so the cream text reads over any
-    // camera picture (at least 4.5:1 in every colour, White's included).
-    const base = mix((BASE[color] ?? BASE.Green).panel, "#000000", 0.35);
+    const c = BASE[color] ?? BASE.Green;
+    // The colour is darker than the designs' panels, so the cream text reads
+    // over any camera picture (at least 4.5:1 in every colour, White's too).
+    const base = tone === "dark" ? c.light : mix(c.panel, "#000000", 0.35);
     const [x, y, w, h] = OVERLAY_PANELS[layout] ?? OVERLAY_PANELS.left_panel;
     const b = OVERLAY_BORDER;
     const o = [

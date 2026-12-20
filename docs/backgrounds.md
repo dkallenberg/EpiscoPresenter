@@ -165,8 +165,11 @@ the frame in the image.
 the camera**) is for the live stream. It draws only the layout's text panel,
 in the liturgical colour with a black border, and fills the rest of the
 screen with the key colour, so the video switcher shows the camera full
-screen around the words. The panel is a darker shade of the colour than the
-designs' panels, so the cream text stays easy to read over any picture.
+screen around the words. The panel's shade follows the look's **Text**:
+with light text it is a darker shade of the colour than the designs'
+panels, so the cream text stays easy to read over any picture; with dark
+text (the hymns' overlay) it is the colour's light tint, as the hymn panel
+is.
 
 The panel follows the layout, in the same place as the text:
 
@@ -181,7 +184,8 @@ The panel follows the layout, in the same place as the text:
 
 The border is drawn only where the panel meets the camera. The usual looks
 include three overlays: **Overlay: text on the left over the camera**,
-**Overlay: wide text on the left over the camera (hymns)** and **Overlay:
+**Overlay: wide text on the left over the camera (hymns)**, with dark text
+on a light panel, and **Overlay:
 bar across the bottom over the camera**. The overlay is drawn by the app in
 each colour, not taken from a background set, and the panels keep these
 places if a slide type's text is moved in the Layout tool.

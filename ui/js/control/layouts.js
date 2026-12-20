@@ -306,7 +306,7 @@ function draw() {
   stage.className = `stage out-${type.output} layout-${look.layout} tone-${look.tone} cat-${cue.category}`;
   stage.style.background = type.output === "stream" ? app.service?.stream_key || "#0000ff" : "#000";
   const bg = el("div.bg");
-  bg.style.background = backgroundCss(app.service, cue, look.background, look.fit, look.layout);
+  bg.style.background = backgroundCss(app.service, cue, look.background, look.fit, look.layout, look.tone);
   stage.append(bg);
   renderTemplated(stage, lt.key, { ...cue, [type.output]: look }, sample.slide, lt.templates);
   const shownNames = new Set([...stage.querySelectorAll("[class*='piece-'], .tbox")].flatMap((n) =>

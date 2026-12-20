@@ -55,13 +55,14 @@ export function mountStage(host) {
 export const keyColor = (service) => service?.stream_key || DEFAULT_KEY;
 
 /** CSS `background` for a look's background value. `layout` places the
- *  overlay's panel (the left panel where none is given, as in a thumbnail). */
-export function backgroundCss(service, cue, value, fit = "fill", layout = null) {
+ *  overlay's panel (the left panel where none is given, as in a thumbnail),
+ *  and `tone` (the text colour) shades it: light under dark text. */
+export function backgroundCss(service, cue, value, fit = "fill", layout = null, tone = "light") {
   const color = cue?.color ?? service?.color ?? "Green";
   if (!value) return "#000";
   if (value === "key") return keyColor(service);
   // The overlay: the text panel alone, the key colour (the camera) around it.
-  if (value === OVERLAY) return `${keyColor(service)} url("${overlayUrl(layout ?? "left_panel", color)}") center / 100% 100% no-repeat`;
+  if (value === OVERLAY) return `${keyColor(service)} url("${overlayUrl(layout ?? "left_panel", color, tone ?? "light")}") center / 100% 100% no-repeat`;
   // The live camera, in a preview or a thumbnail.
   if (value === "camera") return CAMERA_STILL;
   if (/^(#|rgb|hsl)/i.test(value)) return value;
@@ -160,7 +161,7 @@ function paintBackground(stage, service, cue, look, opts = {}) {
     return videoLayer(stage, service, look, opts);
   }
   const layer = el("div", "bg");
-  layer.style.background = backgroundCss(service, cue, look.background, look.fit, look.layout);
+  layer.style.background = backgroundCss(service, cue, look.background, look.fit, look.layout, look.tone);
   stage.append(layer);
   if (look.background === "key" && look.layout === "lower_third") {
     paintLowerThirdFrame(stage, service, cue);
