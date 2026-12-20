@@ -180,6 +180,14 @@ beyond what the parish's use of the translation allows.
   folder is copied into its `media` folder, so every computer has it.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
+* **Page breaks** show in the preview where Word will start each page: a
+  line across the page with the next page's number (solid where a new page
+  is always started, such as the back page; dashed where the page is
+  full), and blank space where what follows goes over to the next page. An
+  item's line stays with what comes under it, and a paragraph split between
+  pages keeps at least two lines on each. At the end, the number of pages
+  and sheets, and how many pages are left blank. It is close to Word's, not
+  exact: check in Word before printing if a break matters.
 * **Service time** goes on the cover, e.g. *November 9, 2025 at 8 o'clock in
   the morning*, with the Sunday's name from the date.
 * **Export to Word** saves a `.docx` (in the library's `bulletins` folder,
@@ -194,7 +202,8 @@ beyond what the parish's use of the translation allows.
 
 The **Script** tab has every word of every item, the rubrics in red, in
 large type on letter paper, with the Great Thanksgiving starting a new
-page. **Export to Word** works the same way.
+page. Its page breaks show as the bulletin's do. **Export to Word** works
+the same way.
 
 **Hymns in the script** have the bulletin's choices. Click a hymn on the
 Script tab and choose in the bar above it: **Reference line**, **Full

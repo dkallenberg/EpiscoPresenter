@@ -16,6 +16,7 @@ import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
 import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
+import { paginate } from "/js/control/pages.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -163,7 +164,12 @@ function makeView(kind) {
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
   const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  // The printed pages' breaks (not the website's, which has none).
+  v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
+  // Typing moves the breaks; so does a picture once it has loaded.
+  page.addEventListener("input", () => v.repage());
+  page.addEventListener("load", () => v.repage(), true);
   views[kind] = v;
   return v;
 }
@@ -280,6 +286,7 @@ async function refresh(v) {
     }
   }
   v.page.append(v.item);
+  if (v.kind !== "web") paginate(v.page, v.kind);
   v.scroll.scrollTop = top;
   markSelected(v, false);
   renderItem();
@@ -655,7 +662,13 @@ function renderItemIn(v) {
   // can be brought back.
   const leftOut = cue && !entry && info?.[k.style] === "hidden";
   v.item.hidden = !(entry || leftOut) || app.readonly || (script && cue?.category !== "hymn");
-  if (v.item.hidden) return;
+  // Room made for the bar above the first item, the last time.
+  const roomy = [...v.page.querySelectorAll(".entry:not([data-cue])")].filter((p) => p.style.marginBottom);
+  for (const p of roomy) p.style.marginBottom = "";
+  if (v.item.hidden) {
+    if (roomy.length && v.kind !== "web") paginate(v.page, v.kind);
+    return;
+  }
   const current = info?.[k.style] ?? "full";
   const usual = info?.[k.usual];
   // The website's usual is every word (crates/episco-core/src/bulletin.rs,
@@ -683,9 +696,11 @@ function renderItemIn(v) {
   if (v.item.parentNode !== v.page) v.page.append(v.item);
   // Just above the item, at its right; a left-out item's at the top of the
   // view. Above the first item, the prelude's line makes room for it.
-  for (const p of v.page.querySelectorAll(".entry:not([data-cue])")) p.style.marginBottom = "";
   const prev = entry?.previousElementSibling;
-  if (prev?.matches?.(".entry:not([data-cue])")) prev.style.marginBottom = `${v.item.offsetHeight + 8}px`;
+  const room = prev?.matches?.(".entry:not([data-cue])");
+  if (room) prev.style.marginBottom = `${v.item.offsetHeight + 8}px`;
+  // The room moves what follows it down the page.
+  if ((room || roomy.length) && v.kind !== "web") paginate(v.page, v.kind);
   const top = entry ? entry.offsetTop - v.item.offsetHeight - 4 : v.scroll.scrollTop - v.page.offsetTop + 8;
   v.item.style.top = `${Math.max(0, top)}px`;
 }
@@ -974,6 +989,10 @@ export function initBulletin() {
   for (const v of vs) {
     document.querySelector(`.tabs button[data-tab="${v.kind}"]`)?.addEventListener("click", () => {
       if (v.stale) refresh(v);
+      // Measured only while showing: once the tab is drawn.
+      else requestAnimationFrame(() => v.repage());
     });
   }
+  // The page's own font, once loaded, sets where the pages break.
+  document.fonts?.ready.then(() => vs.forEach((v) => v.repage()));
 }
