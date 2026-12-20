@@ -68,6 +68,11 @@ struct State {
     files: BTreeMap<String, Stamp>,
     /// How many lines of each other computer's log are done.
     read: BTreeMap<String, usize>,
+    /// The files in the shared folder as last looked through (only for a
+    /// copy on this disk, see [`Sides::catch_up`]): one whose stamp moved
+    /// since was changed there, with or without a log line.
+    #[serde(default)]
+    theirs: BTreeMap<String, Stamp>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -280,13 +285,16 @@ impl Sides<'_> {
         self.log(&st.id, &sent)?;
         // Everything the logs say so far is in the comparison.
         st.read = self.other_logs(&st.id).into_iter().map(|(k, v)| (k, v.len())).collect();
+        st.theirs = walk(self.shared);
         st.ready = true;
         Ok(changed)
     }
 
     /// The other computers' changes since last time. Returns whether any
     /// file here changed, and how many files are still on their way.
-    fn pull(&self, st: &mut State) -> (bool, usize) {
+    /// `whole`: the shared folder is a copy on this disk, looked through
+    /// afterwards ([`Sides::catch_up`]).
+    fn pull(&self, st: &mut State, whole: bool) -> (bool, usize) {
         let mut changed = false;
         let mut waiting = 0;
         for (log, lines) in self.other_logs(&st.id) {
@@ -315,6 +323,21 @@ impl Sides<'_> {
                         // wait for it, and for the rest of this log after it.
                         let arrived = std::fs::metadata(&s).ok().filter(|m| m.is_file()).map(|m| m.len());
                         if arrived != Some(c.size) {
+                            // A shared folder holds only a file's newest
+                            // version: if this log names the file again
+                            // later, the version this line means is gone for
+                            // good, and waiting for it would hold back every
+                            // line after it. A copy on this disk (GitHub's)
+                            // is looked through next, and its files compared
+                            // whatever the logs say: nothing to wait for.
+                            let again = lines[done + 1..]
+                                .iter()
+                                .filter_map(|l| serde_json::from_str::<Change>(l).ok())
+                                .any(|n| n.path == c.path);
+                            if again || whole {
+                                done += 1;
+                                continue;
+                            }
                             waiting += lines.len() - done;
                             break;
                         }
@@ -342,26 +365,46 @@ impl Sides<'_> {
         (changed, waiting)
     }
 
-    /// Files in the shared folder that no change log names and this
-    /// computer has never had: put there some other way (e.g. a library
-    /// pushed to the GitHub repository by hand). Only for a shared folder
-    /// that is a copy on this disk (GitHub's, or Google Drive's reached by
-    /// the app), which is quick to look through. A file this computer had
-    /// and removed is not taken back. Returns whether any file came here.
+    /// Files in the shared folder that came or changed with no change log
+    /// line saying so: put there some other way (e.g. a library pushed to
+    /// the GitHub repository by hand, or edited on github.com), or a newer
+    /// version than the log line [`Sides::pull`] skipped. Only for a shared
+    /// folder that is a copy on this disk (GitHub's, or Google Drive's
+    /// reached by the app), which is quick to look through; a file whose
+    /// date and size there are as last time is not read. A file new to
+    /// this computer is taken, and so is one changed there and not here
+    /// since the last sync (one changed here too: ours goes up next). A file
+    /// this computer had and removed is not taken back. Returns whether any
+    /// file came here.
     fn catch_up(&self, st: &mut State) -> CmdResult<bool> {
         let ours = walk(self.local);
+        let theirs = walk(self.shared);
         let mut changed = false;
-        for rel in walk(self.shared).into_keys() {
-            if ours.contains_key(&rel) || st.files.contains_key(&rel) {
+        for (rel, there) in &theirs {
+            if st.theirs.get(rel) == Some(there) {
                 continue;
             }
-            let Some(p) = safe(&rel) else { continue };
-            copy(&self.shared.join(&p), &self.local.join(&p))?;
-            if let Some(stamp) = self.local_stamp(&rel) {
-                st.files.insert(rel, stamp);
+            let Some(p) = safe(rel) else { continue };
+            let (s, l) = (self.shared.join(&p), self.local.join(&p));
+            let take = match (ours.get(rel), st.files.get(rel)) {
+                // New to this computer.
+                (None, None) => true,
+                // Removed here (the removal goes next), or added here and
+                // not sent yet: ours goes up.
+                (None, Some(_)) | (Some(_), None) => false,
+                // Changed there, not here.
+                (Some(here), Some(then)) => here == then && (here.1 != there.1 || !same_contents(&s, &l)),
+            };
+            if take {
+                copy(&s, &l)?;
+                if let Some(stamp) = self.local_stamp(rel) {
+                    st.files.insert(rel.clone(), stamp);
+                }
+                changed = true;
             }
-            changed = true;
+            st.theirs.insert(rel.clone(), *there);
         }
+        st.theirs.retain(|rel, _| theirs.contains_key(rel));
         Ok(changed)
     }
 
@@ -427,7 +470,7 @@ fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State, whole: bo
         let _ = std::fs::write(&marker, "");
         return Ok((changed, 0));
     }
-    let (mut changed, waiting) = sides.pull(st);
+    let (mut changed, waiting) = sides.pull(st, whole);
     if whole {
         changed |= sides.catch_up(st)?;
     }
@@ -662,7 +705,7 @@ mod tests {
         put(&shared, "library/removed.ewm", "removed");
         // A plain shared folder (no `whole`) is not looked through.
         let mut plain = sa.clone();
-        assert!(!Sides { local: &a, shared: &shared, by: "Rector" }.pull(&mut plain).0);
+        assert!(!Sides { local: &a, shared: &shared, by: "Rector" }.pull(&mut plain, false).0);
         assert_eq!(read(&a, "library/hymn-436.ewm"), None);
         // A copy on this disk is.
         assert!(sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0);
@@ -672,6 +715,69 @@ mod tests {
         assert!(!shared.join("library/removed.ewm").exists(), "and removed there");
         assert_eq!(read(&a, "library/kept.ewm").as_deref(), Some("kept"));
         assert!(!sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0, "nothing new the next time");
+    }
+
+    #[test]
+    fn a_file_saved_twice_does_not_hold_the_rest_back() {
+        // The shared folder holds only each file's newest version, so the
+        // first save's log line never matches it.
+        for whole in [true, false] {
+            let shared = tmp(&format!("twice-shared-{whole}"));
+            let (a, b) = (tmp(&format!("twice-a-{whole}")), tmp(&format!("twice-b-{whole}")));
+            put(&a, "library/hymn.ewm", "v0");
+            let (mut sa, mut sb) = (State::default(), State::default());
+            sync_folders(&a, &shared, "Planner", &mut sa, whole).unwrap();
+            sync_folders(&b, &shared, "Presenter", &mut sb, whole).unwrap();
+            // Saved twice (and another file) while the Presenter is closed.
+            std::thread::sleep(Duration::from_millis(20));
+            put(&a, "library/hymn.ewm", "version one");
+            sync_folders(&a, &shared, "Planner", &mut sa, whole).unwrap();
+            std::thread::sleep(Duration::from_millis(20));
+            put(&a, "library/hymn.ewm", "v2, longer words");
+            put(&a, "layouts.json", "{}");
+            sync_folders(&a, &shared, "Planner", &mut sa, whole).unwrap();
+            let (_, waiting) = sync_folders(&b, &shared, "Presenter", &mut sb, whole).unwrap();
+            assert_eq!(waiting, 0, "whole: {whole}");
+            assert_eq!(read(&b, "library/hymn.ewm").as_deref(), Some("v2, longer words"), "whole: {whole}");
+            assert_eq!(read(&b, "layouts.json").as_deref(), Some("{}"), "whole: {whole}");
+            // And later changes keep coming.
+            std::thread::sleep(Duration::from_millis(20));
+            put(&a, "layouts.json", "{\"x\":1}");
+            sync_folders(&a, &shared, "Planner", &mut sa, whole).unwrap();
+            sync_folders(&b, &shared, "Presenter", &mut sb, whole).unwrap();
+            assert_eq!(read(&b, "layouts.json").as_deref(), Some("{\"x\":1}"), "whole: {whole}");
+            for d in [shared, a, b] {
+                let _ = std::fs::remove_dir_all(d);
+            }
+        }
+    }
+
+    #[test]
+    fn a_file_changed_on_github_by_hand_comes_here() {
+        let shared = tmp("byhand-shared");
+        let a = tmp("byhand-a");
+        put(&a, "library/hymn.ewm", "old words");
+        put(&a, "library/mine.ewm", "mine");
+        let mut sa = State::default();
+        sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap();
+        sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap();
+        // Edited on github.com (same size, too): no log line.
+        std::thread::sleep(Duration::from_millis(20));
+        put(&shared, "library/hymn.ewm", "new words");
+        // Meanwhile changed here and there: ours wins and goes up.
+        put(&shared, "library/mine.ewm", "theirs");
+        put(&a, "library/mine.ewm", "mine, changed");
+        assert!(sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0);
+        assert_eq!(read(&a, "library/hymn.ewm").as_deref(), Some("new words"));
+        assert_eq!(read(&a, "library/mine.ewm").as_deref(), Some("mine, changed"));
+        assert_eq!(read(&shared, "library/mine.ewm").as_deref(), Some("mine, changed"));
+        // Nothing new: nothing copied, nothing sent back.
+        assert!(!sync_folders(&a, &shared, "Rector", &mut sa, true).unwrap().0);
+        let log = std::fs::read_to_string(shared.join(LOG_DIR).join(format!("{}.jsonl", sa.id))).unwrap();
+        assert_eq!(log.matches("hymn.ewm").count(), 1, "only the first copy's line, not sent back: {log}");
+        for d in [shared, a] {
+            let _ = std::fs::remove_dir_all(d);
+        }
     }
 
     #[test]
