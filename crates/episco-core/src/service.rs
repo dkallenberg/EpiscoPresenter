@@ -512,6 +512,12 @@ impl Cue {
         let paper_stream = text_shown
             && category == ElementCategory::Gospel
             && self.stream == ResolvedLook::complete(&default_look(category, Output::Stream));
+        // A reading's text on the stream is on the paper bar, but its first
+        // slide (the title) stays the usual lower third; unless the reading
+        // (or the service, for readings) has a stream look of its own.
+        let lower_third_title = text_shown
+            && category == ElementCategory::Reading
+            && self.stream == ResolvedLook::complete(&reading_text_look(Output::Stream));
         let none = crate::template::Templates::new();
         let templates = ctx.templates.unwrap_or(&none);
         // Made slides (and imported pages) stay as made on both screens.
@@ -553,6 +559,12 @@ impl Cue {
             let list = if stream_slides.is_empty() { &mut *slides } else { &mut *stream_slides };
             for slide in list.iter_mut().filter(|s| scripture(s)) {
                 slide.stream = Some(look.clone());
+            }
+        }
+        if lower_third_title {
+            let list = if stream_slides.is_empty() { &mut *slides } else { &mut *stream_slides };
+            if let Some(first) = list.first_mut().filter(|s| !scripture(s)) {
+                first.stream = Some(ResolvedLook::complete(&default_look(category, Output::Stream)));
             }
         }
         // A reading shown by its title: a step for the operator between the
@@ -1590,6 +1602,12 @@ mod tests {
         assert_eq!(cue.slide(1).unwrap().sanctuary.as_ref().unwrap().tone, TextTone::Dark);
         assert_eq!(cue.stream.background, crate::look::PAPER_BAR);
         assert_eq!(cue.stream.layout, Layout::BottomBar);
+        // …but its first stream slide (the title) stays the lower third.
+        let CueContent::Liturgy { slides, stream_slides, .. } = &cue.content else { panic!() };
+        let stream = if stream_slides.is_empty() { slides } else { stream_slides };
+        let first = stream[0].stream.clone().expect("the title's own stream look");
+        assert_eq!((first.background.as_str(), first.layout), (crate::look::KEY_BACKGROUND, Layout::LowerThird));
+        assert!(stream.len() > 1 && stream[1..].iter().all(|s| s.stream.is_none()), "the rest on the paper bar");
         // The Gospel: its text slides on paper on both screens, its
         // announcement and responses as before.
         let gospel: LiturgyDocument = "---\ntitle: The Holy Gospel\ntype: gospel\nslide_text: true\n---\n# The Holy Gospel\n---\n[Deacon] The Holy Gospel of our Lord Jesus Christ according to Luke.\n[People] **Glory to you, Lord Christ.**\n---\nIn those days a decree went out from Emperor Augustus.\n---\n[Deacon] The Gospel of the Lord.\n[People] **Praise to you, Lord Christ.**\n".parse().unwrap();
