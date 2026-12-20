@@ -31,6 +31,7 @@ mod pdf;
 mod prayer_list;
 mod scripture;
 mod services;
+mod splash;
 mod storage;
 mod sync;
 mod templates;
@@ -103,12 +104,12 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             app.manage(AppMode::Planner);
             // Commands that read the node config get a plain one (no outputs are opened).
             app.manage(NodeConfig::default());
-            sync::spawn(app.handle().clone());
-            drive::spawn(app.handle().clone());
-            github::spawn(app.handle().clone());
             undo::init(app.handle());
             inuse::spawn(app.handle().clone());
-            updater::spawn(app.handle().clone(), true);
+            updater::init(true);
+            // The splash: the library brought up to date, then the syncs go
+            // on in the background and the app looks for a new version.
+            splash::start(app.handle().clone(), true);
             Ok(())
         })
         .build(context)
@@ -178,13 +179,12 @@ pub fn run(context: tauri::Context<tauri::Wry>) {
             }
             windows::open_at_start(app.handle(), &config)?;
             app.manage(config);
-            // Copy services marked Ready in the parish library to this computer.
-            sync::spawn(app.handle().clone());
-            drive::spawn(app.handle().clone());
-            github::spawn(app.handle().clone());
             undo::init(app.handle());
-            handoff::spawn(app.handle().clone());
-            updater::spawn(app.handle().clone(), false);
+            updater::init(false);
+            // The splash: the library brought up to date and the services
+            // marked Ready copied here, then the syncs go on in the
+            // background and the app looks for a new version.
+            splash::start(app.handle().clone(), false);
             Ok(())
         })
         .build(context)
@@ -205,6 +205,9 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             updater::update_status,
             updater::update_set_betas,
             updater::update_check_now,
+            updater::update_upgrade_now,
+            updater::update_later,
+            splash::splash_status,
             app_mode,
             bulletin::parish_get,
             bulletin::bulletin_web,

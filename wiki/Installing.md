@@ -64,14 +64,28 @@ The installers are not signed by Microsoft, so Windows SmartScreen says
 
 ## Updating
 
-The apps update themselves. A little after it starts, each app looks for a
-newer version; if there is one, it downloads it in the background and a
-note at the top of the window says so, with **Restart to update**. Nothing
-is installed until someone clicks it, so an update never interrupts a
-service. In EpiscoPresenter the note waits while a service is on the
-screens, and comes back when they're idle (nothing taken yet, or the
-sanctuary blacked out). If a screen is open, **Restart to update** asks
-first: the screens close for about a minute while it restarts.
+The apps update themselves. When an app opens, a splash screen shows while
+the parish library is brought up to date (from Google Drive or GitHub,
+then this computer's copy, and in EpiscoPresenter the services marked
+Ready), with one line naming the file being downloaded. **Continue**
+appears after a few seconds if you'd rather start working: the library goes
+on updating behind the window.
+
+Then the app looks for a newer version (a full release, or a beta too if
+this computer takes betas). If there is one, it asks **Do you want to
+upgrade now?**, naming the version and whether it is a beta:
+
+* **Upgrade now** downloads it, installs it and opens the app again (about
+  a minute; in EpiscoPresenter the output screens close meanwhile).
+* **Later** downloads it in the background; a note at the top of the window
+  then offers **Restart to update** whenever suits you.
+
+Nothing is installed until someone says so, so an update never interrupts a
+service. In EpiscoPresenter, if a service is already on the screens when the
+check finishes, it doesn't ask: the update downloads for later, and the
+note waits until the screens are idle (nothing taken yet, or the sanctuary
+blacked out). If a screen is open, **Restart to update** asks first: the
+screens close for about a minute while it restarts.
 
 **Betas or full releases.** **⚙ Settings → Updates…** shows the version
 installed and sets what this computer takes:

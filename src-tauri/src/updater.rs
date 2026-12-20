@@ -1,11 +1,13 @@
 //! Updates from the project's GitHub Releases.
 //!
-//! A little after start-up the app asks GitHub for the newest version of
-//! itself (`presenter.json` / `planner.json` in the `updates` release, which
-//! the Build installers workflow writes). If there is one it is downloaded in
-//! the background and checked against the parish's public key, and the
-//! window offers "Restart to update". Nothing is installed until someone
-//! clicks it, so an update never interrupts a service.
+//! Once the start-up splash has brought the library up to date (splash.rs),
+//! the app asks GitHub for the newest version of itself (`presenter.json` /
+//! `planner.json` in the `updates` release, which the Build installers
+//! workflow writes). If there is one the window asks whether to upgrade now:
+//! **Upgrade now** downloads it, checks it against the parish's public key,
+//! installs it and restarts; **Later** downloads it in the background and
+//! the top bar offers "Restart to update". Nothing is installed until
+//! someone says so, so an update never interrupts a service.
 //!
 //! Updates are signed with the parish's private key (the GitHub secret
 //! `TAURI_SIGNING_PRIVATE_KEY`, used by the workflow); [`PUBKEY`] is the
@@ -13,7 +15,6 @@
 //! `TAURI_SIGNING_PUBLIC_KEY`. Without it the app does not look for updates.
 
 use std::sync::Mutex;
-use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
@@ -75,15 +76,19 @@ fn is_planner() -> bool {
 }
 
 /// Whether this copy can update itself: a release build with the key.
-fn can_update() -> bool {
+pub fn can_update() -> bool {
     !PUBKEY.is_empty() && !cfg!(debug_assertions)
 }
 
 /// Emitted when an update is downloaded and ready to install.
 pub const EVENT: &str = "episco://update";
 
-/// How long after start-up to look (the app settles first).
-const DELAY: Duration = Duration::from_secs(10);
+/// Emitted while "Upgrade now" downloads: `{ received, total }` in bytes.
+pub const PROGRESS_EVENT: &str = "episco://update-progress";
+
+/// A newer version found at start-up, not downloaded yet: the window asks
+/// whether to upgrade now.
+static FOUND: Mutex<Option<Update>> = Mutex::new(None);
 
 /// An update downloaded and checked, waiting for "Restart to update".
 static READY: Mutex<Option<(Update, Vec<u8>)>> = Mutex::new(None);
@@ -101,38 +106,110 @@ pub fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R, tauri_plugin
     tauri_plugin_updater::Builder::new().pubkey(PUBKEY).build()
 }
 
-/// Looks for an update a little after start-up (release builds only).
-pub fn spawn(app: AppHandle, planner: bool) {
+/// Notes which app this is (call at start-up; splash.rs looks for updates).
+pub fn init(planner: bool) {
     PLANNER.store(planner, std::sync::atomic::Ordering::Relaxed);
-    if !can_update() {
-        return;
-    }
-    tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(DELAY).await;
-        match check(&app, planner).await {
-            Ok(Some(info)) => {
-                tracing::info!("update {} downloaded", info.version);
-                let _ = app.emit(EVENT, &info);
-            }
-            Ok(None) => tracing::info!("no update"),
-            Err(e) => tracing::warn!("update check: {e}"),
-        }
-    });
 }
 
-async fn check(app: &AppHandle, planner: bool) -> CmdResult<Option<UpdateInfo>> {
+/// A newer version, offered at start-up.
+#[derive(Debug, Clone, Serialize)]
+pub struct Offer {
+    /// The new version ("0.3.2" or "0.3.2-beta.1").
+    pub version: String,
+    /// The version installed now.
+    pub current: String,
+    /// A beta (pre-release) rather than a full release.
+    pub beta: bool,
+    /// What changed, as the release says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+}
+
+/// A version with a pre-release part ("0.3.2-beta.1") is a beta.
+fn is_beta(version: &str) -> bool {
+    version.split('+').next().unwrap_or(version).contains('-')
+}
+
+fn updater(app: &AppHandle, planner: bool) -> CmdResult<tauri_plugin_updater::Updater> {
     let url = endpoint(planner, betas(app, planner));
-    let updater = app
-        .updater_builder()
+    app.updater_builder()
         .endpoints(vec![url.parse().map_err(|e| format!("{e}"))?])
         .map_err(|e| e.to_string())?
         .build()
-        .map_err(|e| e.to_string())?;
-    let Some(update) = updater.check().await.map_err(|e| e.to_string())? else { return Ok(None) };
+        .map_err(|e| e.to_string())
+}
+
+/// Looks for a newer version without downloading it (splash.rs, after the
+/// start-up round). One found waits for [`update_upgrade_now`] or
+/// [`update_later`].
+pub async fn find(app: &AppHandle) -> CmdResult<Option<Offer>> {
+    let Some(update) = updater(app, is_planner())?.check().await.map_err(|e| e.to_string())? else {
+        tracing::info!("no update");
+        return Ok(None);
+    };
+    let offer = Offer {
+        version: update.version.clone(),
+        current: app.package_info().version.to_string(),
+        beta: is_beta(&update.version),
+        notes: update.body.clone(),
+    };
+    tracing::info!("update {} found", offer.version);
+    *FOUND.lock().unwrap_or_else(|e| e.into_inner()) = Some(update);
+    Ok(Some(offer))
+}
+
+async fn check(app: &AppHandle, planner: bool) -> CmdResult<Option<UpdateInfo>> {
+    let Some(update) = updater(app, planner)?.check().await.map_err(|e| e.to_string())? else { return Ok(None) };
+    download(update).await.map(Some)
+}
+
+/// Downloads an update in the background; ready for "Restart to update".
+async fn download(update: Update) -> CmdResult<UpdateInfo> {
     let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
     let info = UpdateInfo { version: update.version.clone(), notes: update.body.clone() };
     *READY.lock().unwrap_or_else(|e| e.into_inner()) = Some((update, bytes));
-    Ok(Some(info))
+    Ok(info)
+}
+
+/// The start-up offer → **Upgrade now**: downloads the new version
+/// (reporting [`PROGRESS_EVENT`]), installs it and restarts the app.
+#[tauri::command]
+pub async fn update_upgrade_now(app: AppHandle) -> CmdResult<()> {
+    let found = FOUND.lock().unwrap_or_else(|e| e.into_inner()).take();
+    let Some(update) = found else {
+        // Already downloaded (e.g. Later, then Restart to update).
+        return update_install(app);
+    };
+    let mut received = 0u64;
+    let progress = app.clone();
+    let bytes = update
+        .download(
+            move |chunk, total| {
+                received += chunk as u64;
+                let _ = progress.emit(PROGRESS_EVENT, serde_json::json!({ "received": received, "total": total }));
+            },
+            || {},
+        )
+        .await
+        .map_err(|e| format!("could not download the update: {e}"))?;
+    update.install(bytes).map_err(|e| format!("could not install the update: {e}"))?;
+    app.restart();
+}
+
+/// The start-up offer → **Later**: the new version downloads in the
+/// background and the top bar offers "Restart to update".
+#[tauri::command]
+pub fn update_later(app: AppHandle) {
+    let Some(update) = FOUND.lock().unwrap_or_else(|e| e.into_inner()).take() else { return };
+    tauri::async_runtime::spawn(async move {
+        match download(update).await {
+            Ok(info) => {
+                tracing::info!("update {} downloaded", info.version);
+                let _ = app.emit(EVENT, &info);
+            }
+            Err(e) => tracing::warn!("update download: {e}"),
+        }
+    });
 }
 
 /// ⚙ Settings → Updates…: the version installed and this computer's choice.
@@ -212,5 +289,12 @@ mod tests {
         assert!(endpoint(false, true).ends_with("/updates/presenter.json"), "betas too");
         assert!(endpoint(true, true).ends_with("/updates/planner.json"));
         assert!(endpoint(true, false).ends_with("/updates/planner-release.json"));
+    }
+
+    #[test]
+    fn betas_are_told_from_full_releases() {
+        assert!(is_beta("0.3.2-beta.1"));
+        assert!(!is_beta("0.3.2"));
+        assert!(!is_beta("0.3.2+build-7"));
     }
 }

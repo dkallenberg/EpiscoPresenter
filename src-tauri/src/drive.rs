@@ -901,6 +901,7 @@ impl Mirror {
                 if m.waiting(rel) {
                     return Err("could not be copied; trying again shortly".to_string());
                 }
+                crate::splash::file(rel);
                 remote.download(&f.id, f.size).and_then(|b| write_whole(&path, &b))
             };
             match stamp(&path) {
@@ -1079,6 +1080,7 @@ impl Mirror {
                 missed = true;
                 continue;
             }
+            crate::splash::file(&rel);
             match remote.download(&f.id, f.size).and_then(|b| write_whole(&path, &b)) {
                 Ok(s) => {
                     streak = 0;

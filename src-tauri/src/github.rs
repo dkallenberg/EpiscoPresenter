@@ -492,6 +492,7 @@ impl Mirror {
         let mut staged: Vec<(PathBuf, PathBuf)> = Vec::new();
         let clean = |staged: &[(PathBuf, PathBuf)]| staged.iter().for_each(|(t, _)| drop(std::fs::remove_file(t)));
         for t in &take {
+            crate::splash::file(&t.rel);
             let got = remote.blob(&t.sha, t.size).and_then(|b| {
                 if blob_sha(&b) != t.sha {
                     return Err(format!("{} arrived damaged", t.rel));
