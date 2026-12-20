@@ -149,6 +149,7 @@ export const BUILTIN_LABELS = {
   "builtin:window": "Welcome window",
   "builtin:paper": "Old paper (reading text)",
   "builtin:paper-bar": "Old paper across the lower third (reading text)",
+  "builtin:overlay": "Overlay: the text panel over the camera (keyed)",
   key: "Key colour (lower third)",
   camera: "Live camera: what the stream shows",
   "#000000": "Black",
@@ -345,6 +346,44 @@ export function builtinUrl(name, color, season, chosen = null) {
     const out = [];
     design(out, rng(key), c);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${out.join("")}</svg>`;
+    cache.set(key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
+  }
+  return cache.get(key);
+}
+
+/** The overlay's panel for each layout: the text area of the layout's own
+ *  design (render.js puts the text in the same place), with the rest left
+ *  to the key colour, so the camera shows around it. */
+export const OVERLAY = "builtin:overlay";
+const OVERLAY_PANELS = {
+  left_panel: [0, 0, 893, H],
+  left_panel_wide: [0, 0, 1048, H],
+  bottom_bar: [0, 656, W, 368],
+  info_bar: [182, 868, 1556, 212],
+  lower_third: [61, 842, 1261, 180],
+  centered: [58, 58, W - 116, H - 116],
+  lyrics: [58, 58, W - 116, H - 116],
+};
+const OVERLAY_BORDER = 8;
+
+/** The overlay for a layout in a liturgical colour: the panel in the
+ *  colour with a black border, transparent elsewhere (drawn over the key
+ *  colour). */
+export function overlayUrl(layout, color) {
+  const key = `overlay|${layout}|${color}`;
+  if (!cache.has(key)) {
+    // Darker than the designs' panels, so the cream text reads over any
+    // camera picture (at least 4.5:1 in every colour, White's included).
+    const base = mix((BASE[color] ?? BASE.Green).panel, "#000000", 0.35);
+    const [x, y, w, h] = OVERLAY_PANELS[layout] ?? OVERLAY_PANELS.left_panel;
+    const b = OVERLAY_BORDER;
+    const o = [
+      `<defs><linearGradient id="ov" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${mix(base, "#000000", 0.08)}"/><stop offset="1" stop-color="${mix(base, "#ffffff", 0.12)}"/></linearGradient></defs>`,
+      // The border is drawn inside the panel's edges where it meets the
+      // camera; at the screen's edges it is pushed off the screen.
+      `<rect x="${x > 0 ? x + b / 2 : -b}" y="${y > 0 ? y + b / 2 : -b}" width="${(x + w < W ? x + w - b / 2 : W + b) - (x > 0 ? x + b / 2 : -b)}" height="${(y + h < H ? y + h - b / 2 : H + b) - (y > 0 ? y + b / 2 : -b)}" fill="url(#ov)" stroke="#000" stroke-width="${b}"/>`,
+    ];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${o.join("")}</svg>`;
     cache.set(key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }
   return cache.get(key);

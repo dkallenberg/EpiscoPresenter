@@ -111,6 +111,7 @@ backgrounds) has a card for each screen, with a live preview and one
 | Black, as hymn lyrics | Wide text on the left (hymns) |
 | Blank: a black screen | Bar across the bottom |
 | | Lower third over the camera |
+| | Overlay: text on the left / wide text on the left / bar across the bottom, over the camera (only the panel, keyed) |
 | | Full screen, as the sanctuary |
 | | Camera only: nothing shown |
 

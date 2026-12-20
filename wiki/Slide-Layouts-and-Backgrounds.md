@@ -12,6 +12,7 @@ one **Look**:
 | Black, as for hymn lyrics | Wide text on the left (hymns) |
 | Live camera: what the stream shows (no slide) | Bar across the bottom |
 | Blank: a black screen | Lower third over the camera |
+| | Overlay: text on the left, wide text on the left, or a bar across the bottom, over the camera |
 | | Full screen, like the sanctuary |
 | | Camera only: nothing shown |
 
@@ -20,6 +21,12 @@ designs in the season's colour, black, the stream's key colour, the
 [live camera](Live-Camera) on the sanctuary, or a picture from the media
 library), the **Layout**, light or dark **Text**,
 and how the picture **Fits**.
+
+The **Overlay** looks show only the text panel, in the season's colour with
+a black border; the rest of the stream is the key colour, so the video
+switcher shows the camera full screen around the words. The panel sits where
+the text goes in its layout, and is a darker shade of the colour so the
+words stay easy to read over the picture.
 
 * **Use for all … items** makes this look the default for every item of the
   same kind in the service (for example every Collect), so you set it once.

@@ -195,7 +195,7 @@ impl ResolvedLook {
 }
 
 /// Built-in backgrounds, drawn by the renderer in the cue's liturgical colour.
-pub const BUILTIN_BACKGROUNDS: [&str; 10] = [
+pub const BUILTIN_BACKGROUNDS: [&str; 11] = [
     "builtin:lyrics",
     "builtin:glass-light",
     "builtin:glass-dark",
@@ -206,7 +206,13 @@ pub const BUILTIN_BACKGROUNDS: [&str; 10] = [
     "builtin:window",
     PAPER,
     PAPER_BAR,
+    OVERLAY,
 ];
+
+/// The stream's overlay: only the layout's text panel, in the liturgical
+/// colour with a black border, on the key colour, so the video switcher
+/// shows the camera everywhere else.
+pub const OVERLAY: &str = "builtin:overlay";
 
 /// Old paper, full screen: a reading's text on the sanctuary (dark text).
 pub const PAPER: &str = "builtin:paper";

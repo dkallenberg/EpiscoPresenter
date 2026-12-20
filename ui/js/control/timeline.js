@@ -263,7 +263,7 @@ function cueThumb(cue, active, onAir) {
   return el(
     "span.cue-thumb",
     { style: { background: backgroundCss(app.service, cue, cue.sanctuary.background, cue.sanctuary.fit) } },
-    el("span.cue-thumb-stream", { style: { background: backgroundCss(app.service, cue, cue.stream.background, cue.stream.fit) } }),
+    el("span.cue-thumb-stream", { style: { background: backgroundCss(app.service, cue, cue.stream.background, cue.stream.fit, cue.stream.layout) } }),
   );
 }
 

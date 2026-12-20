@@ -58,6 +58,9 @@ const PRESETS = {
     ["bar", "Bar across the bottom", { layout: "bottom_bar", background: "builtin:bar-bottom", tone: "light" }],
     ["paper-bar", "Old paper across the lower third", { layout: "bottom_bar", background: "builtin:paper-bar", tone: "dark" }],
     ["lower-third", "Lower third over the camera", { layout: "lower_third", background: "key", tone: "light" }],
+    ["overlay-left", "Overlay: text on the left over the camera", { layout: "left_panel", background: "builtin:overlay", tone: "light" }],
+    ["overlay-left-wide", "Overlay: wide text on the left over the camera (hymns)", { layout: "left_panel_wide", background: "builtin:overlay", tone: "light" }],
+    ["overlay-bar", "Overlay: bar across the bottom over the camera", { layout: "bottom_bar", background: "builtin:overlay", tone: "light" }],
     ["full", "Full screen, as the sanctuary", { layout: "centered", background: "builtin:glass-dark", tone: "light" }],
     ["camera", "Camera only: nothing shown", { blank: true }],
   ],
@@ -150,7 +153,7 @@ export function lookPanel(cue) {
       "Appearance",
       // A glance at both screens' backgrounds while closed.
       OUTPUTS.map(([output, label]) =>
-        el("span.look-chip", { title: `${label}: ${lookName(cue, output)}`, style: { background: backgroundCss(app.service, cue, cue[output].background, "fill") } }),
+        el("span.look-chip", { title: `${label}: ${lookName(cue, output)}`, style: { background: backgroundCss(app.service, cue, cue[output].background, "fill", cue[output].layout) } }),
       ),
       el("span.muted.small", {}, ` Sanctuary: ${lookName(cue, "sanctuary")} · Live stream: ${lookName(cue, "stream")}`),
     ),
@@ -200,8 +203,8 @@ function lookCard(cue, output, label) {
 
   const bgButton = el(
     "button.bg-button" + (own.background ? ".overridden" : ""),
-    { disabled: ro, title: eff.background, onclick: (e) => openPicker(e.currentTarget, cue, output, own, auto("background")) },
-    el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, eff.background, "fill") } }),
+    { disabled: ro, title: eff.background, onclick: (e) => openPicker(e.currentTarget, cue, output, own, auto("background"), eff.layout) },
+    el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, eff.background, "fill", eff.layout) } }),
     el("span.bg-name", {}, own.background ? backgroundName(eff.background) : `Auto · ${backgroundName(auto("background"))}`),
     el("span.muted", {}, "▾"),
   );
@@ -295,7 +298,7 @@ document.addEventListener("mousedown", (e) => {
 });
 document.addEventListener("keydown", (e) => e.key === "Escape" && closePicker());
 
-async function openPicker(anchor, cue, output, own, autoBackground) {
+async function openPicker(anchor, cue, output, own, autoBackground, layout = null) {
   closePicker();
   const choose = async (value) => {
     closePicker();
@@ -305,12 +308,13 @@ async function openPicker(anchor, cue, output, own, autoBackground) {
     el(
       "button.bg-tile" + (current ? ".current" : ""),
       { title: value ?? "", onclick: () => choose(value) },
-      el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, value ?? autoBackground, "fill") } }),
+      el("span.bg-thumb", { style: { background: backgroundCss(app.service, cue, value ?? autoBackground, "fill", layout) } }),
       el("span.bg-tile-name", {}, name),
     );
 
   // The live camera is for the sanctuary: the stream has it from the switcher.
-  const builtins = [...app.vocab.builtin_backgrounds, "key", ...(output === "sanctuary" ? ["camera"] : []), "#000000"];
+  // The overlay is keyed, so it is for the stream only.
+  const builtins = [...app.vocab.builtin_backgrounds.filter((b) => output === "stream" || b !== "builtin:overlay"), "key", ...(output === "sanctuary" ? ["camera"] : []), "#000000"];
   const pop = el(
     "div.bg-picker",
     {},

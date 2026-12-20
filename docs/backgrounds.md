@@ -5,7 +5,7 @@ stream). A look has four settings:
 
 | Setting | Values |
 | --- | --- |
-| Background | an image file, a built-in design, a solid colour (`#000000`), `key` (the stream key colour), or `camera` (the live camera on the sanctuary, in place of the slide; the stream shows the key colour) |
+| Background | an image file, a built-in design, a solid colour (`#000000`), `key` (the stream key colour), `builtin:overlay` (the stream's text panel alone over the camera; see [Overlay](#overlay-the-text-panel-over-the-camera)), or `camera` (the live camera on the sanctuary, in place of the slide; the stream shows the key colour) |
 | Layout | where the text goes; see the table below |
 | Text | `dark` (dark text for light backgrounds) or `light` (cream and white text for dark ones) |
 | Fit | `fill` (crop to cover), `fit` (letterbox), `stretch` |
@@ -158,6 +158,33 @@ colour with the frame. With the default blue key it uses the parish artwork,
 whose blue is a slight gradient (about `#1D1CE5` to `#3736FC`); with any other
 key colour it draws the frame on a solid fill. With your **own** image, include both the key colour and
 the frame in the image.
+
+## Overlay: the text panel over the camera
+
+`builtin:overlay` (in the background picker: **Overlay: the text panel over
+the camera**) is for the live stream. It draws only the layout's text panel,
+in the liturgical colour with a black border, and fills the rest of the
+screen with the key colour, so the video switcher shows the camera full
+screen around the words. The panel is a darker shade of the colour than the
+designs' panels, so the cream text stays easy to read over any picture.
+
+The panel follows the layout, in the same place as the text:
+
+| Layout | Panel |
+| --- | --- |
+| `left_panel` | the left edge to x 893, the full height |
+| `left_panel_wide` | the left edge to x 1048, the full height (hymns) |
+| `bottom_bar` | y 656–1024, the full width |
+| `info_bar` | x 182–1738, y 868 to the bottom |
+| `lower_third` | the lower-third box, x 61–1322, y 842–1022 |
+| `centered` | the whole screen but a 58 px margin |
+
+The border is drawn only where the panel meets the camera. The usual looks
+include three overlays: **Overlay: text on the left over the camera**,
+**Overlay: wide text on the left over the camera (hymns)** and **Overlay:
+bar across the bottom over the camera**. The overlay is drawn by the app in
+each colour, not taken from a background set, and the panels keep these
+places if a slide type's text is moved in the Layout tool.
 
 ## Keying the stream
 
