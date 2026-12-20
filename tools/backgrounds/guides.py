@@ -3,8 +3,8 @@
 generator (docs/background-guides/). Each guide is a 1920x1080 picture of
 one place in a set: magenta where decoration goes, flat colours where the
 picture must stay plain (light or dark, as the text on it needs), and
-near-black where the camera picture goes (or the key colour, for the lower
-third). Upload a guide with its prompt from docs/background-prompts.md:
+pale pink where the camera picture covers the decoration (or the key
+colour, for the lower third). Upload a guide with its prompt from docs/background-prompts.md:
 image generators follow a picture of the layout much better than pixel
 numbers.
 
@@ -27,7 +27,7 @@ DECOR = (255, 0, 255)      # decoration goes here
 LIGHT = (245, 240, 228)    # plain, light: dark text
 DARK = (64, 64, 64)        # plain, dark in the theme's colour: light text
 CHARCOAL = (53, 53, 53)    # plain charcoal: light text
-WINDOW = (31, 31, 31)      # where the camera picture goes: flat, empty
+HIDDEN = (255, 190, 255)   # under the camera: the decoration's background colour, no detail
 LABEL = (176, 130, 60)     # the psalm title box: white text
 BLUE_KEY = (0, 0, 255)     # the stream key colour
 GREEN = (0, 255, 0)        # cut out afterwards (transparent)
@@ -53,12 +53,12 @@ GUIDES = {
     # Hymn words are centred in x 110-1810, y 70-990: decoration only in
     # the margins (corner ornaments may reach in where the lines are short).
     "sanctuary-hymn": (DECOR, [((110, 70, 1810, 990), DARK)]),
-    "stream-prayers": (DECOR, [((58, 0, 893, H), DARK), (CAMERA["stream-prayers"], WINDOW)]),
-    "stream-hymn": (DECOR, [((58, 0, 1048, H), LIGHT), (CAMERA["stream-hymn"], WINDOW)]),
-    "stream-bar-bottom": (DECOR, [((0, 656, W, 1024), DARK), ((94, 303, 476, 386), LABEL), (CAMERA["stream-bar-bottom"], WINDOW)]),
+    "stream-prayers": (DECOR, [((58, 0, 893, H), DARK), (CAMERA["stream-prayers"], HIDDEN)]),
+    "stream-hymn": (DECOR, [((58, 0, 1048, H), LIGHT), (CAMERA["stream-hymn"], HIDDEN)]),
+    "stream-bar-bottom": (DECOR, [((0, 656, W, 1024), DARK), ((94, 303, 476, 386), LABEL), (CAMERA["stream-bar-bottom"], HIDDEN)]),
     "stream-lower-third": (BLUE_KEY, [((29, 810, 1354, 1054), DECOR), ((61, 842, 1322, 1022), DARK)]),
     "stream-lower-third-box": (GREEN, [((29, 810, 1354, 1054), DECOR), ((61, 842, 1322, 1022), DARK)]),
-    "stream-welcome": (DECOR, [(CAMERA["stream-welcome"], WINDOW), ((182, 868, 1738, H), DARK)]),
+    "stream-welcome": (DECOR, [(CAMERA["stream-welcome"], HIDDEN), ((182, 868, 1738, H), DARK)]),
 }
 
 
