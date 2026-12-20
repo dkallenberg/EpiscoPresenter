@@ -256,7 +256,7 @@ function renderBlocks(blocks, cue, opts) {
       if (opts.rubrics || b.on?.length) rows.append(el("div", "rubric", b.lines.map((l) => l.map((s) => s.text).join("")).join(" ")));
       continue;
     }
-    if (/^antiphon$/i.test(b.role ?? "")) {
+    if (!opts.partFont && /^antiphon$/i.test(b.role ?? "")) {
       // An antiphon's words: bold, under its music line, no label.
       const row = el("div", "row span antiphon-words");
       row.append(paragraphText(b, { ...opts, bold: true }));
@@ -264,10 +264,12 @@ function renderBlocks(blocks, cue, opts) {
       continue;
     }
     const row = el("div", "row");
+    // A hymn's parts on the sanctuary each keep their own font.
+    const font = opts.partFont?.(b.role);
     // The people's parts and everyone's together are bold.
-    const people = b.role === "People" || b.role === "All";
+    const people = !font && (b.role === "People" || b.role === "All");
     if (people) row.classList.add("people");
-    const leader = isLeaderRole(b.role);
+    const leader = !font && isLeaderRole(b.role);
     if (leader) row.classList.add("leader");
     if (b.role === "People" && opts.labels && opts.peopleLabel === false) {
       // No "People" label (bold shows it), but keep the text column.
@@ -278,10 +280,46 @@ function renderBlocks(blocks, cue, opts) {
       row.classList.add("span");
     }
     const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(b.role, opts.alternate) : null;
-    row.append(paragraphText(b, { ...opts, extra, plain: leader }));
+    const text = paragraphText(b, { ...opts, extra, plain: leader || font?.bold === false, bold: font ? font.bold : opts.bold });
+    if (font) {
+      // Set on the words themselves: the layout's own weight is the box's.
+      text.style.fontWeight = font.bold ? "700" : "400";
+      if (font.italic) text.style.fontStyle = "italic";
+    }
+    row.append(text);
     rows.append(row);
   }
   return rows;
+}
+
+/** A hymn's parts that everyone sings, set in the hymn's own type with its
+ *  verses (and untagged words). */
+const SHARED_PART = /^(refrain|chorus|bridge)$/i;
+const isSharedPart = (role) => !role?.trim() || isVerseNumber(role.trim()) || SHARED_PART.test(role.trim());
+
+/**
+ * The sanctuary's hymn words: the font of each part (`{ bold, italic }` by
+ * role). The verses, refrain, chorus and bridge share the hymn's type
+ * (`bold`); when the hymn has other parts too (Cantor, All, Men and Women, Left
+ * Side and Right Side, an Antiphon …) each takes a different font, in the
+ * order it first comes, the same on all of the hymn's slides.
+ */
+function hymnPartFonts(cue, bold) {
+  const blocks = cue.content.slides?.length
+    ? cue.content.slides.flatMap((s) => s.blocks ?? [])
+    : cue.content.document?.blocks ?? [];
+  const parts = [];
+  let shared = false;
+  for (const b of blocks) {
+    if (b.kind !== "paragraph" || b.role === "Rubric") continue;
+    if (isSharedPart(b.role)) shared = true;
+    else if (!parts.includes(b.role.trim().toLowerCase())) parts.push(b.role.trim().toLowerCase());
+  }
+  const fonts = [{ bold }, { bold: !bold }, { bold, italic: true }, { bold: !bold, italic: true }];
+  const first = shared ? 1 : 0;
+  const several = parts.length + first > 1;
+  return (role) =>
+    !several || isSharedPart(role) ? fonts[0] : fonts[(parts.indexOf(role.trim().toLowerCase()) + first) % fonts.length];
 }
 
 /** Shrinks text (via --fit) until `box` no longer overflows. */
@@ -754,13 +792,14 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     centre(textBox(stage, T, shown, el("div", key === "stream.lower_third" ? "lt-main" : "title-big", p.big), "title-card", {}, key));
   } else if (p.text) {
     const hymn = key === "stream.hymn";
-    // The sanctuary's hymn: the words alone, bold (no labels or verse numbers).
+    // The sanctuary's hymn: the words, bold, with the parts named (Refrain,
+    // Cantor …) and each part in its own font; no verse numbers.
     const sanctuaryHymn = key === "sanctuary.hymn";
     const blocks = p.text;
     const o = typeOptions(templates, key);
     const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate };
     const words = sanctuaryHymn
-      ? { labels: false, numbers: false, rubrics: false, bold: T.text.bold !== false }
+      ? { labels: true, numbers: false, rubrics: false, bold: T.text.bold !== false, partFont: hymnPartFonts(cue, T.text.bold !== false) }
       : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
     const box = textBox(stage, T, shown, renderBlocks(blocks, cue, { ...words, ...lines }), "", limits, key);
     if (key === "stream.lower_third") box.classList.toggle("lt-center", !blocks.some((b) => b.kind === "paragraph" && b.role));
@@ -1091,8 +1130,8 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
 
   const hymn = cue.category === "hymn";
   if (output === "sanctuary") {
-    // Hymn lyrics.
-    box.append(renderBlocks(slide.blocks, cue, { labels: false, numbers: false, rubrics: false, bold: true }));
+    // Hymn lyrics: the parts named, each in its own font; no verse numbers.
+    box.append(renderBlocks(slide.blocks, cue, { labels: true, numbers: false, rubrics: false, bold: true, partFont: hymnPartFonts(cue, true) }));
     const cap = el("div", "lyrics-caption", cue.caption);
     stage.append(cap);
   } else {
