@@ -14,7 +14,9 @@ import pathlib
 import sys
 
 folder, repo, tag = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-version = json.loads(pathlib.Path("src-tauri/tauri.conf.json").read_text())["version"]
+# The release's whole version, as the apps were built (release-version.js):
+# "0.3.2-beta.1", so a computer on beta 1 sees beta 2 as newer.
+version = tag.lstrip("v")
 base = f"https://github.com/{repo}/releases/download/{tag}"
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
