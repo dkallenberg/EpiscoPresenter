@@ -107,6 +107,17 @@
 .doc .music { text-align: center; margin: 0.3em 0; }
 .doc .music img { max-width: 100%; }
 .doc hr.page-break { border: 0; border-top: 2px dashed #c9c4b5; margin: 0.4in -0.75in; }
+/* Where the printed pages break (pages.js): the page's own break takes no
+   room, the space to the foot of a page is left blank, and a line across
+   the page, numbered, marks the top of the next. */
+#bulletin-view .doc hr.page-break, #script-view .doc hr.page-break { border: 0; margin: 0; height: 0; }
+#bulletin-view .doc .back, #script-view .doc .back { border-top: 0; margin-top: 0; }
+.page-fill { pointer-events: none; }
+.page-mark { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed #b9b2a0; pointer-events: none; z-index: 2; }
+.page-mark.forced { border-top-style: solid; }
+.page-mark span { position: absolute; right: 8px; top: 0; transform: translateY(-50%); padding: 1px 8px; border-radius: 9px;
+  background: #fffef9; border: 1px solid #d3cdbd; color: #8a8270; font: 11px -apple-system, "Segoe UI", sans-serif; white-space: nowrap; pointer-events: auto; }
+.page-mark.end { border-top: 1px solid #d3cdbd; }
 .doc h2 { font-weight: normal; font-variant: small-caps; text-align: center; font-size: 1.15em; margin: 1em 0 0.4em; }
 .doc .back { border-top: 1px dashed #c9c4b5; margin-top: 0.3in; padding-top: 0.2in; }
 .doc .back .contact { text-align: center; margin-top: 0.3in; }
@@ -162,3 +173,15 @@
 .music-checks label.check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .music-checks input[type=checkbox] { width: auto; flex: none; margin: 0; }
 .music-checks .no-music { font-style: italic; }
+
+/* A back page from a Word file (backpage.rs draws it near enough: its own
+   fonts, sizes and spacing in each paragraph). */
+.doc .back.from-word { line-height: 1.15; cursor: default; }
+.doc .back.from-word p.bk { margin: 0; }
+.doc .back.from-word .bk-tab { display: inline-block; width: 0.5in; }
+.doc .back.from-word .bk-table { border-collapse: collapse; width: 100%; margin: 0.1in 0; }
+.doc .back.from-word .bk-table td { border: 1px solid #bbb; padding: 2px 6px; vertical-align: top; }
+.doc .back.from-word img.bk-pic { max-width: 100%; object-fit: contain; vertical-align: bottom; }
+.doc .back.from-word img.bk-pic.anchored { display: block; margin: 0.1in auto; }
+.doc .back.from-word p.bk-li { padding-left: 0.3in; text-indent: -0.2in; }
+.doc .back.from-word p.bk-li::before { content: "•"; display: inline-block; width: 0.2in; text-indent: 0; }

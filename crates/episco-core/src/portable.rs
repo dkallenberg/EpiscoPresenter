@@ -65,6 +65,7 @@ impl Service {
     /// anything changed.
     pub fn make_portable(&mut self, root: &Path) -> bool {
         let mut any = self.cover_image.as_mut().is_some_and(|c| fix(c, root));
+        any |= self.back_page.as_mut().is_some_and(|c| fix(c, root));
         for looks in self.looks.values_mut() {
             any |= fix_look(&mut looks.sanctuary, root);
             any |= fix_look(&mut looks.stream, root);

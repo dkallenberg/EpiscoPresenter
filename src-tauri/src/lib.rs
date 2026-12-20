@@ -27,6 +27,7 @@ mod made;
 mod media;
 mod occasions;
 mod office;
+mod pdf;
 mod prayer_list;
 mod scripture;
 mod services;
@@ -212,6 +213,11 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::parish_pick_logo,
             bulletin::bulletin_html,
             bulletin::bulletin_export,
+            bulletin::bulletin_pdf,
+            bulletin::pick_service_back_page,
+            bulletin::clear_service_back_page,
+            bulletin::open_back_page,
+            bulletin::parish_pick_back_page,
             bulletin::bulletin_styles,
             bulletin::set_cue_bulletin,
             bulletin::set_cue_script,

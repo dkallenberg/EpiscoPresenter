@@ -12,8 +12,10 @@
 //! * [`state`] — the live presentation state and the commands that drive it,
 //!   shared by the operator UI, the sync network and the tablet remote.
 
+pub mod backpage;
 pub mod bcp;
 pub mod bible;
+pub mod booklet;
 pub mod bulletin;
 pub mod calendar;
 pub mod category;
