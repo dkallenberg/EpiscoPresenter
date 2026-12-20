@@ -95,39 +95,61 @@ fn with_libreoffice(soffice: &Path, docx: &Path, dir: &Path) -> Result<PathBuf, 
     pdf.is_file().then_some(pdf).ok_or_else(|| "LibreOffice made no PDF".into())
 }
 
-/// Microsoft Word on a Mac, by AppleScript. Word may only read and write
-/// files in its own folder, so they go there.
+/// Microsoft Word on a Mac. Word is sandboxed: it may open a file it is
+/// handed as the Finder hands it one (`open -a`), and save beside it only
+/// in a folder the parish has let it use (Word asks once, "Grant File
+/// Access"). This app may not write in Word's own folder, so the work is
+/// done in `dir` (the library's `bulletins` folder).
 #[cfg(target_os = "macos")]
 fn has_word() -> bool {
     Path::new("/Applications/Microsoft Word.app").exists()
 }
 
 #[cfg(target_os = "macos")]
-fn with_word(docx: &Path) -> Result<PathBuf, String> {
-    let home = std::env::var_os("HOME").ok_or("no home folder")?;
-    let box_dir = Path::new(&home).join("Library/Containers/com.microsoft.Word/Data/Documents/EpiscoPresenter");
-    std::fs::create_dir_all(&box_dir).map_err(|e| e.to_string())?;
-    let input = box_dir.join("bulletin.docx");
-    let output = box_dir.join("bulletin.pdf");
-    let _ = std::fs::remove_file(&output);
-    std::fs::copy(docx, &input).map_err(|e| e.to_string())?;
-    let q = |p: &Path| p.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"");
-    let script = format!(
-        "tell application \"Microsoft Word\"\n\
-           set d to open file name (POSIX file \"{}\" as string)\n\
-           save as d file name (POSIX file \"{}\" as string) file format format PDF\n\
-           close d saving no\n\
-         end tell",
-        q(&input),
-        q(&output)
-    );
-    let mut cmd = Command::new("osascript");
-    cmd.arg("-e").arg(script);
-    run(cmd)?;
-    let pdf = docx.with_extension("pdf");
-    std::fs::rename(&output, &pdf).or_else(|_| std::fs::copy(&output, &pdf).map(|_| ())).map_err(|e| e.to_string())?;
+fn with_word(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let name = format!("EpiscoPresenter PDF {stamp}");
+    let input = dir.join(format!("{name}.docx"));
+    let output = dir.join(format!("{name}.pdf"));
+    std::fs::copy(docx, &input).map_err(|e| format!("could not write {}: {e}", input.display()))?;
+    let result = (|| {
+        // Handed to Word in the background, as by the Finder.
+        let mut open = Command::new("open");
+        open.args(["-g", "-a", "Microsoft Word"]).arg(&input);
+        run(open).map_err(|e| format!("could not hand the bulletin to Word: {e}"))?;
+        let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+        let script = format!(
+            "set out to (POSIX file \"{out}\") as string\n\
+             tell application \"Microsoft Word\"\n\
+               set waited to 0\n\
+               repeat until (exists document \"{doc}\")\n\
+                 delay 0.5\n\
+                 set waited to waited + 0.5\n\
+                 if waited > 90 then error \"Word did not open the bulletin.\"\n\
+               end repeat\n\
+               set d to document \"{doc}\"\n\
+               save as d file name out file format format PDF\n\
+               close d saving no\n\
+             end tell",
+            out = q(&output.to_string_lossy()),
+            doc = q(&format!("{name}.docx")),
+        );
+        let mut cmd = Command::new("osascript");
+        cmd.arg("-e").arg(script);
+        run(cmd)?;
+        if !output.is_file() {
+            return Err(
+                "Word made no PDF (if Word asked to grant access to the bulletins folder, allow it and try again)"
+                    .into(),
+            );
+        }
+        let pdf = docx.with_extension("pdf");
+        std::fs::copy(&output, &pdf).map_err(|e| format!("could not read Word's PDF: {e}"))?;
+        Ok(pdf)
+    })();
     let _ = std::fs::remove_file(&input);
-    Ok(pdf)
+    let _ = std::fs::remove_file(&output);
+    result
 }
 
 /// Microsoft Word on Windows, through PowerShell.
@@ -139,7 +161,7 @@ fn has_word() -> bool {
 }
 
 #[cfg(windows)]
-fn with_word(docx: &Path) -> Result<PathBuf, String> {
+fn with_word(docx: &Path, _dir: &Path) -> Result<PathBuf, String> {
     let pdf = docx.with_extension("pdf");
     let q = |p: &Path| p.to_string_lossy().replace('\'', "''");
     let script = format!(
@@ -160,14 +182,16 @@ fn has_word() -> bool {
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]
-fn with_word(_docx: &Path) -> Result<PathBuf, String> {
+fn with_word(_docx: &Path, _dir: &Path) -> Result<PathBuf, String> {
     Err("Word is not on this computer".into())
 }
 
 /// Makes a PDF of the Word file `docx` (in the folder `dir`, which it may
-/// write in), with Word if it can, else LibreOffice. Returns the PDF's path.
-pub fn docx_to_pdf(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
-    let word = if has_word() { Some(with_word(docx)) } else { None };
+/// write in), with Word if it can, else LibreOffice. On a Mac, Word works
+/// in `word_dir`, a folder of the parish's own (not a temporary one, which
+/// Word may not be let into). Returns the PDF's path.
+pub fn docx_to_pdf(docx: &Path, dir: &Path, word_dir: &Path) -> Result<PathBuf, String> {
+    let word = if has_word() { Some(with_word(docx, word_dir)) } else { None };
     if let Some(Ok(p)) = word {
         return Ok(p);
     }
@@ -176,7 +200,9 @@ pub fn docx_to_pdf(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
             with_libreoffice(&lo, docx, dir).map_err(|e| format!("LibreOffice could not make the PDF: {e}"))
         }
         // Word is there but could not: say why.
-        (None, Some(Err(e))) => Err(format!("Word could not make the PDF: {e}")),
+        (None, Some(Err(e))) => Err(format!(
+            "Word could not make the PDF: {e}. Installing LibreOffice (free, from libreoffice.org) is another way."
+        )),
         (None, _) => Err(NO_CONVERTER.into()),
     }
 }

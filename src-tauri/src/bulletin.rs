@@ -222,13 +222,15 @@ pub async fn bulletin_pdf(app: AppHandle, engine: State<'_, Engine>, kind: DocKi
     // Word or LibreOffice takes a moment: apart from the window.
     let booklet = kind == DocKind::Bulletin;
     let out = path.clone();
+    let word_dir = dir.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
         let work = std::env::temp_dir().join(format!("episco-pdf-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&work);
         std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         let file = work.join("bulletin.docx");
         std::fs::write(&file, docx).map_err(|e| e.to_string())?;
-        let made = crate::pdf::docx_to_pdf(&file, &work).and_then(|pdf| std::fs::read(pdf).map_err(|e| e.to_string()));
+        let made = crate::pdf::docx_to_pdf(&file, &work, &word_dir)
+            .and_then(|pdf| std::fs::read(pdf).map_err(|e| e.to_string()));
         let _ = std::fs::remove_dir_all(&work);
         let pages = made?;
         // The back page stays on the back: blank pages go before it.
