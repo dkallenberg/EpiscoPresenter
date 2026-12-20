@@ -109,11 +109,14 @@ fetches it if it is missing).
 
 ### Updates
 
-Both apps look for a newer version of themselves about 10 seconds after
-they start. If there is one they download it in the background and the top
-bar says **"EpiscoPresenter 0.2.1 is ready · Restart to update"**; nothing
-is installed until someone clicks it (**Later** keeps working and asks again
-next time), so an update never interrupts a service.
+When either app opens, a splash screen shows while the parish library is
+brought up to date (one line names the file being downloaded). Then the app
+looks for a newer version of itself (full or beta, as the computer is set)
+and, if there is one, asks **Do you want to upgrade now?** **Upgrade now**
+downloads, installs and restarts; **Later** downloads it in the background
+and the top bar says **"EpiscoPresenter 0.2.1 is ready · Restart to
+update"**. Nothing is installed until someone says so, so an update never
+interrupts a service.
 
 Updates come from the GitHub releases and are signed with the parish's own
 key, which the apps check before installing. Each computer chooses in

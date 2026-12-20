@@ -1,6 +1,8 @@
-// A new version of the app, downloaded in the background (updater.rs):
-// "Restart to update" in the top bar. Nothing is installed until someone
-// clicks it, so an update never interrupts a service. In EpiscoPresenter the
+// A new version of the app (updater.rs). After the start-up splash
+// (splash.js) a new version found is offered in a dialog: Upgrade now
+// downloads it, installs it and restarts; Later downloads it in the
+// background and the top bar offers "Restart to update". Nothing is
+// installed until someone says so, so an update never interrupts a service. In EpiscoPresenter the
 // offer waits while a service is on the screens (a cue taken and the
 // sanctuary not blacked out), and comes back when they are idle again.
 //
@@ -82,6 +84,79 @@ function show(info) {
   render();
 }
 
+/** The start-up offer of a new version: upgrade now, or later. */
+export function offerUpgrade(found) {
+  if (!found?.version) return;
+  const name = appName();
+  // Never in the middle of a service: download it quietly for later.
+  if (onScreen() || document.querySelector(".update-offer")) {
+    invoke("update_later").catch(() => {});
+    return;
+  }
+  const kind = found.beta ? "beta" : "full release";
+  const line = el("p.small.muted", { hidden: true }, "");
+  const bar = el("progress.update-progress", { max: 1, value: 0, hidden: true });
+  const later = el("button", {
+    onclick: () => {
+      close();
+      invoke("update_later").catch(() => {});
+      toast(`${name} ${found.version} is downloading in the background: Restart to update in the top bar when it's ready`);
+    },
+  }, "Later");
+  let stop = null;
+  const upgrade = el("button.primary", {
+    onclick: async () => {
+      upgrade.disabled = later.disabled = true;
+      upgrade.textContent = "Upgrading…";
+      bar.hidden = line.hidden = false;
+      bar.removeAttribute("value"); // moving until the size is known
+      line.textContent = `Downloading ${name} ${found.version}…`;
+      stop = await listen("episco://update-progress", (p) => {
+        if (!p?.total) return;
+        bar.max = p.total;
+        bar.value = p.received;
+        const pct = Math.min(100, Math.round((p.received / p.total) * 100));
+        line.textContent = pct >= 100 ? `Installing ${name} ${found.version}: the app will open again in a moment…` : `Downloading ${name} ${found.version}… ${pct}%`;
+      });
+      try {
+        // The app closes and opens again; it returns only on failure.
+        await invoke("update_upgrade_now");
+      } catch (e) {
+        if (typeof stop === "function") stop();
+        bar.hidden = true;
+        line.textContent = `Couldn't upgrade: ${e}. You can try again from ⚙ Settings → Updates….`;
+        upgrade.textContent = "Upgrade now";
+        later.disabled = false;
+        later.textContent = "Close";
+      }
+    },
+  }, "Upgrade now");
+  const close = () => {
+    if (typeof stop === "function") stop();
+    overlay.remove();
+  };
+  const overlay = el(
+    "div.modal-overlay.update-offer",
+    {},
+    el(
+      "div.modal",
+      { role: "dialog", "aria-modal": "true" },
+      el("h3", {}, `A new version of ${name} is available`, helpLink("Installing#updating")),
+      el("p", {}, `${name} ${found.version} (${kind}) is available. This computer has ${found.current}.`),
+      found.notes ? el("div.update-notes", {}, found.notes) : null,
+      el("p", {}, "Do you want to upgrade now?"),
+      el("p.small.muted", {}, app.mode === "planner"
+        ? "The app closes, installs the new version and opens again in about a minute."
+        : "The app and its output screens close, the new version is installed, and they open again in about a minute."),
+      bar,
+      line,
+      el("div.modal-actions", {}, later, upgrade),
+    ),
+  );
+  document.body.append(overlay);
+  upgrade.focus();
+}
+
 export async function initUpdates() {
   listen("episco://update", (info) => show(info));
   // Hidden while a service is on the screens; back when they're idle.
@@ -144,7 +219,7 @@ export async function openUpdates() {
         choice(false, "Full releases only", "tested versions, for the computer that runs Sunday's services"),
         choice(true, "Include betas", "new features to try before they're finished"),
       ),
-      el("p.small.muted", {}, `${name} looks for a newer version a few seconds after it starts, downloads it in the background, and installs it only when you click Restart to update${app.mode === "planner" ? "" : " (not offered while a service is on the screens)"}. Choosing full releases doesn't go back from a beta already installed; the next full release replaces it.`),
+      el("p.small.muted", {}, `${name} looks for a newer version each time it starts, once the parish library is up to date, and asks whether to upgrade now. Later downloads it in the background and installs it only when you click Restart to update in the top bar${app.mode === "planner" ? "" : " (not offered while a service is on the screens)"}. Choosing full releases doesn't go back from a beta already installed; the next full release replaces it.`),
       s.can_update ? null : el("p.small.warn-text", {}, "This copy of the app can't update itself: install new versions from the Releases page."),
       line,
       el("div.modal-actions", {}, check, el("button.primary", { onclick: close }, "Done")),

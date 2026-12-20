@@ -154,11 +154,12 @@ files** in its preferences. The apps also remember the list of services and
 library items on each computer and re-read only what has changed, so the
 first start after an update is the slowest.
 
-### No "Restart to update" note appears
+### No new version is offered
 
-The apps look for a newer version about ten seconds after they start, so
-leave the app open a moment. The note appears only once the new version is
-fully downloaded. If there's still nothing, install the newest version by
+The apps look for a newer version when they start, once the start-up
+splash has finished bringing the library up to date, so leave the app open
+a moment. After **Later**, the **Restart to update** note appears only once
+the new version is fully downloaded. If there's still nothing, install the newest version by
 hand from the
 [Releases page](https://github.com/dkallenberg/EpiscoPresenter/releases)
 (see [Installing](Installing#updating)).

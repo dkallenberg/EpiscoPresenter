@@ -190,6 +190,9 @@ fn copy(from: &Path, to: &Path) -> CmdResult<()> {
     if let Some(dir) = to.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
     }
+    if let Some(name) = to.file_name() {
+        crate::splash::file(&name.to_string_lossy());
+    }
     let tmp = to.with_extension("episco-part");
     std::fs::copy(from, &tmp).map_err(|e| format!("could not copy {}: {e}", from.display()))?;
     std::fs::rename(&tmp, to).map_err(|e| format!("could not replace {}: {e}", to.display()))

@@ -314,6 +314,7 @@ fn copy_dir(from: &Path, to: &Path) -> CmdResult<()> {
         if p.is_dir() {
             copy_dir(&p, &dest)?;
         } else {
+            crate::splash::file(&name.to_string_lossy());
             std::fs::copy(&p, &dest).map_err(|e| format!("could not copy {}: {e}", p.display()))?;
         }
     }
@@ -356,6 +357,9 @@ fn copy_if_newer(from: &Path, to: &Path) -> CmdResult<bool> {
     }
     if let Some(dir) = to.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    if let Some(name) = to.file_name() {
+        crate::splash::file(&name.to_string_lossy());
     }
     std::fs::copy(from, to).map_err(|e| format!("could not copy {}: {e}", from.display()))?;
     Ok(true)

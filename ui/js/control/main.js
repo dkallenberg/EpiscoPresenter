@@ -10,6 +10,7 @@ import { initHandoff, initHome, showHome } from "/js/control/home.js";
 import { initInUse, viewOnly } from "/js/control/inuse.js";
 import { initUndo } from "/js/control/undo.js";
 import { initUpdates, openUpdates } from "/js/control/update.js";
+import { initSplash } from "/js/control/splash.js";
 import { openLayouts } from "/js/control/layouts.js";
 import { openBackgroundSets } from "/js/control/bgsets.js";
 import { onArtworkChange } from "/js/backgrounds.js";
@@ -304,6 +305,7 @@ initBulletin();
 app.on(renderTopbar);
 
 if (!inTauri) {
+  initSplash();
   $("link").querySelector(".status-text").textContent = "Open this page inside the EpiscoPresenter app";
 } else {
   // EpiscoPlanner: the same window without the output screens and live controls.
@@ -324,6 +326,7 @@ if (!inTauri) {
   initInUse();
   initUndo();
   initUpdates();
+  initSplash();
   app.vocab = await invoke("vocabulary");
   let last = { service: undefined, state: undefined, link: undefined };
   connectStore((snap) => {

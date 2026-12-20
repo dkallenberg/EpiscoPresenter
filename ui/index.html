@@ -20,6 +20,21 @@
         if (theme === "day" || (!theme && matchMedia("(prefers-color-scheme: light)").matches)) document.body.classList.add("day");
       }
     </script>
+    <!-- The start-up splash (js/control/splash.js, splash.rs): shown while
+         the parish library is brought up to date, then the app looks for a
+         new version. -->
+    <div id="splash" class="splash" role="status" aria-live="polite">
+      <div class="splash-card">
+        <div class="splash-brand">EpiscoPresenter</div>
+        <div class="splash-spinner" aria-hidden="true"></div>
+        <div id="splash-step" class="splash-step">Starting…</div>
+        <div id="splash-file" class="splash-file">&nbsp;</div>
+        <button id="splash-continue" class="small splash-continue" hidden title="Start working now; the library keeps updating in the background">Continue</button>
+      </div>
+    </div>
+    <script>
+      if (window.__EPISCO_MODE__ === "planner") document.querySelector(".splash-brand").textContent = "EpiscoPlanner";
+    </script>
     <header class="topbar">
       <strong class="brand">EpiscoPresenter</strong>
       <script>
