@@ -1287,8 +1287,11 @@ fn entry(cue: &Cue, style: BulletinStyle, script: bool, root: Option<&Path>) -> 
 }
 
 /// The Word file for the bulletin's back page: the service's own, if its
-/// file is there, else the parish's.
+/// file is there, else the parish's; none if the service says so.
 fn back_page(service: &Service, parish: &ParishInfo) -> Option<PathBuf> {
+    if service.no_back_page {
+        return None;
+    }
     service
         .back_page
         .as_deref()
@@ -2902,6 +2905,39 @@ mod tests {
                 d.kind
             );
         }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_back_page_is_the_parishs_the_services_own_or_none() {
+        let dir = std::env::temp_dir().join(format!("episco-backchoice-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("media")).unwrap();
+        let (usual, own) = (dir.join("parish-back-page.docx"), dir.join("media/advent.docx"));
+        std::fs::write(&usual, b"x").unwrap();
+        std::fs::write(&own, b"x").unwrap();
+        let parish = ParishInfo { back_page: Some(usual.clone()), ..Default::default() };
+        let mut s = Service { library_root: Some(dir.clone()), ..Default::default() };
+        let page = |s: &Service| bulletin(s, &parish).back.unwrap().back_page;
+        // The parish's by default.
+        assert_eq!(page(&s), Some(usual.clone()));
+        // The service's own, if it has one.
+        s.back_page = Some("library:media/advent.docx".into());
+        assert_eq!(page(&s), Some(own));
+        // A file not there: the parish's.
+        s.back_page = Some("library:media/gone.docx".into());
+        assert_eq!(page(&s), Some(usual));
+        // None from Word: made from the parish details.
+        s.no_back_page = true;
+        assert_eq!(page(&s), None);
+        // Kept in the plan, with its own file.
+        s.back_page = Some("library:media/advent.docx".into());
+        let text = s.to_plan_toml(&dir.join("plan.toml")).unwrap();
+        assert!(
+            text.contains("no_back_page = true") && text.contains("back_page = \"library:media/advent.docx\""),
+            "{text}"
+        );
+        let back = Service::from_plan_str(&text, &dir).unwrap().service;
+        assert!(back.no_back_page && back.back_page == s.back_page);
         let _ = std::fs::remove_dir_all(dir);
     }
 }

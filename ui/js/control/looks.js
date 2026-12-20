@@ -14,6 +14,7 @@ import { parseDeck } from "/js/deck.js";
 import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, currentChoices, parishTexts, riteOf } from "/js/control/parish-texts.js";
 import { checkPrayerList } from "/js/control/prayerlist.js";
+import { backPageSetting } from "/js/control/bulletin.js";
 
 export const OUTPUTS = [
   ["sanctuary", "Sanctuary"],
@@ -465,7 +466,8 @@ export function openServiceSettings(focus) {
   };
   checkDeck();
 
-  const close = () => overlay.remove();
+  const backPage = backPageSetting();
+  const close = () => (backPage.dispose(), overlay.remove());
   const save = async () => {
     const stream_key = f.key.value === "custom" ? f.customKey.value.trim() : f.key.value;
     const ok = await call("set_service_details", {
@@ -522,6 +524,7 @@ export function openServiceSettings(focus) {
       el("p.muted.small", {}, "Shown on the live stream's welcome before the service, and at the top of the bulletin."),
       el("div.look-row", {}, row("Postlude", f.postludeTitle), row("Composer (and arranger)", f.postludeComposer)),
       el("p.muted.small", {}, "The last line of the bulletin (not on the live stream). To shorten either in the bulletin or leave it out, click its line in the Bulletin tab."),
+      backPage.node,
       el(
         "label.field.check",
         { title: "The Celebrant's and Priest's parts are labelled Bishop on the slides, bulletin and script" },

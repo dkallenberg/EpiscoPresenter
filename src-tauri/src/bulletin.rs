@@ -222,13 +222,15 @@ pub async fn bulletin_pdf(app: AppHandle, engine: State<'_, Engine>, kind: DocKi
     // Word or LibreOffice takes a moment: apart from the window.
     let booklet = kind == DocKind::Bulletin;
     let out = path.clone();
+    let word_dir = dir.clone();
     tauri::async_runtime::spawn_blocking(move || -> CmdResult<()> {
         let work = std::env::temp_dir().join(format!("episco-pdf-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&work);
         std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
         let file = work.join("bulletin.docx");
         std::fs::write(&file, docx).map_err(|e| e.to_string())?;
-        let made = crate::pdf::docx_to_pdf(&file, &work).and_then(|pdf| std::fs::read(pdf).map_err(|e| e.to_string()));
+        let made = crate::pdf::docx_to_pdf(&file, &work, &word_dir)
+            .and_then(|pdf| std::fs::read(pdf).map_err(|e| e.to_string()));
         let _ = std::fs::remove_dir_all(&work);
         let pages = made?;
         // The back page stays on the back: blank pages go before it.
@@ -435,17 +437,26 @@ pub async fn pick_service_back_page(app: AppHandle, engine: State<'_, Engine>) -
         .unwrap_or_else(|| path.to_string_lossy().into_owned());
     engine.edit_service(|s| {
         s.back_page = Some(value);
+        s.no_back_page = false;
         s.modified = true;
         Ok(())
     })?;
     Ok(true)
 }
 
-/// Goes back to the parish's back page for this service's bulletin.
+/// This service's back page: `"usual"`, the parish's (its Word file, or
+/// made from its details); `"none"`, made from the parish details, with no
+/// Word file. Its own Word file is chosen with `pick_service_back_page`.
 #[tauri::command]
-pub fn clear_service_back_page(engine: State<'_, Engine>) -> CmdResult<()> {
+pub fn set_service_back_page(engine: State<'_, Engine>, mode: String) -> CmdResult<()> {
+    let none = match mode.as_str() {
+        "usual" => false,
+        "none" => true,
+        _ => return Err(format!("no such back page choice: {mode}")),
+    };
     engine.edit_service(|s| {
         s.back_page = None;
+        s.no_back_page = none;
         s.modified = true;
         Ok(())
     })

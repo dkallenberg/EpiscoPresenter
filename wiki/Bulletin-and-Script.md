@@ -180,15 +180,9 @@ beyond what the parish's use of the translation allows.
   folder is copied into its `media` folder, so every computer has it.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
-* **Back page…** takes a page laid out in Word (announcements, the week's
-  calendar, a map: a `.docx` file) as the bulletin's last page, in place of
-  the welcome and contact details made from Parish details. Its own fonts,
-  styles, lists, tables and pictures come with it. One from outside the
-  library folder is copied into its `media` folder. **Edit in Word** opens
-  it to change; the preview shows the change once it is saved there.
-  **✕ Usual back page** goes back to the parish's. Parish details can hold
-  a usual back page from Word for every service. Keep it to one page: more
-  carries on over the next.
+* **Edit back page in Word** (shown when the back page comes from a Word
+  file) opens it in Word to change; the preview shows the change once it
+  is saved there.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -199,29 +193,35 @@ beyond what the parish's use of the translation allows.
   exact: check in Word before printing if a break matters.
 * **Service time** goes on the cover, e.g. *November 9, 2025 at 8 o'clock in
   the morning*, with the Sunday's name from the date.
-* **Export to Word** saves a `.docx` (in the library's `bulletins` folder,
+* **Download** (the **⤓ ▾** button at the right) opens a menu with the
+  two ways to save the bulletin, below.
+* **Word document (.docx)** saves a `.docx` (in the library's `bulletins` folder,
   named like `2025-11-09 0800 Bulletin.docx`) and opens it. It's set up for
   **book fold**: Word shows one page at a time and prints two on each side
   of the sheet, in booklet order. Print on both sides, flipping on the short
   edge, and fold the stack in half. Make last touches in Word if you like.
   Print from Word itself: book fold is a Word setting, and other programs
   may not keep it.
-* **PDF for printing** saves a PDF ready to print (named like
+* **PDF for printing** (in the same menu) saves a PDF ready to print (named like
   `2025-11-09 0800 Bulletin (booklet).pdf`) and opens it: each side of the
   sheet has two pages side by side, in booklet order. Print it at actual
   size on both sides, flipping on the short edge, and fold the stack in
   half. Blank pages, if the pages don't fill the last sheet, go just before
   the back page, so it stays on the back. The PDF is made from the Word file
   by Microsoft Word if it is on the computer, else by LibreOffice (free,
-  from libreoffice.org); one of them is needed. The script's **PDF** has a
-  page to each page.
+  from libreoffice.org); one of them is needed. On a Mac, Word works in a
+  **Word PDF** folder in the library's `bulletins` folder (its two files
+  are written over each time). The first time, the Mac may ask to let
+  EpiscoPlanner control Word, and Word may ask to **Grant File Access**:
+  allow both, choosing the **Word PDF** folder if Word asks for one, and
+  it won't ask again. The script's **PDF** has a page to each page.
 
 ## The script
 
 The **Script** tab has every word of every item, the rubrics in red, in
 large type on letter paper, with the Great Thanksgiving starting a new
-page. Its page breaks show as the bulletin's do. **Export to Word** works
-the same way.
+page. Its page breaks show as the bulletin's do. Its **⤓ ▾** menu has
+**Word document (.docx)** and **PDF** and works the same way.
 
 **Hymns in the script** have the bulletin's choices. Click a hymn on the
 Script tab and choose in the bar above it: **Reference line**, **Full
@@ -277,7 +277,32 @@ wording](Prayer-List).
 ## Parish details
 
 **⚙ Settings → Parish details…** sets what prints on the cover and back
-page: the parish's name, logo, address, staff, regular services, music
-licence notice and a welcome for visitors. You can also choose whether
-speaker labels (*People*, *Celebrant*…) print once per block or on every
-paragraph.
+page. Its tabs:
+
+* **Parish**: the parish's name, place, address, phone, website, email and
+  logo.
+* **Bulletin**: the cover title, how the logo sits on the cover, the
+  paper, whether speaker labels (*People*, *Celebrant*…) print once per
+  block or on every paragraph, the back page from a Word file, the welcome
+  for visitors and the music licence notice.
+* **Services**, **Staff & preachers** and **Prayer list**.
+
+### The back page
+
+The bulletin's last page is the parish's back page from Word, if Parish
+details → Bulletin has one (**Back page from a Word file**); without one,
+the welcome and contact details made from Parish details. Each service can
+change this in **⚙ Settings → Service settings → Bulletin back page**:
+
+* **The parish's** (the usual).
+* **A Word file for this service…**: a page laid out in Word
+  (announcements, the week's calendar, a map: a `.docx` file) for this
+  service only. One from outside the library folder is copied into its
+  `media` folder.
+* **No Word page**: the welcome and contact details made from Parish
+  details, even if the parish has a Word file.
+
+A Word page keeps its own fonts, styles, columns, lists, tables and
+pictures, on the bulletin's page size. **Edit in Word** (there, and in the
+Bulletin tab) opens the one in use to change; the preview shows the change
+once it is saved there. Keep it to one page: more carries on over the next.

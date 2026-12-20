@@ -45,6 +45,57 @@ function units(doc) {
   return out;
 }
 
+/** A back page's columns from Word (backpage.rs), laid out as Word lays
+ *  them: each its own width; filled in turn to the foot of the page, or
+ *  balanced when another section follows. `room` is the page's height. */
+function layoutColumns(doc, room) {
+  const back = doc.querySelector("footer.back.from-word");
+  if (!back) return;
+  for (const box of back.querySelectorAll(".bk-cols[data-cols]")) {
+    // Undone first: the blocks back in one column, to measure.
+    const blocks = [...box.querySelectorAll(":scope > .bk-col > *"), ...box.querySelectorAll(":scope > :not(.bk-col)")];
+    box.replaceChildren(...blocks);
+    box.style.columnCount = "";
+    box.style.display = "flex";
+    box.style.alignItems = "flex-start";
+    const n = Number(box.dataset.cols) || 2;
+    const twip = 1 / 15; // CSS pixels to the twip
+    const given = (box.dataset.widths ?? "").split(" ").filter(Boolean).map((x) => x.split(":").map(Number));
+    const space = (Number(box.dataset.space) || 720) * twip;
+    const width = box.clientWidth;
+    const cols = [];
+    for (let i = 0; i < n; i++) {
+      const [w, gap] = given[i] ?? [];
+      const col = document.createElement("div");
+      col.className = "bk-col";
+      col.style.flex = "none";
+      col.style.width = `${w ? w * twip : (width - space * (n - 1)) / n}px`;
+      if (i < n - 1) col.style.marginRight = `${gap ? gap * twip : space}px`;
+      cols.push(col);
+    }
+    box.replaceChildren(...cols);
+    // Word fills a page's last section's columns in turn, to the foot of
+    // the page (the back page starts a page); else it balances them.
+    const top = box.getBoundingClientRect().top - back.getBoundingClientRect().top;
+    const left = Math.max(0, room - (top % room));
+    let height = left;
+    if (box.dataset.fill === "balance") {
+      cols[0].append(...blocks);
+      height = Math.min(left, cols[0].getBoundingClientRect().height / n + 1);
+      cols[0].replaceChildren();
+    }
+    let i = 0;
+    for (const b of blocks) {
+      cols[i].append(b);
+      if (i < n - 1 && cols[i].getBoundingClientRect().height > height + 0.5 && cols[i].children.length > 1) {
+        b.remove();
+        i += 1;
+        cols[i].append(b);
+      }
+    }
+  }
+}
+
 /** Takes away the marks and blank space of the last time. */
 export function clearPages(page) {
   for (const n of page.querySelectorAll(".page-fill, .page-mark")) n.remove();
@@ -59,6 +110,7 @@ export function paginate(page, kind) {
   // Not drawn (its tab not showing): nothing to measure.
   if (!doc || !page.offsetParent) return;
   const H = pageInches(kind, doc) * IN;
+  layoutColumns(doc, H);
   const origin = () => page.getBoundingClientRect().top;
   const box = (n) => {
     const r = n.getBoundingClientRect();

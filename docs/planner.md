@@ -120,7 +120,7 @@ bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded
 into 5½ × 8½ pages; also in Parish details),
-**B** / **I**, **Reading texts…**, **Parish details…**, **PDF for printing** (a booklet, made with Word or LibreOffice) and **Export to Word**.
+**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice).
 
 **To do**, beside the page, lists what the service still needs: the
 parish's name and details, the service time, the announcements' Google
@@ -248,9 +248,12 @@ do ✓" when it is ready.
 * **Day and night**: **⚙ Settings → Day colours / Night colours** switches the planner's colours
   (at first it follows the computer's setting). EpiscoPresenter is always
   dark.
-* **Parish details…**: name, place, cover title, logo (PNG or JPEG),
-  address, phone, website, email, the music licence notice and a welcome
-  for visitors; its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
+* **Parish details…**: its **Parish** tab has the name, place, address,
+  phone, website, email and logo (PNG or JPEG); its **Bulletin** tab the
+  cover title, cover logo, paper, speaker labels, the back page from a Word
+  file, the welcome for visitors and the music licence notice. A service
+  can use its own Word back page, or none, in **Service settings → Bulletin
+  back page**. Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
   clergy, staff and regular preachers (title, name, position), each with a
   **Preaches** tick for those offered as a sermon's preacher; an older
   parish file's Rector, Assistant and Bishop are carried into it. They print on the cover and back page and are kept in

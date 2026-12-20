@@ -40,6 +40,13 @@ pub struct BackPage {
     pub namespaces: Vec<(String, String)>,
     /// Prefixes Word may ignore (`mc:Ignorable`).
     pub ignorable: Vec<String>,
+    /// The same for its styles (Word's newer settings, `w14:`…, are in them).
+    pub style_namespaces: Vec<(String, String)>,
+    pub style_ignorable: Vec<String>,
+    /// The settings of its last section (`<w:sectPr>`, at the end of the
+    /// body): its margins and columns. Those of any section before it are in
+    /// the body, as Word has them.
+    pub last_section: Option<String>,
     /// Relationships of the document to the parts below (pictures, links).
     pub rels: Vec<Rel>,
     /// Parts to add, by their path in the package (`word/media/…`).
@@ -442,6 +449,10 @@ fn default_paragraph_style(body: &str, id: &str) -> String {
             at = after;
             continue;
         }
+        // (Any space after the tag kept, before what goes in.)
+        let rest = &body[after..];
+        let space = rest.len() - rest.trim_start().len();
+        let after = after + space;
         out.push_str(&body[s..after]);
         at = after;
         let rest = &body[after..];
@@ -468,28 +479,23 @@ fn default_paragraph_style(body: &str, id: &str) -> String {
     out
 }
 
-/// The body's content, without its sections' settings and what refers to
-/// parts not taken (notes, comments).
+/// The body's content, with its sections' settings (columns, margins) but
+/// without what refers to parts not taken (notes, comments).
 fn body_of(document: &str) -> Result<String, String> {
     let s = find_tag(document, 0, "w:body").ok_or("it has no text")?;
     let body = inner(&document[s..element_end(document, s, "w:body")], "w:body");
     let mut body = body.to_string();
-    for name in [
-        "w:sectPr",
-        "w:footnoteReference",
-        "w:endnoteReference",
-        "w:commentRangeStart",
-        "w:commentRangeEnd",
-        "w:commentReference",
-    ] {
+    for name in
+        ["w:footnoteReference", "w:endnoteReference", "w:commentRangeStart", "w:commentRangeEnd", "w:commentReference"]
+    {
         body = strip(&body, name);
     }
     Ok(body)
 }
 
 /// The namespace declarations of the root element of `xml`.
-fn namespaces(xml: &str) -> (Vec<(String, String)>, Vec<String>) {
-    let Some(start) = xml.find("<w:document").or_else(|| xml.find("<w:")) else {
+fn namespaces(xml: &str, root: &str) -> (Vec<(String, String)>, Vec<String>) {
+    let Some(start) = find_tag(xml, 0, root) else {
         return (Vec::new(), Vec::new());
     };
     let tag = &xml[start..open_end(xml, start).0];
@@ -551,12 +557,16 @@ impl BackPage {
         let main = pkg.main()?;
         let (dir, _) = split(&main);
         let document = pkg.text(&main).unwrap_or_default();
-        let (ns, ignorable) = namespaces(&document);
+        let (ns, ignorable) = namespaces(&document, "w:document");
         let mut body = body_of(&document)?;
         let mut out = BackPage { namespaces: ns.clone(), ignorable, ..Default::default() };
 
         // Its styles, renamed.
-        let styles = pkg.related(&main, "/styles").and_then(|p| pkg.text(&p)).map(|x| read_styles(&x));
+        let styles_xml = pkg.related(&main, "/styles").and_then(|p| pkg.text(&p));
+        if let Some(x) = &styles_xml {
+            (out.style_namespaces, out.style_ignorable) = namespaces(x, "w:styles");
+        }
+        let styles = styles_xml.map(|x| read_styles(&x));
         if let Some(st) = &styles {
             body = rename_vals(&body, &STYLE_REFS, &st.renamed);
             out.styles = st.for_bulletin();
@@ -568,7 +578,7 @@ impl BackPage {
         let rels = pkg.rels(&main);
         let prefix = rel_prefix(&ns);
         let mut new_ids: HashMap<String, String> = HashMap::new();
-        let mut known_ext: HashSet<String> = HashSet::new();
+        let mut copied: HashSet<String> = HashSet::new();
         for (_, _, id) in rel_ids(&body, &prefix) {
             if new_ids.contains_key(&id) {
                 continue;
@@ -586,23 +596,8 @@ impl BackPage {
                 new_ids.insert(id, new_id);
                 continue;
             }
-            let path = join(dir, target);
-            let Some(bytes) = pkg.files.get(&path) else { continue };
-            let file = split(&path).1;
-            let new_target =
-                if kind.ends_with("/image") { format!("media/bk{n}-{file}") } else { format!("bk/{n}-{file}") };
-            let new_path = format!("word/{new_target}");
-            let ext = file.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
-            if let Some(ct) = pkg.content_type(&path) {
-                if kind.ends_with("/image") {
-                    if known_ext.insert(ext.clone()) {
-                        out.defaults.push((ext, ct));
-                    }
-                } else {
-                    out.overrides.push((format!("/{new_path}"), ct));
-                }
-            }
-            out.parts.push((new_path, bytes.clone()));
+            let Some(new_path) = copy_part(&pkg, &join(dir, target), &mut out, &mut copied) else { continue };
+            let new_target = new_path.strip_prefix("word/").unwrap_or(&new_path).to_string();
             out.rels.push(Rel { id: new_id.clone(), kind: kind.clone(), target: new_target, external: false });
             new_ids.insert(id, new_id);
         }
@@ -621,6 +616,8 @@ impl BackPage {
                     None => x,
                 };
                 out.parts.push(("word/numbering.xml".into(), x.into_bytes()));
+                // Its pictures (picture bullets), apart from the bulletin's.
+                copy_rels(&pkg, &path, "word/_rels/numbering.xml.rels", &mut out, &mut copied);
                 out.rels.push(Rel {
                     id: format!("rId{PREFIX}Numbering"),
                     kind: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering".into(),
@@ -637,6 +634,7 @@ impl BackPage {
         if let Some(path) = pkg.related(&main, "/theme") {
             if let Some(b) = pkg.files.get(&path) {
                 out.parts.push(("word/theme/theme1.xml".into(), b.clone()));
+                copy_rels(&pkg, &path, "word/theme/_rels/theme1.xml.rels", &mut out, &mut copied);
                 out.rels.push(Rel {
                     id: format!("rId{PREFIX}Theme"),
                     kind: "http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme".into(),
@@ -651,8 +649,144 @@ impl BackPage {
         }
 
         // Its drawings' ids, apart from the bulletin's own.
-        out.body = renumber_drawings(&body);
+        let body = renumber_drawings(&body);
+        // Its sections: the first starts a new page (the back page), the
+        // last's settings apart, to end the bulletin's body.
+        let body = first_section_on_a_new_page(&body);
+        let (body, last) = split_last_section(&body);
+        out.body = body;
+        out.last_section = last;
         Ok(out)
+    }
+}
+
+/// Where a part of the Word file goes in the bulletin's: under `word/bk/`,
+/// its place below `word/` kept, so the parts it refers to by relative
+/// paths (a chart's workbook) are where it looks for them.
+fn mirror(path: &str) -> Option<String> {
+    path.strip_prefix("word/").filter(|p| !p.is_empty()).map(|p| format!("word/bk/{p}"))
+}
+
+/// Adds part `src` (and the parts it refers to) to the back page, with its
+/// content type. Returns its new path.
+fn copy_part(pkg: &Package, src: &str, out: &mut BackPage, copied: &mut HashSet<String>) -> Option<String> {
+    let new = mirror(src)?;
+    let bytes = pkg.files.get(src)?;
+    if !copied.insert(src.to_string()) {
+        return Some(new);
+    }
+    out.parts.push((new.clone(), bytes.clone()));
+    if let Some(ct) = pkg.content_type(src) {
+        let ext = src.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+        // By its extension, if the file says so for all of them.
+        let by_ext =
+            pkg.text("[Content_Types].xml").is_some_and(|t| {
+                elements(&t, "Default")
+                    .into_iter()
+                    .any(|r| attr(&t[r], "Extension").is_some_and(|e| e.eq_ignore_ascii_case(&ext)))
+            }) && !pkg.text("[Content_Types].xml").is_some_and(|t| t.contains(&format!("PartName=\"/{src}\"")));
+        if by_ext {
+            if !out.defaults.iter().any(|(e, _)| *e == ext) {
+                out.defaults.push((ext, ct));
+            }
+        } else {
+            out.overrides.push((format!("/{new}"), ct));
+        }
+    }
+    // Its own relationships, as they are (the paths below it are kept).
+    let (dir, file) = split(src);
+    let rels_src = join(dir, &format!("_rels/{file}.rels"));
+    if let (Some(rels), Some(rels_new)) = (pkg.files.get(&rels_src), mirror(&rels_src)) {
+        out.parts.push((rels_new, rels.clone()));
+        for (_, target, external) in pkg.rels(src).into_values() {
+            if !external {
+                copy_part(pkg, &join(dir, &target), out, copied);
+            }
+        }
+    }
+    Some(new)
+}
+
+/// Writes the relationships of a part put at its usual place (lists, the
+/// theme) as `rels_path`, the parts they name copied under `word/bk/`.
+fn copy_rels(pkg: &Package, src: &str, rels_path: &str, out: &mut BackPage, copied: &mut HashSet<String>) {
+    let rels = pkg.rels(src);
+    if rels.is_empty() {
+        return;
+    }
+    let (dir, _) = split(src);
+    let mut x = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
+    );
+    for (id, (kind, target, external)) in rels {
+        let (target, mode) = if external {
+            (target, " TargetMode=\"External\"")
+        } else {
+            match copy_part(pkg, &join(dir, &target), out, copied) {
+                Some(new) => (format!("/{new}"), ""),
+                None => continue,
+            }
+        };
+        let esc = |s: &str| s.replace('&', "&amp;").replace('"', "&quot;");
+        x.push_str(&format!(
+            "<Relationship Id=\"{}\" Type=\"{}\" Target=\"{}\"{mode}/>",
+            esc(&id),
+            esc(&kind),
+            esc(&target)
+        ));
+    }
+    x.push_str("</Relationships>");
+    out.parts.push((rels_path.to_string(), x.into_bytes()));
+}
+
+/// The body without the settings of its last section (the `<w:sectPr>`
+/// after its last paragraph), and those settings.
+fn split_last_section(body: &str) -> (String, Option<String>) {
+    let mut at = 0;
+    let mut last = None;
+    // The last section's settings are the body's own: not in a paragraph.
+    while let Some(s) = ["w:p", "w:tbl", "w:sdt", "w:sectPr"]
+        .iter()
+        .filter_map(|n| find_tag(body, at, n).map(|i| (i, *n)))
+        .min_by_key(|(i, _)| *i)
+    {
+        let e = element_end(body, s.0, s.1);
+        if s.1 == "w:sectPr" {
+            last = Some(s.0..e);
+        }
+        at = e;
+    }
+    match last {
+        Some(r) => (format!("{}{}", &body[..r.start], &body[r.end..]), Some(body[r].to_string())),
+        None => (body.to_string(), None),
+    }
+}
+
+/// The body with its first section starting a new page (not carrying on
+/// from the bulletin's last), whatever it was set to.
+fn first_section_on_a_new_page(body: &str) -> String {
+    let Some(s) = find_tag(body, 0, "w:sectPr") else { return body.to_string() };
+    let e = element_end(body, s, "w:sectPr");
+    format!("{}{}{}", &body[..s], strip(&body[s..e], "w:type"), &body[e..])
+}
+
+impl BackPage {
+    /// The body and its last section's settings for pages of `pg_size`
+    /// (a `<w:pgSz/>`): the bulletin's pages, whatever size the file's were.
+    pub fn for_page(&self, pg_size: &str) -> (String, Option<String>) {
+        let fit = |x: &str| {
+            let mut out = String::with_capacity(x.len());
+            let mut at = 0;
+            while let Some(s) = find_tag(x, at, "w:pgSz") {
+                out.push_str(&x[at..s]);
+                out.push_str(pg_size);
+                at = element_end(x, s, "w:pgSz");
+            }
+            out.push_str(&x[at..]);
+            out
+        };
+        (fit(&self.body), self.last_section.as_deref().map(fit))
     }
 }
 
@@ -920,11 +1054,33 @@ impl Preview<'_> {
         };
         let emu = |k: &str| val(drawing, "wp:extent", k).and_then(|v| v.parse::<u64>().ok()).map(|v| v / 9525);
         let (w, h) = (emu("cx").unwrap_or(100), emu("cy").unwrap_or(100));
-        let block = find_tag(drawing, 0, "wp:anchor").is_some();
+        let src = format!("data:{mime};base64,{}", base64(bytes));
+        let Some(a) = find_tag(drawing, 0, "wp:anchor") else {
+            return format!("<img class=\"bk-pic\" style=\"width:{w}px;height:{h}px\" src=\"{src}\" alt=\"\">");
+        };
+        let anchor = &drawing[a..];
+        // Floating over the text (no wrapping): where Word puts it, from its
+        // paragraph, taking no room. Else on a line of its own.
+        let floating = ["wp:wrapNone", "wp:wrapThrough", "wp:wrapTight", "wp:wrapSquare"]
+            .iter()
+            .any(|t| find_tag(anchor, 0, t).is_some());
+        if !floating {
+            return format!(
+                "<img class=\"bk-pic anchored\" style=\"width:{w}px;height:{h}px\" src=\"{src}\" alt=\"\">"
+            );
+        }
+        let offset = |axis: &str| -> i64 {
+            first(anchor, axis)
+                .and_then(|p| first(p, "wp:posOffset"))
+                .and_then(|o| inner(o, "wp:posOffset").trim().parse::<i64>().ok())
+                .map(|v| v / 9525)
+                .unwrap_or(0)
+        };
+        let (x, y) = (offset("wp:positionH"), offset("wp:positionV"));
+        // Text wrapping around it (square, tight): beside it, at its side.
+        let side = if find_tag(anchor, 0, "wp:wrapNone").is_some() { "" } else { " beside" };
         format!(
-            "<img class=\"bk-pic{}\" style=\"width:{w}px;height:{h}px\" src=\"data:{mime};base64,{}\" alt=\"\">",
-            if block { " anchored" } else { "" },
-            base64(bytes)
+            "<img class=\"bk-pic floating{side}\" style=\"width:{w}px;height:{h}px;left:{x}px;top:{y}px\" src=\"{src}\" alt=\"\">"
         )
     }
 }
@@ -937,6 +1093,7 @@ pub fn preview_html(bytes: &[u8]) -> Result<String, String> {
     let (dir, _) = split(&main);
     let document = pkg.text(&main).unwrap_or_default();
     let body = body_of(&document)?;
+    let (body, last) = split_last_section(&body);
     let styles_xml = pkg.related(&main, "/styles").and_then(|p| pkg.text(&p)).unwrap_or_default();
     let st = read_styles(&styles_xml);
     let mut styles = HashMap::new();
@@ -973,7 +1130,54 @@ pub fn preview_html(bytes: &[u8]) -> Result<String, String> {
     }
     let p = Preview { styles, defaults, default_para, images };
     let mut out = String::new();
-    p.blocks(&body, &mut out);
+    // Each section, in its columns (as many as Word has, of equal width:
+    // near enough).
+    let mut at = 0;
+    while at < body.len() {
+        let (end, sect) = match find_tag(&body, at, "w:sectPr") {
+            Some(s) => {
+                // The paragraph that holds the settings ends the section.
+                let e = element_end(&body, s, "w:sectPr");
+                let close = body[e..].find("</w:p>").map(|i| e + i + 6).unwrap_or(body.len());
+                (close, Some(body[s..e].to_string()))
+            }
+            None => (body.len(), last.clone()),
+        };
+        let part = &body[at..end];
+        let columns = sect
+            .as_deref()
+            .and_then(|x| val(x, "w:cols", "w:num"))
+            .and_then(|n| n.parse::<u32>().ok())
+            .filter(|n| *n > 1);
+        match columns {
+            Some(n) => {
+                let x = sect.as_deref().unwrap_or("");
+                let gap = val(x, "w:cols", "w:space").and_then(|v| v.parse::<u32>().ok()).unwrap_or(720);
+                // Each column's width and the space after it, if not equal
+                // (pages.js lays them out as Word does: filled in turn, or
+                // balanced when another section follows on the page).
+                let cols = first(x, "w:cols").unwrap_or("");
+                let widths: Vec<String> = elements(cols, "w:col")
+                    .into_iter()
+                    .map(|r| {
+                        let c = &cols[r];
+                        format!("{}:{}", attr(c, "w:w").unwrap_or_default(), attr(c, "w:space").unwrap_or_default())
+                    })
+                    .collect();
+                let last_section = end >= body.len();
+                out.push_str(&format!(
+                    "<div class=\"bk-cols\" data-cols=\"{n}\" data-space=\"{gap}\" data-widths=\"{}\" data-fill=\"{}\" style=\"column-count:{n};column-gap:{}pt\">",
+                    widths.join(" "),
+                    if last_section { "auto" } else { "balance" },
+                    gap as f32 / 20.0
+                ));
+                p.blocks(&strip(part, "w:sectPr"), &mut out);
+                out.push_str("</div>");
+            }
+            None => p.blocks(&strip(part, "w:sectPr"), &mut out),
+        }
+        at = end;
+    }
     Ok(out)
 }
 
@@ -1043,9 +1247,12 @@ pub(crate) mod tests {
         assert!(b.body.contains("<w:p><w:pPr><w:pStyle w:val=\"BkNormal\"/></w:pPr></w:p>"), "{}", b.body);
         // Its page settings and its notes are not taken.
         assert!(!b.body.contains("sectPr") && !b.body.contains("footnoteReference"));
+        assert_eq!(b.last_section.as_deref(), Some("<w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr>"));
+        let (_, last) = b.for_page("<w:pgSz w:w=\"10080\" w:h=\"12240\"/>");
+        assert_eq!(last.as_deref(), Some("<w:sectPr><w:pgSz w:w=\"10080\" w:h=\"12240\"/></w:sectPr>"));
         // The picture and the link, under new ids.
         assert!(b.body.contains("r:embed=\"rIdBk") && b.body.contains("r:id=\"rIdBk"), "{}", b.body);
-        assert!(b.parts.iter().any(|(p, _)| p.starts_with("word/media/bk") && p.ends_with("image1.png")));
+        assert!(b.parts.iter().any(|(p, _)| p == "word/bk/media/image1.png"));
         assert!(b.rels.iter().any(|r| r.external && r.target == "https://example.org/?a=1&amp;b=2"));
         assert!(b.body.contains("<wp:docPr id=\"5001\""));
         assert!(b.namespaces.iter().any(|(p, _)| p == "w14") && b.ignorable == ["w14"]);

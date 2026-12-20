@@ -218,7 +218,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::bulletin_export,
             bulletin::bulletin_pdf,
             bulletin::pick_service_back_page,
-            bulletin::clear_service_back_page,
+            bulletin::set_service_back_page,
             bulletin::open_back_page,
             bulletin::parish_pick_back_page,
             bulletin::bulletin_styles,
