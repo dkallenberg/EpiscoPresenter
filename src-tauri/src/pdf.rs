@@ -156,8 +156,7 @@ fn with_word(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
         run(cmd)?;
         if !output.is_file() {
             return Err(
-                "Word made no PDF (if Word asked for access to the Word PDF folder, allow it and try again)"
-                    .into(),
+                "Word made no PDF (if Word asked for access to the Word PDF folder, allow it and try again)".into()
             );
         }
         let pdf = docx.with_extension("pdf");

@@ -437,17 +437,26 @@ pub async fn pick_service_back_page(app: AppHandle, engine: State<'_, Engine>) -
         .unwrap_or_else(|| path.to_string_lossy().into_owned());
     engine.edit_service(|s| {
         s.back_page = Some(value);
+        s.no_back_page = false;
         s.modified = true;
         Ok(())
     })?;
     Ok(true)
 }
 
-/// Goes back to the parish's back page for this service's bulletin.
+/// This service's back page: `"usual"`, the parish's (its Word file, or
+/// made from its details); `"none"`, made from the parish details, with no
+/// Word file. Its own Word file is chosen with `pick_service_back_page`.
 #[tauri::command]
-pub fn clear_service_back_page(engine: State<'_, Engine>) -> CmdResult<()> {
+pub fn set_service_back_page(engine: State<'_, Engine>, mode: String) -> CmdResult<()> {
+    let none = match mode.as_str() {
+        "usual" => false,
+        "none" => true,
+        _ => return Err(format!("no such back page choice: {mode}")),
+    };
     engine.edit_service(|s| {
         s.back_page = None;
+        s.no_back_page = none;
         s.modified = true;
         Ok(())
     })

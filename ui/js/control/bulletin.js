@@ -119,18 +119,28 @@ function makeView(kind) {
     kind === "bulletin"
       ? el("button.doc-cover-reset", { hidden: true, onclick: () => call("clear_service_cover_image"), title: "Use the parish logo on the cover again" }, "✕ Parish logo")
       : null;
-  // The back page: from a Word file, the service's own or the parish's.
-  const backPick =
+  // The back page: the parish's (its Word file by default), this
+  // service's own Word file, or none from Word (made from the details).
+  const back =
     kind === "bulletin"
-      ? el("button.doc-back-pick", { onclick: () => call("pick_service_back_page"), title: "Choose a Word file (.docx) laid out as this service's back page, in place of the parish's" }, "Back page…")
+      ? el("select.doc-back", {
+          title: "The bulletin's last page: the parish's Word file (set in Parish details), a Word file for this service only, or none (made from the parish details)",
+          onchange: async () => {
+            const choice = back.value;
+            if (choice === "choose") {
+              // Back to the choice as it was until a file is chosen.
+              back.value = back.dataset.was ?? "usual";
+              await call("pick_service_back_page");
+            } else if (choice !== "own") {
+              await call("set_service_back_page", { mode: choice });
+            }
+          },
+        })
       : null;
+  const backPick = back ? el("label.field.inline", {}, el("span", {}, "Back page"), back) : null;
   const backEdit =
     kind === "bulletin"
       ? el("button.doc-back-edit", { hidden: true, onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved" }, "Edit in Word")
-      : null;
-  const backReset =
-    kind === "bulletin"
-      ? el("button.doc-back-reset", { hidden: true, onclick: () => call("clear_service_back_page"), title: "Use the parish's usual back page again" }, "✕ Usual back page")
       : null;
   const toolbar = el(
     "div.doc-toolbar",
@@ -143,7 +153,6 @@ function makeView(kind) {
     coverReset,
     backPick,
     backEdit,
-    backReset,
     paper
       ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
       : el(
@@ -192,7 +201,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, backPick, backEdit, backReset, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, back, backEdit, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -340,12 +349,19 @@ async function renderTodo(v) {
     const name = s.cover_image?.split("/").pop();
     v.coverPic.textContent = name ? `Cover: ${name}` : "Cover picture…";
   }
-  if (v.backPick) {
-    const own = s.back_page?.split(/[\\/]/).pop();
+  if (v.back) {
+    const own = !s.no_back_page && s.back_page?.split(/[\\/]/).pop();
     const usual = parish.back_page?.split(/[\\/]/).pop();
-    v.backReset.hidden = !own;
-    v.backEdit.hidden = !own && !usual;
-    v.backPick.textContent = own ? `Back page: ${own}` : usual ? `Back page: ${usual} (usual)` : "Back page…";
+    const now = s.no_back_page ? "none" : own ? "own" : "usual";
+    v.back.replaceChildren(
+      el("option", { value: "usual" }, usual ? `Parish's: ${usual}` : "Parish's: from Parish details"),
+      own ? el("option", { value: "own" }, `This service's: ${own}`) : null,
+      el("option", { value: "choose" }, own ? "Another Word file for this service…" : "A Word file for this service…"),
+      el("option", { value: "none" }, "No Word page (from Parish details)"),
+    );
+    v.back.value = now;
+    v.back.dataset.was = now;
+    v.backEdit.hidden = now === "none" || (!own && !usual);
   }
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).

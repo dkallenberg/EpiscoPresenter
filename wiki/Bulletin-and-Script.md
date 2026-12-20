@@ -180,15 +180,21 @@ beyond what the parish's use of the translation allows.
   folder is copied into its `media` folder, so every computer has it.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
-* **Back page…** takes a page laid out in Word (announcements, the week's
-  calendar, a map: a `.docx` file) as the bulletin's last page, in place of
-  the welcome and contact details made from Parish details. Its own fonts,
-  styles, lists, tables and pictures come with it. One from outside the
-  library folder is copied into its `media` folder. **Edit in Word** opens
-  it to change; the preview shows the change once it is saved there.
-  **✕ Usual back page** goes back to the parish's. Parish details can hold
-  a usual back page from Word for every service. Keep it to one page: more
-  carries on over the next.
+* **Back page** sets the bulletin's last page for this service:
+  * **Parish's** (the usual): the parish's back page from Word, chosen in
+    Parish details (**Back page from a Word file**); without one, the
+    welcome and contact details made from Parish details.
+  * **A Word file for this service…**: a page laid out in Word
+    (announcements, the week's calendar, a map: a `.docx` file) for this
+    service only. One from outside the library folder is copied into its
+    `media` folder.
+  * **No Word page**: the welcome and contact details made from Parish
+    details, even if the parish has a Word file.
+
+  A Word page keeps its own fonts, styles, columns, lists, tables and
+  pictures, on the bulletin's page size. **Edit in Word** opens the one in
+  use to change; the preview shows the change once it is saved there. Keep
+  it to one page: more carries on over the next.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
