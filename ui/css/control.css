@@ -374,6 +374,8 @@ select.overridden, .bg-button.overridden { border-color: var(--accent); }
   max-height: calc(100vh - 32px); overflow-y: auto; }
 .modal > .modal-actions { position: sticky; bottom: -18px; margin: 6px -20px -18px; padding: 10px 20px 18px; background: var(--panel); border-top: 1px solid transparent; }
 .modal h3 { margin: 0 0 4px; }
+/* A tall box scrolls rather than squeezing its parts (tabs were cut short). */
+.modal > .seg, .modal > .parish-pane { flex-shrink: 0; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 
 /* ---------- library ---------- */

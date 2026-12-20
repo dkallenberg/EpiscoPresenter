@@ -180,21 +180,9 @@ beyond what the parish's use of the translation allows.
   folder is copied into its `media` folder, so every computer has it.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
-* **Back page** sets the bulletin's last page for this service:
-  * **Parish's** (the usual): the parish's back page from Word, chosen in
-    Parish details (**Back page from a Word file**); without one, the
-    welcome and contact details made from Parish details.
-  * **A Word file for this service…**: a page laid out in Word
-    (announcements, the week's calendar, a map: a `.docx` file) for this
-    service only. One from outside the library folder is copied into its
-    `media` folder.
-  * **No Word page**: the welcome and contact details made from Parish
-    details, even if the parish has a Word file.
-
-  A Word page keeps its own fonts, styles, columns, lists, tables and
-  pictures, on the bulletin's page size. **Edit in Word** opens the one in
-  use to change; the preview shows the change once it is saved there. Keep
-  it to one page: more carries on over the next.
+* **Edit back page in Word** (shown when the back page comes from a Word
+  file) opens it in Word to change; the preview shows the change once it
+  is saved there.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -289,7 +277,32 @@ wording](Prayer-List).
 ## Parish details
 
 **⚙ Settings → Parish details…** sets what prints on the cover and back
-page: the parish's name, logo, address, staff, regular services, music
-licence notice and a welcome for visitors. You can also choose whether
-speaker labels (*People*, *Celebrant*…) print once per block or on every
-paragraph.
+page. Its tabs:
+
+* **Parish**: the parish's name, place, address, phone, website, email and
+  logo.
+* **Bulletin**: the cover title, how the logo sits on the cover, the
+  paper, whether speaker labels (*People*, *Celebrant*…) print once per
+  block or on every paragraph, the back page from a Word file, the welcome
+  for visitors and the music licence notice.
+* **Services**, **Staff & preachers** and **Prayer list**.
+
+### The back page
+
+The bulletin's last page is the parish's back page from Word, if Parish
+details → Bulletin has one (**Back page from a Word file**); without one,
+the welcome and contact details made from Parish details. Each service can
+change this in **⚙ Settings → Service settings → Bulletin back page**:
+
+* **The parish's** (the usual).
+* **A Word file for this service…**: a page laid out in Word
+  (announcements, the week's calendar, a map: a `.docx` file) for this
+  service only. One from outside the library folder is copied into its
+  `media` folder.
+* **No Word page**: the welcome and contact details made from Parish
+  details, even if the parish has a Word file.
+
+A Word page keeps its own fonts, styles, columns, lists, tables and
+pictures, on the bulletin's page size. **Edit in Word** (there, and in the
+Bulletin tab) opens the one in use to change; the preview shows the change
+once it is saved there. Keep it to one page: more carries on over the next.

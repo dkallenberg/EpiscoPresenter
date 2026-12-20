@@ -119,28 +119,11 @@ function makeView(kind) {
     kind === "bulletin"
       ? el("button.doc-cover-reset", { hidden: true, onclick: () => call("clear_service_cover_image"), title: "Use the parish logo on the cover again" }, "✕ Parish logo")
       : null;
-  // The back page: the parish's (its Word file by default), this
-  // service's own Word file, or none from Word (made from the details).
-  const back =
-    kind === "bulletin"
-      ? el("select.doc-back", {
-          title: "The bulletin's last page: the parish's Word file (set in Parish details), a Word file for this service only, or none (made from the parish details)",
-          onchange: async () => {
-            const choice = back.value;
-            if (choice === "choose") {
-              // Back to the choice as it was until a file is chosen.
-              back.value = back.dataset.was ?? "usual";
-              await call("pick_service_back_page");
-            } else if (choice !== "own") {
-              await call("set_service_back_page", { mode: choice });
-            }
-          },
-        })
-      : null;
-  const backPick = back ? el("label.field.inline", {}, el("span", {}, "Back page"), back) : null;
+  // The back page's own choice is in Service settings; here, to change
+  // its Word file.
   const backEdit =
     kind === "bulletin"
-      ? el("button.doc-back-edit", { hidden: true, onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved" }, "Edit in Word")
+      ? el("button.doc-back-edit", { hidden: true, onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved. Which Word file (or none) is chosen in Service settings." }, "Edit back page in Word")
       : null;
   const toolbar = el(
     "div.doc-toolbar",
@@ -151,7 +134,6 @@ function makeView(kind) {
     coverCaptionField,
     coverPic,
     coverReset,
-    backPick,
     backEdit,
     paper
       ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
@@ -190,7 +172,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, back, backEdit, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, backEdit, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -338,20 +320,7 @@ async function renderTodo(v) {
     const name = s.cover_image?.split("/").pop();
     v.coverPic.textContent = name ? `Cover: ${name}` : "Cover picture…";
   }
-  if (v.back) {
-    const own = !s.no_back_page && s.back_page?.split(/[\\/]/).pop();
-    const usual = parish.back_page?.split(/[\\/]/).pop();
-    const now = s.no_back_page ? "none" : own ? "own" : "usual";
-    v.back.replaceChildren(
-      el("option", { value: "usual" }, usual ? `Parish's: ${usual}` : "Parish's: from Parish details"),
-      own ? el("option", { value: "own" }, `This service's: ${own}`) : null,
-      el("option", { value: "choose" }, own ? "Another Word file for this service…" : "A Word file for this service…"),
-      el("option", { value: "none" }, "No Word page (from Parish details)"),
-    );
-    v.back.value = now;
-    v.back.dataset.was = now;
-    v.backEdit.hidden = now === "none" || (!own && !usual);
-  }
+  if (v.backEdit) v.backEdit.hidden = s.no_back_page || (!s.back_page && !parish.back_page);
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
   if (!parish.name) items.push(["Add the parish's name, logo and details", () => todoParish()]);
@@ -891,6 +860,50 @@ async function exportPdf(kind) {
   toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
 }
 
+/** Service settings → Back page: the parish's Word file (Parish details),
+ *  a Word file for this service only, or none (made from the parish
+ *  details). Each choice is kept at once. */
+export function backPageSetting() {
+  let parishFile = null;
+  const select = el("select", {
+    title: "The bulletin's last page: the parish's Word file (set in Parish details), a Word file for this service only, or none (made from the parish details)",
+    onchange: async () => {
+      const choice = select.value;
+      if (choice === "choose") {
+        // Back to the choice as it was until a file is chosen.
+        select.value = select.dataset.was ?? "usual";
+        await call("pick_service_back_page");
+      } else if (choice !== "own") {
+        await call("set_service_back_page", { mode: choice });
+      }
+    },
+  });
+  const edit = el("button.small", { onclick: () => call("open_back_page"), title: "Open the back page in Word to change it" }, "Edit in Word");
+  const refresh = () => {
+    const s = app.service;
+    if (!s) return;
+    const own = !s.no_back_page && s.back_page?.split(/[\\/]/).pop();
+    const now = s.no_back_page ? "none" : own ? "own" : "usual";
+    select.replaceChildren(
+      el("option", { value: "usual" }, parishFile ? `The parish's: ${parishFile}` : "The parish's (from Parish details)"),
+      own ? el("option", { value: "own" }, `This service's: ${own}`) : null,
+      el("option", { value: "choose" }, own ? "Another Word file for this service…" : "A Word file for this service…"),
+      el("option", { value: "none" }, "No Word page (made from Parish details)"),
+    );
+    select.value = now;
+    select.dataset.was = now;
+    edit.hidden = now === "none" || (!own && !parishFile);
+  };
+  call("parish_get").then((p) => ((parishFile = p?.back_page?.split(/[\\/]/).pop() ?? null), refresh()));
+  const onChange = (what) => what === "service" && refresh();
+  app.on(onChange);
+  refresh();
+  return {
+    node: el("div.back-page-row", {}, el("label.field", {}, el("span", {}, "Bulletin back page"), select), edit),
+    dispose: () => app.listeners.delete(onChange),
+  };
+}
+
 /** The parish details dialog. */
 export async function openParish(pane = "main") {
   if (typeof pane !== "string") pane = "main"; // called as a click handler
@@ -939,7 +952,7 @@ export async function openParish(pane = "main") {
     removeBtn.hidden = !logo;
   };
   const removeBtn = el("button", { onclick: () => ((logo = null), showLogo()) }, "Remove");
-  const backName = el("span.muted.small");
+  const backName = el("span.muted.small.back-file");
   const backRemove = el("button", { onclick: () => ((backPage = null), showBack()) }, "Remove");
   const showBack = () => {
     backName.textContent = backPage ? String(backPage).split(/[\\/]/).pop() : "None: made from these details";
@@ -971,9 +984,9 @@ export async function openParish(pane = "main") {
     );
   };
   renderStaff();
-  // Tabs: the parish and its bulletin, the people.
+  // Tabs: the parish, its bulletin, its services, the people.
   const tabs = el("div.seg.parish-tabs");
-  const PANES = [["main", "Parish & bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
+  const PANES = [["main", "Parish"], ["bulletin", "Bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
   // The prayer list's settings (prayerlist.js).
   const prayerPane = await prayerSettingsPane(info.prayer_list);
   const showPane = (k) => {
@@ -996,7 +1009,10 @@ export async function openParish(pane = "main") {
         {},
         field("Parish name", f.name),
         field("Place", f.place),
-        field("Cover title", f.liturgy_title),
+        field("Address", f.address, true),
+        field("Phone", f.phone),
+        field("Website", f.website),
+        field("Email", f.email),
         el(
           "div.field",
           {},
@@ -1018,14 +1034,17 @@ export async function openParish(pane = "main") {
             removeBtn,
           ),
         ),
-        field("Address", f.address, true),
-        field("Phone", f.phone),
-        field("Website", f.website),
-        field("Email", f.email),
-        el("span"),
+      ),
+      el(
+        "div.parish-grid.parish-pane.parish-bulletin",
+        { hidden: true },
+        field("Cover title", f.liturgy_title),
+        field("The logo on the bulletin cover (unless a service has its own way)", f.cover_layout),
+        field("Bulletin paper (unless a service has its own)", f.paper),
+        field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
-          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own." },
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings." },
           el("span", {}, "Back page from a Word file (.docx)"),
           el(
             "div.parish-logo-row",
@@ -1044,11 +1063,8 @@ export async function openParish(pane = "main") {
             backRemove,
           ),
         ),
-        field("Music licence notice", f.licence, true),
         field("Welcome for visitors", f.welcome, true),
-        field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
-        field("Bulletin paper (unless a service has its own)", f.paper),
-        field("The logo on the bulletin cover (unless a service has its own way)", f.cover_layout),
+        field("Music licence notice", f.licence, true),
       ),
       el(
         "div.parish-pane.parish-services",
