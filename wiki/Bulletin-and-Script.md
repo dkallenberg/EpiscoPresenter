@@ -213,10 +213,12 @@ beyond what the parish's use of the translation allows.
   half. Blank pages, if the pages don't fill the last sheet, go just before
   the back page, so it stays on the back. The PDF is made from the Word file
   by Microsoft Word if it is on the computer, else by LibreOffice (free,
-  from libreoffice.org); one of them is needed. On a Mac, Word works in
-  the library's `bulletins` folder: the first time, Word may ask to
-  **Grant File Access** to it, and the Mac may ask to let EpiscoPlanner
-  control Word. Allow both. The script's **PDF** has a page to each page.
+  from libreoffice.org); one of them is needed. On a Mac, Word works in a
+  **Word PDF** folder in the library's `bulletins` folder (its two files
+  are written over each time). The first time, the Mac may ask to let
+  EpiscoPlanner control Word, and Word may ask to **Grant File Access**:
+  allow both, choosing the **Word PDF** folder if Word asks for one, and
+  it won't ask again. The script's **PDF** has a page to each page.
 
 ## The script
 

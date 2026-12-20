@@ -99,7 +99,7 @@ fn with_libreoffice(soffice: &Path, docx: &Path, dir: &Path) -> Result<PathBuf, 
 /// handed as the Finder hands it one (`open -a`), and save beside it only
 /// in a folder the parish has let it use (Word asks once, "Grant File
 /// Access"). This app may not write in Word's own folder, so the work is
-/// done in `dir` (the library's `bulletins` folder).
+/// done in a `Word PDF` folder in `dir` (the library's `bulletins` folder).
 #[cfg(target_os = "macos")]
 fn has_word() -> bool {
     Path::new("/Applications/Microsoft Word.app").exists()
@@ -107,17 +107,34 @@ fn has_word() -> bool {
 
 #[cfg(target_os = "macos")]
 fn with_word(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
-    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
-    let name = format!("EpiscoPresenter PDF {stamp}");
+    // The same folder and files each time, kept (written over, not made
+    // anew), so the access Word is given to them once lasts.
+    let dir = dir.join("Word PDF");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("could not make {}: {e}", dir.display()))?;
+    let name = "EpiscoPresenter PDF";
     let input = dir.join(format!("{name}.docx"));
     let output = dir.join(format!("{name}.pdf"));
-    std::fs::copy(docx, &input).map_err(|e| format!("could not write {}: {e}", input.display()))?;
+    let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
+    // A copy still open in Word from a time before would be shown in place
+    // of this one: closed first.
+    let mut close = Command::new("osascript");
+    close.arg("-e").arg(format!(
+        "if application \"Microsoft Word\" is running then\n\
+           tell application \"Microsoft Word\"\n\
+             if exists document \"{0}.docx\" then close document \"{0}.docx\" saving no\n\
+           end tell\n\
+         end if",
+        q(name)
+    ));
+    let _ = run(close);
+    let _ = std::fs::remove_file(&output);
+    std::fs::write(&input, std::fs::read(docx).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("could not write {}: {e}", input.display()))?;
     let result = (|| {
         // Handed to Word in the background, as by the Finder.
         let mut open = Command::new("open");
         open.args(["-g", "-a", "Microsoft Word"]).arg(&input);
         run(open).map_err(|e| format!("could not hand the bulletin to Word: {e}"))?;
-        let q = |s: &str| s.replace('\\', "\\\\").replace('"', "\\\"");
         let script = format!(
             "set out to (POSIX file \"{out}\") as string\n\
              tell application \"Microsoft Word\"\n\
@@ -139,7 +156,7 @@ fn with_word(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
         run(cmd)?;
         if !output.is_file() {
             return Err(
-                "Word made no PDF (if Word asked to grant access to the bulletins folder, allow it and try again)"
+                "Word made no PDF (if Word asked for access to the Word PDF folder, allow it and try again)"
                     .into(),
             );
         }
@@ -147,8 +164,6 @@ fn with_word(docx: &Path, dir: &Path) -> Result<PathBuf, String> {
         std::fs::copy(&output, &pdf).map_err(|e| format!("could not read Word's PDF: {e}"))?;
         Ok(pdf)
     })();
-    let _ = std::fs::remove_file(&input);
-    let _ = std::fs::remove_file(&output);
     result
 }
 
