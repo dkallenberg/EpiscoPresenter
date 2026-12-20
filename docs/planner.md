@@ -70,6 +70,16 @@ the other, and where both have it the newer wins (nothing is removed).
 Google Drive's conflict copies (`name (1).ewm` beside `name.ewm`, made when
 two computers change a file at once) are left out.
 
+With the library in a **GitHub repository** there is no change log: the
+repository's copy on the computer takes each commit whole, so the app
+compares it with its own copy directly, both ways, every 15 seconds and
+soon after a save. A file changed on one side only goes to the other, and a
+file removed on one side is removed on the other, so edits and removals made
+on github.com reach every computer too. A file changed on both at once: this
+computer's goes up and the other is kept in the repository copy's
+`.conflicts` folder. (The `change-log` folder in a repository is no longer
+used; once every computer has the new version it can be deleted.)
+
 The Library shows how the copy stands under its list: **✓ In step with the
 other computers** and when it last checked, **⇣ changes still downloading**
 while Google Drive brings another computer's files, or **⚠** and why when
