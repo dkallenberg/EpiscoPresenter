@@ -980,7 +980,7 @@ dependencies = [
 
 [[package]]
 name = "episco-core"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "lopdf",
  "serde",
@@ -992,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "episco-presenter"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "base64 0.22.1",
  "episco-core",
@@ -1020,7 +1020,7 @@ dependencies = [
 
 [[package]]
 name = "episco-sync"
-version = "0.3.1"
+version = "0.3.2"
 dependencies = [
  "axum",
  "episco-core",

@@ -10,7 +10,10 @@
 # also makes a GitHub release, with its tag, and the installers attached: a
 # version with a label (v0.2.0-beta.1, v0.3.0-rc.1) is marked "Pre-release"
 # (a beta); a plain one (v0.2.0) is a full release. Set the
-# version in Cargo.toml and both tauri.conf.json files to match first.
+# version in Cargo.toml and both tauri.conf.json files to its number first
+# (0.2.0 for v0.2.0-beta.1 too): the apps are built as the release's whole
+# version, label and all (release-version.js), so beta 1 updates to beta 2
+# and then to the full release.
 #
 # Updates: with the repository secret TAURI_SIGNING_PRIVATE_KEY (and
 # TAURI_SIGNING_PRIVATE_KEY_PASSWORD, if the key has one) and the variable
@@ -65,6 +68,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # A release builds the apps as its version, label and all
+      # (v0.3.2-beta.1 → 0.3.2-beta.1): see release-version.js.
+      - name: Version from the release
+        shell: bash
+        env:
+          TAG: ${{ inputs.release || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+        run: |
+          node .github/release-version.js "$TAG"
+          if [ -f release-version.json ]; then
+            echo "VERSION=--config release-version.json" >> "$GITHUB_ENV"
+          fi
       # Each build may clear the bundle folder: keep each app's installers
       # as soon as they are made.
       # With the signing key, also the signed update files (.sig).
@@ -79,14 +93,14 @@ jobs:
       - name: Build EpiscoPresenter
         shell: bash
         run: |
-          npx --yes @tauri-apps/cli@2 build $UPDATER
+          npx --yes @tauri-apps/cli@2 build $VERSION $UPDATER
           mkdir -p installers
           cp target/release/bundle/msi/*.msi target/release/bundle/nsis/*.exe installers/
           cp target/release/bundle/nsis/*.sig installers/ 2>/dev/null || true
       - name: Build EpiscoPlanner
         shell: bash
         run: |
-          npx --yes @tauri-apps/cli@2 build --config src-tauri/planner/bundle.json $UPDATER
+          npx --yes @tauri-apps/cli@2 build --config src-tauri/planner/bundle.json $VERSION $UPDATER
           cp target/release/bundle/msi/EpiscoPlanner*.msi target/release/bundle/nsis/EpiscoPlanner*.exe installers/
           cp target/release/bundle/nsis/EpiscoPlanner*.sig installers/ 2>/dev/null || true
           ls -l installers
@@ -109,10 +123,24 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+      # A release builds the apps as its version, label and all
+      # (v0.3.2-beta.1 → 0.3.2-beta.1): see release-version.js.
+      - name: Version from the release
+        shell: bash
+        env:
+          TAG: ${{ inputs.release || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '' }}
+        run: |
+          node .github/release-version.js "$TAG"
+          if [ -f release-version.json ]; then
+            echo "VERSION=--config release-version.json" >> "$GITHUB_ENV"
+          fi
       # A universal build joins only the main program for both kinds of Mac;
       # the app also carries the episco-planner program, joined here first.
       - name: Join episco-planner for both kinds of Mac
         run: |
+          # The CLI hands its --config to the build as TAURI_CONFIG; this
+          # build is not the CLI's, so it is passed here.
+          if [ -f release-version.json ]; then export TAURI_CONFIG="$(cat release-version.json)"; fi
           cargo build --release --bin episco-planner --target aarch64-apple-darwin
           cargo build --release --bin episco-planner --target x86_64-apple-darwin
           mkdir -p target/universal-apple-darwin/release
@@ -134,13 +162,13 @@ jobs:
           fi
       - name: Build EpiscoPresenter
         run: |
-          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES $UPDATER
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES $VERSION $UPDATER
           mkdir -p installers
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
           cp target/universal-apple-darwin/release/bundle/macos/*.tar.gz* installers/ 2>/dev/null || true
       - name: Build EpiscoPlanner
         run: |
-          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES --config src-tauri/planner/bundle.json $UPDATER
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES --config src-tauri/planner/bundle.json $VERSION $UPDATER
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
           cp target/universal-apple-darwin/release/bundle/macos/EpiscoPlanner*.tar.gz* installers/ 2>/dev/null || true
           ls -l installers

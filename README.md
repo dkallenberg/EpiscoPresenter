@@ -99,8 +99,10 @@ Pushing a version tag (`v0.2.0`) builds them too.
 when running **Build installers** (or push the tag): `v0.2.0-beta.1` makes a
 GitHub release marked *Pre-release* (a beta), `v0.2.0` a full release, each
 with the installers attached and kept (Actions downloads expire after 90
-days). Set the same version in `Cargo.toml` and both `tauri.conf.json` files
-first.
+days). Set its number in `Cargo.toml` and both `tauri.conf.json` files
+first (`0.2.0` for `v0.2.0-beta.1` too). The apps are built as the whole
+version, label and all, so a computer on beta 1 takes beta 2 and then the
+full release as updates.
 
 The Windows installers are not signed: the first time, Windows SmartScreen
 says **"Windows protected your PC"**; choose **More info → Run anyway**.
@@ -145,9 +147,10 @@ doesn't offer an update while a service is on the screens. To set it up once:
    cannot be signed for the apps already installed.
 
 Then for each new version: raise the version in `Cargo.toml` and both
-`tauri.conf.json` files (an update must have a higher number, e.g. 0.2.1),
-and run **Build installers** with that version in **Release**
-(`v0.2.1-beta.1` or `v0.2.1`). The release also updates the `updates`
+`tauri.conf.json` files (e.g. 0.2.1), and run **Build installers** with
+that version in **Release** (`v0.2.1-beta.1`, `v0.2.1-beta.2`, then
+`v0.2.1`). A later beta of the same number, and its full release, are
+newer to a computer on an earlier beta. The release also updates the `updates`
 release, where the apps look. Versions built before this (0.2.0 and
 earlier) do not look for updates: install the first version with updates by
 hand once.
