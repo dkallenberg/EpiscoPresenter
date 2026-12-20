@@ -7,7 +7,8 @@ Every computer keeps its own copy of the library and keeps it in step with
 the shared parish library folder: at start-up, every 15 seconds, and a
 couple of seconds after anything is saved, it fetches what the other
 computers have added, changed or removed (each computer writes a change log
-in the shared folder) and sends its own changes. A hymn imported on the
+in the shared folder; with a GitHub repository the app compares the
+repository's files with its own instead) and sends its own changes. A hymn imported on the
 presentation computer reaches the planners, and the other way round, within
 a minute or so.
 

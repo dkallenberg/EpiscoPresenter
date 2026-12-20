@@ -24,6 +24,11 @@
 //! Google Drive's conflict copies (`name (1).ewm` beside `name.ewm`) are
 //! left alone.
 //!
+//! A GitHub repository needs no change log ([`sync_repo`]): its copy on this
+//! disk (github.rs) takes each commit whole and already says who changed
+//! what, so the two folders are compared directly instead, both ways,
+//! removals included.
+//!
 //! Services and templates are not copied: they stay in the shared folder
 //! (EpiscoPresenter takes its services from there when they are Ready).
 
@@ -247,8 +252,9 @@ impl Sides<'_> {
         out
     }
 
-    /// The first time: both folders compared file by file.
-    fn reconcile(&self, st: &mut State) -> CmdResult<bool> {
+    /// The first time: both folders compared file by file. `log`: write
+    /// what was sent to this computer's change log (not for GitHub).
+    fn reconcile(&self, st: &mut State, log: bool) -> CmdResult<bool> {
         let (theirs, ours) = (walk(self.shared), walk(self.local));
         let mut changed = false;
         let mut sent = Vec::new();
@@ -282,7 +288,9 @@ impl Sides<'_> {
                 st.files.insert(rel, stamp);
             }
         }
-        self.log(&st.id, &sent)?;
+        if log {
+            self.log(&st.id, &sent)?;
+        }
         // Everything the logs say so far is in the comparison.
         st.read = self.other_logs(&st.id).into_iter().map(|(k, v)| (k, v.len())).collect();
         st.theirs = walk(self.shared);
@@ -408,6 +416,73 @@ impl Sides<'_> {
         Ok(changed)
     }
 
+    /// GitHub's copy of the repository and this computer's library, compared
+    /// directly (no change log): each side's files as they are now against
+    /// how they were after the last sync. A file changed on one side only
+    /// goes to the other, removals too; changed on both, this computer's
+    /// goes up and theirs is kept in `.conflicts` beside the repository's
+    /// copy (never sent), as github.rs does. Returns whether any file here
+    /// changed, and how many files went to the shared folder.
+    fn direct(&self, st: &mut State) -> CmdResult<(bool, usize)> {
+        let (ours, theirs) = (walk(self.local), walk(self.shared));
+        let mut changed = false;
+        let mut sent = 0;
+        let paths: std::collections::BTreeSet<String> =
+            ours.keys().chain(theirs.keys()).chain(st.files.keys()).chain(st.theirs.keys()).cloned().collect();
+        let aside = self.shared.join(".conflicts").join(now().to_string());
+        for rel in paths {
+            let Some(p) = safe(&rel) else { continue };
+            let (s, l) = (self.shared.join(&p), self.local.join(&p));
+            let (here, there) = (ours.get(&rel), theirs.get(&rel));
+            let ours_moved = here != st.files.get(&rel);
+            let theirs_moved = there != st.theirs.get(&rel);
+            let same = |a: &Stamp, b: &Stamp| a.1 == b.1 && same_contents(&s, &l);
+            match (here, there) {
+                _ if !ours_moved && !theirs_moved => {}
+                (Some(a), Some(b)) if same(a, b) => {}
+                // Theirs: changed there only, or removed here but changed there
+                // (a change is not lost to a removal).
+                (_, Some(_)) if !ours_moved || (here.is_none() && theirs_moved) => {
+                    copy(&s, &l)?;
+                    changed = true;
+                }
+                // Removed there, not changed here.
+                (Some(_), None) if !ours_moved => {
+                    let _ = std::fs::remove_file(&l);
+                    changed = true;
+                }
+                // Ours: changed here (if also there, theirs is put aside).
+                (Some(_), _) => {
+                    if theirs_moved && there.is_some() {
+                        let keep = aside.join(&p);
+                        if let Some(d) = keep.parent() {
+                            let _ = std::fs::create_dir_all(d);
+                        }
+                        let _ = std::fs::copy(&s, &keep);
+                        tracing::warn!("{rel} changed here and on another computer: theirs kept in {}", keep.display());
+                    }
+                    copy(&l, &s)?;
+                    sent += 1;
+                }
+                // Removed here, not changed there.
+                (None, Some(_)) => {
+                    let _ = std::fs::remove_file(&s);
+                    sent += 1;
+                }
+                (None, None) => {}
+            }
+            match self.local_stamp(&rel) {
+                Some(stamp) => st.files.insert(rel.clone(), stamp),
+                None => st.files.remove(&rel),
+            };
+            match std::fs::metadata(&s).ok().filter(|m| m.is_file()) {
+                Some(m) => st.theirs.insert(rel, stamp_of(&m)),
+                None => st.theirs.remove(&rel),
+            };
+        }
+        Ok((changed, sent))
+    }
+
     /// This computer's changes since last time, to the shared folder.
     /// Returns how many files it sent (or removed).
     fn push(&self, st: &mut State) -> CmdResult<usize> {
@@ -466,7 +541,7 @@ fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State, whole: bo
     if !st.ready || !marker.is_file() {
         st.ready = false;
         st.files.clear();
-        let changed = sides.reconcile(st)?;
+        let changed = sides.reconcile(st, true)?;
         let _ = std::fs::write(&marker, "");
         return Ok((changed, 0));
     }
@@ -478,6 +553,35 @@ fn sync_folders(local: &Path, shared: &Path, by: &str, st: &mut State, whole: bo
         sent_on();
     }
     Ok((changed, waiting))
+}
+
+/// [`sync_folders`] for a GitHub repository's copy on this disk: no change
+/// log is read or written (see [`Sides::direct`]).
+fn sync_repo(local: &Path, shared: &Path, by: &str, st: &mut State) -> CmdResult<(bool, usize)> {
+    if st.shared.as_deref() != Some(shared) {
+        *st = State { id: std::mem::take(&mut st.id), shared: Some(shared.to_path_buf()), ..Default::default() };
+    }
+    std::fs::create_dir_all(local).map_err(|e| e.to_string())?;
+    let sides = Sides { local, shared, by };
+    let marker = local.join(crate::storage::COPY_MADE);
+    // The repository's copy emptied (removed, or made afresh): compare
+    // again rather than take every file as removed there.
+    let emptied = !st.theirs.is_empty() && walk(shared).is_empty();
+    if !st.ready || !marker.is_file() || emptied {
+        st.ready = false;
+        st.files.clear();
+        let changed = sides.reconcile(st, false)?;
+        let _ = std::fs::write(&marker, "");
+        if !walk(local).is_empty() {
+            sent_on();
+        }
+        return Ok((changed, 0));
+    }
+    let (changed, sent) = sides.direct(st)?;
+    if sent > 0 {
+        sent_on();
+    }
+    Ok((changed, 0))
 }
 
 /// Emitted when files of the library came from another computer (the
@@ -529,7 +633,11 @@ fn run_once(app: &AppHandle) -> CmdResult<(bool, usize)> {
         std::fs::read_to_string(&state_file).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
     let settings = crate::storage::settings();
     let whole = settings.github.is_some() || settings.drive.is_some();
-    let result = sync_folders(&local, &shared, &settings.name, &mut st, whole);
+    let result = if settings.github.is_some() {
+        sync_repo(&local, &shared, &settings.name, &mut st)
+    } else {
+        sync_folders(&local, &shared, &settings.name, &mut st, whole)
+    };
     if let Some(dir) = state_file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
@@ -753,7 +861,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_changed_on_github_by_hand_comes_here() {
+    fn a_file_changed_in_a_copy_on_this_disk_comes_here() {
         let shared = tmp("byhand-shared");
         let a = tmp("byhand-a");
         put(&a, "library/hymn.ewm", "old words");
@@ -776,6 +884,86 @@ mod tests {
         let log = std::fs::read_to_string(shared.join(LOG_DIR).join(format!("{}.jsonl", sa.id))).unwrap();
         assert_eq!(log.matches("hymn.ewm").count(), 1, "only the first copy's line, not sent back: {log}");
         for d in [shared, a] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+
+    #[test]
+    fn a_repository_is_kept_in_step_without_a_change_log() {
+        // `repo` stands in for GitHub's copy of the repository (the same on
+        // both computers once github.rs has synced).
+        let repo = tmp("repo");
+        let (a, b) = (tmp("repo-a"), tmp("repo-b"));
+        let tick = || std::thread::sleep(Duration::from_millis(20));
+        put(&a, "library/hymn.ewm", "v0");
+        put(&repo, "services/x/service.toml", "not copied");
+        let (mut sa, mut sb) = (State::default(), State::default());
+        sync_repo(&a, &repo, "Planner", &mut sa).unwrap();
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        assert_eq!(read(&b, "library/hymn.ewm").as_deref(), Some("v0"));
+        assert!(read(&b, "services/x/service.toml").is_none());
+
+        // Saved twice while the Presenter is closed: the newest comes.
+        tick();
+        put(&a, "library/hymn.ewm", "version one");
+        sync_repo(&a, &repo, "Planner", &mut sa).unwrap();
+        tick();
+        put(&a, "library/hymn.ewm", "v2, longer words");
+        put(&a, "layouts.json", "{}");
+        assert!(!sync_repo(&a, &repo, "Planner", &mut sa).unwrap().0, "nothing came to A");
+        assert!(sync_repo(&b, &repo, "Presenter", &mut sb).unwrap().0);
+        assert_eq!(read(&b, "library/hymn.ewm").as_deref(), Some("v2, longer words"));
+        assert_eq!(read(&b, "layouts.json").as_deref(), Some("{}"));
+        assert!(!repo.join(LOG_DIR).exists(), "no change log");
+
+        // Edited on github.com (the same size): both take it.
+        tick();
+        put(&repo, "library/hymn.ewm", "v2, other  words");
+        for (side, st) in [(&a, &mut sa), (&b, &mut sb)] {
+            sync_repo(side, &repo, "x", st).unwrap();
+            assert_eq!(read(side, "library/hymn.ewm").as_deref(), Some("v2, other  words"));
+        }
+
+        // Removed on github.com: removed on both. Removed on A: removed
+        // there, then on B.
+        std::fs::remove_file(repo.join("layouts.json")).unwrap();
+        put(&a, "media/window.png", "png");
+        sync_repo(&a, &repo, "Planner", &mut sa).unwrap();
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        assert!(read(&a, "layouts.json").is_none() && read(&b, "layouts.json").is_none());
+        assert_eq!(read(&b, "media/window.png").as_deref(), Some("png"));
+        std::fs::remove_file(a.join("media/window.png")).unwrap();
+        sync_repo(&a, &repo, "Planner", &mut sa).unwrap();
+        assert!(read(&repo, "media/window.png").is_none());
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        assert!(read(&b, "media/window.png").is_none());
+
+        // Changed here and there: ours goes up, theirs is put aside.
+        tick();
+        put(&repo, "library/hymn.ewm", "theirs");
+        put(&a, "library/hymn.ewm", "ours");
+        sync_repo(&a, &repo, "Planner", &mut sa).unwrap();
+        assert_eq!(read(&repo, "library/hymn.ewm").as_deref(), Some("ours"));
+        let aside: Vec<String> = crate::drive::walk(&repo.join(".conflicts")).into_keys().collect();
+        assert!(aside.iter().any(|k| k.ends_with("library/hymn.ewm")), "{aside:?}");
+
+        // Removed here but changed there: the change is kept.
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        tick();
+        std::fs::remove_file(b.join("library/hymn.ewm")).unwrap();
+        put(&repo, "library/hymn.ewm", "changed meanwhile");
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        assert_eq!(read(&b, "library/hymn.ewm").as_deref(), Some("changed meanwhile"));
+
+        // The repository's copy emptied: nothing removed here.
+        let kept = |d: &Path| crate::drive::walk(d).into_keys().filter(|k| !k.starts_with("services")).count();
+        let before = kept(&b);
+        std::fs::remove_dir_all(&repo).unwrap();
+        std::fs::create_dir_all(&repo).unwrap();
+        sync_repo(&b, &repo, "Presenter", &mut sb).unwrap();
+        assert_eq!(kept(&b), before);
+        assert_eq!(read(&repo, "library/hymn.ewm").as_deref(), Some("changed meanwhile"));
+        for d in [repo, a, b] {
             let _ = std::fs::remove_dir_all(d);
         }
     }
