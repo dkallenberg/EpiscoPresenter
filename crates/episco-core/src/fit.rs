@@ -220,7 +220,12 @@ fn layout(doc: &LiturgyDocument, output: Output, cap: Capacity, keep: &dyn Fn(&B
     let mut packed: Vec<Draft> = Vec::new();
     for d in drafts {
         if let Some(prev) = packed.last_mut() {
-            if cap.pack && d.begins == Begins::Break && mergeable(prev) && mergeable(&d) {
+            if cap.pack
+                && d.begins == Begins::Break
+                && mergeable(prev)
+                && mergeable(&d)
+                && !(ends_verse_and_refrain(prev) && begins_verse(&d))
+            {
                 let both = total(prev.parts.iter().chain(&d.parts), &cap);
                 if both <= cap.lines + 0.01 {
                     prev.parts.extend(d.parts);
@@ -249,6 +254,31 @@ fn layout(doc: &LiturgyDocument, output: Output, cap: Capacity, keep: &dyn Fn(&B
         }
     }
     out
+}
+
+/// A hymn part's label: a verse number ("1"), "Refrain", "Chorus" …
+fn part_label(p: &Part) -> Option<&str> {
+    match &p.block {
+        Block::Paragraph { role: Some(crate::role::Role::Custom(n)), .. } => Some(n.trim()),
+        _ => None,
+    }
+}
+
+fn is_verse(p: &Part) -> bool {
+    part_label(p).is_some_and(|n| n.parse::<u32>().is_ok())
+}
+
+/// A verse with its refrain (or chorus) after it: the stream starts the
+/// next verse on a slide of its own rather than after the refrain.
+fn ends_verse_and_refrain(d: &Draft) -> bool {
+    let Some(v) = d.parts.iter().position(is_verse) else { return false };
+    d.parts[v + 1..]
+        .iter()
+        .any(|p| part_label(p).is_some_and(|n| n.eq_ignore_ascii_case("refrain") || n.eq_ignore_ascii_case("chorus")))
+}
+
+fn begins_verse(d: &Draft) -> bool {
+    d.parts.first().is_some_and(is_verse)
 }
 
 /// A slide that may be run together with another, or split: text only.
@@ -724,6 +754,19 @@ mod tests {
         assert_eq!(f.stream_at, [0, 0, 1, 2]);
         assert_eq!(texts(&f.stream[0]), ["One\nline", "Two\nline"]);
         assert!(f.stream[2].section_start);
+    }
+
+    #[test]
+    fn the_stream_starts_a_new_verse_after_a_refrain() {
+        let d = doc("[1] One\n\n---\n\n[Refrain] Sing\n\n---\n\n[2] Two\n\n---\n\n[Refrain] Sing\n");
+        let f = fit(&d, Capacity::AS_WRITTEN, cap(9.0, 40, true), &|_| true);
+        // Room for all four, but each verse keeps its refrain to itself.
+        assert_eq!(f.stream.len(), 2);
+        assert_eq!(texts(&f.stream[0]), ["One", "Sing"]);
+        assert_eq!(texts(&f.stream[1]), ["Two", "Sing"]);
+        // Without a refrain, verses still run together.
+        let d = doc("[1] One\n\n---\n\n[2] Two\n");
+        assert_eq!(fit(&d, Capacity::AS_WRITTEN, cap(9.0, 40, true), &|_| true).stream.len(), 1);
     }
 
     #[test]
