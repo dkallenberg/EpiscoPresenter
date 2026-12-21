@@ -150,8 +150,45 @@ pub fn bulletin_html(app: AppHandle, engine: State<'_, Engine>, kind: DocKind) -
     Ok(bulletin::to_html(&build(&app, &engine, kind)?))
 }
 
+/// The script with only the Prayers of the People (and the cover, for the
+/// service's name and date): for the intercessor to read from.
+fn prayers_only(service: &episco_core::Service, mut doc: Doc) -> CmdResult<Doc> {
+    let ids: Vec<&str> =
+        service.cues.iter().filter(|c| crate::services::is_prayers(c)).map(|c| c.id.as_str()).collect();
+    doc.entries.retain(|e| e.cue.as_deref().is_some_and(|id| ids.contains(&id)));
+    if doc.entries.is_empty() {
+        return Err("this service has no Prayers of the People in the script".to_string());
+    }
+    for e in &mut doc.entries {
+        e.pieces.retain(|p| *p != bulletin::Piece::PageBreak);
+    }
+    Ok(doc)
+}
+
+/// The script, or with `prayers` only the Prayers of the People.
+fn build_script(app: &AppHandle, engine: &Engine, kind: DocKind, prayers: bool) -> CmdResult<Doc> {
+    let doc = build(app, engine, kind)?;
+    if !prayers || kind != DocKind::Script {
+        return Ok(doc);
+    }
+    let service = engine.service().ok_or("no service is open")?;
+    prayers_only(&service, doc)
+}
+
 /// "2025-11-09 0800 Bulletin".
 fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
+    let mut parts = vec![file_stem_date(service)];
+    parts.retain(|p| !p.is_empty());
+    parts.push(match kind {
+        DocKind::Bulletin => "Bulletin".into(),
+        DocKind::Script => "Script".into(),
+        DocKind::Web => "Website Bulletin".into(),
+    });
+    parts.join(" ")
+}
+
+/// "2025-11-09 0800" (empty if the service has neither).
+fn file_stem_date(service: &episco_core::Service) -> String {
     let mut parts = Vec::new();
     if let Some(d) = &service.date {
         parts.push(d.clone());
@@ -159,11 +196,6 @@ fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
     if let Some(t) = &service.time {
         parts.push(t.replace(':', ""));
     }
-    parts.push(match kind {
-        DocKind::Bulletin => "Bulletin".into(),
-        DocKind::Script => "Script".into(),
-        DocKind::Web => "Website Bulletin".into(),
-    });
     parts.join(" ")
 }
 
@@ -184,13 +216,23 @@ fn open_file(path: &Path) {
 /// the library's `bulletins` folder) and opens it. Returns the path, or
 /// `None` if cancelled.
 #[tauri::command]
-pub async fn bulletin_export(app: AppHandle, engine: State<'_, Engine>, kind: DocKind) -> CmdResult<Option<PathBuf>> {
-    let doc = build(&app, &engine, kind)?;
+pub async fn bulletin_export(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    kind: DocKind,
+    prayers_only: Option<bool>,
+) -> CmdResult<Option<PathBuf>> {
+    let prayers = prayers_only.unwrap_or(false) && kind == DocKind::Script;
+    let doc = build_script(&app, &engine, kind, prayers)?;
     let service = engine.service().ok_or("no service is open")?;
     let bytes = episco_core::docx::to_docx(&doc)?;
     let dir = crate::storage::data_dir(&app, "bulletins")?;
     let _ = std::fs::create_dir_all(&dir);
-    let stem = file_stem(&service, kind);
+    let stem = if prayers {
+        format!("{} Prayers of the People", file_stem_date(&service)).trim().to_string()
+    } else {
+        file_stem(&service, kind)
+    };
     let Some(path) =
         crate::commands::pick_save_path(&app, "Word document", "docx", &format!("{stem}.docx"), Some(&dir))
     else {
@@ -208,13 +250,23 @@ pub async fn bulletin_export(app: AppHandle, engine: State<'_, Engine>, kind: Do
 /// The PDF is made from the Word file by Word or LibreOffice. Returns the
 /// path, or `None` if cancelled.
 #[tauri::command]
-pub async fn bulletin_pdf(app: AppHandle, engine: State<'_, Engine>, kind: DocKind) -> CmdResult<Option<PathBuf>> {
-    let doc = build(&app, &engine, kind)?;
+pub async fn bulletin_pdf(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    kind: DocKind,
+    prayers_only: Option<bool>,
+) -> CmdResult<Option<PathBuf>> {
+    let prayers = prayers_only.unwrap_or(false) && kind == DocKind::Script;
+    let doc = build_script(&app, &engine, kind, prayers)?;
     let service = engine.service().ok_or("no service is open")?;
     let docx = episco_core::docx::to_docx_for_pdf(&doc)?;
     let dir = crate::storage::data_dir(&app, "bulletins")?;
     let _ = std::fs::create_dir_all(&dir);
-    let stem = file_stem(&service, kind);
+    let stem = if prayers {
+        format!("{} Prayers of the People", file_stem_date(&service)).trim().to_string()
+    } else {
+        file_stem(&service, kind)
+    };
     let suggested = if kind == DocKind::Bulletin { format!("{stem} (booklet).pdf") } else { format!("{stem}.pdf") };
     let Some(path) = crate::commands::pick_save_path(&app, "PDF", "pdf", &suggested, Some(&dir)) else {
         return Ok(None);
