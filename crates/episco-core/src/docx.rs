@@ -139,12 +139,15 @@ fn run_xml(r: &Run, extra: &str) -> String {
     if r.italic {
         props.push_str("<w:i/>");
     }
+    if let Some(c) = r.color {
+        props.push_str(&format!("<w:color w:val=\"{}\"/>", c.trim_start_matches('#')));
+    }
     let rpr = if props.is_empty() { String::new() } else { format!("<w:rPr>{props}</w:rPr>") };
     format!("<w:r>{rpr}<w:t xml:space=\"preserve\">{}</w:t></w:r>", escape(&r.text))
 }
 
 fn text_run(text: &str, props: &str) -> String {
-    run_xml(&Run { text: text.to_string(), bold: false, italic: false, src: None }, props)
+    run_xml(&Run { text: text.to_string(), bold: false, italic: false, color: None, src: None }, props)
 }
 
 /// Lines joined with line breaks.
@@ -903,7 +906,7 @@ mod tests {
         let page = Page::for_kind(DocKind::Bulletin, BulletinPaper::Legal);
         let verse = |hang| {
             let mut w = Writer { page: &page, body: String::new(), media: Vec::new() };
-            let line = |t: &str| vec![Run { text: t.into(), bold: false, italic: false, src: None }];
+            let line = |t: &str| vec![Run { text: t.into(), bold: false, italic: false, color: None, src: None }];
             w.piece(&Piece::Verse {
                 number: "2".into(),
                 lines: vec![line("O come, thou Wisdom from on high,"), line("who orderest all things mightily;")],

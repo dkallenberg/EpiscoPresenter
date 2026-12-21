@@ -37,6 +37,7 @@ pub mod role;
 pub mod season;
 pub mod service;
 pub mod shows;
+pub mod sides;
 pub mod state;
 pub mod template;
 

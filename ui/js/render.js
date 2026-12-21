@@ -13,6 +13,7 @@ import { OVERLAY, OVER_KEY, builtinUrl, lowerThirdFrame, lowerThirdText, overlay
 import { deckEmbedUrl } from "/js/deck.js";
 import { deckError, load as loadDeck, loopSlide, slideImage } from "/js/deckpdf.js";
 import { isAntiphonSlide, resolveTemplate, slideTypeFor, typeOptions } from "/js/templates.js";
+import { psalmSides, verseColor } from "/js/sides.js";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -240,6 +241,8 @@ function verseIndent(role, alternate) {
  */
 function renderBlocks(blocks, cue, opts) {
   const rows = el("div", "rows");
+  // A psalm said side to side: each side's verses in its colour.
+  const sides = cue?.category === "psalm" ? psalmSides(cue.content?.document) : null;
   for (const b of blocks) {
     if (b.kind === "image") {
       const img = el("img", "score");
@@ -280,7 +283,9 @@ function renderBlocks(blocks, cue, opts) {
       row.classList.add("span");
     }
     const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(b.role, opts.alternate) : null;
-    const text = paragraphText(b, { ...opts, extra, plain: leader || font?.bold === false, bold: font ? font.bold : opts.bold });
+    const side = sides && isVerseNumber(b.role) ? verseColor(sides, b) : null;
+    const text = paragraphText(b, { ...opts, extra, plain: leader || font?.bold === false || Boolean(side), bold: font ? font.bold : opts.bold });
+    if (side) text.style.color = side;
     if (font) {
       // Set on the words themselves: the layout's own weight is the box's.
       text.style.fontWeight = font.bold ? "700" : "400";
