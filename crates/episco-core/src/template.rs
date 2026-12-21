@@ -34,7 +34,7 @@ pub struct SlideTemplate {
     /// Lines too long for the box carry on indented under themselves.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hanging: Option<bool>,
-    /// Psalms: every other verse is indented.
+    /// Psalms: every other verse on a slide is indented (on unless off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alternate_verses: Option<bool>,
 }

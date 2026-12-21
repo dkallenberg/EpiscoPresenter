@@ -197,17 +197,16 @@ export const slideType = (key) => SLIDE_TYPES.find((t) => t.key === key);
 /** How a slide type lays out lines, with the operator's changes:
  *  `join` runs a paragraph's lines together (the stream's hymn verses);
  *  `hanging` carries a too-long line on indented under itself; `alternate`
- *  indents every other psalm verse (the stream's psalms). `lines` is the
+ *  indents every other psalm verse on a slide (the second, the fourth …). `lines` is the
  *  number of lines a slide holds (null: as the text box holds, or on the
  *  sanctuary as written). */
 export function typeOptions(templates, key) {
   const t = templates?.[key] ?? {};
-  const stream = key?.startsWith("stream.");
   return {
     join: t.line_breaks ? t.line_breaks === "join" : key === "stream.hymn",
     // A hymn's lines are centred on the sanctuary: none hangs.
     hanging: t.hanging ?? key !== "sanctuary.hymn",
-    alternate: t.alternate_verses ?? stream,
+    alternate: t.alternate_verses ?? true,
     lines: t.max_lines ?? null,
   };
 }

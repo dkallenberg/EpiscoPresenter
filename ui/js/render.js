@@ -228,10 +228,9 @@ function paragraphText(b, { reflow, bold, hanging, extra, plain }) {
 
 /** Psalm verses: both halves start level (a half too long for the line
  *  carries on indented under itself); with `alternate`, every other verse
- *  is indented a step. */
-function verseIndent(role, alternate) {
-  const n = parseInt(role, 10);
-  const step = alternate && n % 2 === 0 ? 1 : 0;
+ *  on the slide (the second, the fourth …) is indented a step. */
+function verseIndent(nth, alternate) {
+  const step = alternate && nth % 2 === 1 ? 1 : 0;
   return () => step;
 }
 
@@ -243,6 +242,8 @@ function renderBlocks(blocks, cue, opts) {
   const rows = el("div", "rows");
   // A psalm said side to side: each side's verses in its colour.
   const sides = cue?.category === "psalm" ? psalmSides(cue.content?.document) : null;
+  // The verses on this slide so far (every other one is indented).
+  let verses = 0;
   for (const b of blocks) {
     if (b.kind === "image") {
       const img = el("img", "score");
@@ -282,7 +283,7 @@ function renderBlocks(blocks, cue, opts) {
     } else {
       row.classList.add("span");
     }
-    const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(b.role, opts.alternate) : null;
+    const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(verses++, opts.alternate) : null;
     const side = sides && isVerseNumber(b.role) ? verseColor(sides, b) : null;
     const text = paragraphText(b, { ...opts, extra, plain: leader || font?.bold === false || Boolean(side), bold: font ? font.bold : opts.bold });
     if (side) text.style.color = side;
