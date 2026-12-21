@@ -40,6 +40,8 @@ escapes, or `'...'` with `''` for a quote). Lines starting with `#` are comments
 | `words`, `music`, `setting` | Hymn credits, shown at the foot of the stream slide | text |
 | `setting_image` | Psalms: image of the musical setting, shown on the stream between the gold title box and the text bar | image path |
 | `hymn_image` | Hymns: a picture of the hymn (music and words), printed in the bulletin (Full text) and script in place of the words | image path |
+| `hymnal` | Hymns: the book `hymn_number` is in, which sets how the number is printed (*Hymn 436*, *WLP 787*). Omitted: the Hymnal 1982 | `h82`, `wlp` (Wonder, Love, and Praise), `levas` (Lift Every Voice and Sing II), `vf` (Voices Found), `mhso` (My Heart Sings Out), `himnario` (El Himnario), `none` (not from a book: no number shown), or another book's name in full |
+| `license` | Hymns: licence or copyright notice, shown on the stream under the hymn with `words` and `music` | text, e.g. `Reprinted under OneLicense #A-…` |
 | `music_on`, `words_on` | For music marked `{words}`: where the music and the words are shown, instead of the usual (music: bulletin, script, stream; words: sanctuary, stream) | places, e.g. `bulletin, stream`, or `none` |
 | `antiphon`, `antiphon_every`, `antiphon_placed`, `verses_per_slide` | Psalms: how **Apply** in the Psalm layout panel arranges the slides | text, number, `true`, number |
 | `media` | A media item (image or video shown full screen) | file path |
@@ -119,6 +121,10 @@ A **number** in place of a role, such as `[1]`, `[2]` or `[12a]`, is a
 **verse number**. It shows in the label column, in bold and upright, on the
 stream and on the sanctuary screen (except in hymn lyrics there). Use it for
 psalm verses and hymn stanzas.
+
+In a hymn, `[Refrain]` labels the refrain (or chorus). The Editor's
+**Apply** writes it this way, in italics, and can repeat it after every
+stanza.
 
 Any other name (e.g. `[Cantor]`) is kept as a custom role and rendered like an
 officiant. Role labels are drawn at 48pt italic.
