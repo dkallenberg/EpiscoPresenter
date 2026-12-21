@@ -795,9 +795,9 @@ async function copyWeb() {
   if (!copied) box.select();
 }
 
-async function exportDoc(kind) {
+async function exportDoc(kind, prayersOnly = false) {
   if (!app.service) return toast("Open a service first.", "warn");
-  const path = await call("bulletin_export", { kind });
+  const path = await call("bulletin_export", { kind, prayersOnly });
   if (path) toast(`Saved ${String(path).split(/[\\/]/).pop()}; opening it in Word.`);
 }
 
@@ -825,11 +825,20 @@ function downloadMenu(kind) {
       bulletin ? "A booklet: two pages to each side, print on both sides and fold" : "A page to each page",
       () => exportPdf(kind),
     ),
+    // The script's Prayers of the People alone, for the intercessor.
+    bulletin
+      ? null
+      : item("Prayers of the People only (PDF)", "Just the prayers, to hand to whoever leads them", () => exportPdf(kind, true)),
+    bulletin
+      ? null
+      : item("Prayers of the People only (.docx)", "Just the prayers, to change or print in Word", () => exportDoc(kind, true)),
   );
   const button = el(
     "button.primary.download-btn",
     {
-      title: bulletin ? "Download the bulletin as a Word file or a PDF" : "Download the script as a Word file or a PDF",
+      title: bulletin
+        ? "Download the bulletin as a Word file or a PDF"
+        : "Download the script, or just its Prayers of the People, as a Word file or a PDF",
       "aria-haspopup": "menu",
       onclick: (e) => {
         e.stopPropagation();
@@ -850,10 +859,10 @@ function downloadMenu(kind) {
 }
 
 /** Saves the bulletin (as a booklet) or the script as a PDF to print. */
-async function exportPdf(kind) {
+async function exportPdf(kind, prayersOnly = false) {
   if (!app.service) return toast("Open a service first.", "warn");
   const busy = toast("Making the PDF (Word or LibreOffice is turning the bulletin into one)…");
-  const path = await call("bulletin_pdf", { kind });
+  const path = await call("bulletin_pdf", { kind, prayersOnly });
   busy?.remove?.();
   if (!path) return;
   const name = String(path).split(/[\\/]/).pop();
