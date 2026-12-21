@@ -584,7 +584,7 @@ function metaForm(c) {
     ),
   );
   // A hymn's verses sung sit with its title and number.
-  return el("div.meta-form", {}, el("div.meta-grid", {}, fields), c.category === "hymn" ? versesSung(c) : null, planRow, advanced);
+  return el("div.meta-form", {}, el("div.meta-grid", {}, fields), c.category === "hymn" ? versesSung(c) : null, planRow, ["reading", "gospel"].includes(c.category) ? slideTextToggle() : null, advanced);
 }
 
 // ----- psalm layout -----
@@ -1222,20 +1222,6 @@ function readingPanel(c) {
       }, citation ? `Open ${citation} ↗` : "Open passage ↗"),
       field("Slides", words),
     ),
-    el(
-      "label.toggle",
-      { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
-      el("input", {
-        type: "checkbox",
-        checked: extraOf(ed.doc, "slide_text") === "true",
-        disabled: app.readonly,
-        onchange: (e) => {
-          setExtra("slide_text", e.target.checked ? "true" : "");
-          changed();
-        },
-      }),
-      "Show the reading on the slides (otherwise just the title and responses)",
-    ),
     paste,
     el(
       "div.reading-row",
@@ -1248,6 +1234,25 @@ function readingPanel(c) {
       {},
       "The NRSV and NRSVue are copyright the National Council of Churches, so the app cannot include their text. Copy the passage from a licensed source and paste it here. To credit the translation, add a line to the licence notice in ⚙ Settings → Parish details.",
     ),
+  );
+}
+
+/** A reading's choice of showing its text on the slides (it sits under
+ *  the item's name in the service list). */
+function slideTextToggle() {
+  return el(
+    "label.toggle",
+    { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
+    el("input", {
+      type: "checkbox",
+      checked: extraOf(ed.doc, "slide_text") === "true",
+      disabled: app.readonly,
+      onchange: (e) => {
+        setExtra("slide_text", e.target.checked ? "true" : "");
+        changed();
+      },
+    }),
+    "Show the reading on the slides (otherwise just the title and responses)",
   );
 }
 

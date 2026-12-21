@@ -175,8 +175,8 @@ comes from the parish's Bible (see
 
 By default the slides show a reading's title and responses only (*The Word
 of the Lord. / Thanks be to God.*), and the congregation follows in the
-bulletin. To project the text too, tick **Show the reading on the slides**
-in the reading's panel.
+bulletin. To project the text too, tick **Show the reading on the slides**,
+under **Name in the service list**.
 The title and responses stay title cards; the scripture itself is shown
 on old paper with dark text on the sanctuary screen. On the live stream
 the reading's first slide (its title) is the usual lower third, and the
