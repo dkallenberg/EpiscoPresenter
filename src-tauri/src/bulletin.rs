@@ -383,24 +383,20 @@ fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
     Ok(dest)
 }
 
-/// Asks for a picture for this service's bulletin cover, in place of the
-/// parish logo (PNG or JPEG: Word cannot take the others). Returns whether
-/// one was chosen.
+/// Sets a picture (from the media library, chosen in the app's media
+/// chooser) for this service's bulletin cover, in place of the parish logo.
+/// PNG or JPEG only: Word cannot take the others.
 #[tauri::command]
-pub async fn pick_service_cover_image(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<bool> {
-    use tauri_plugin_dialog::DialogExt;
-    let Some(file) = app
-        .dialog()
-        .file()
-        .set_title("Choose a picture for this service's bulletin cover")
-        .add_filter("Picture", &["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"])
-        .blocking_pick_file()
-    else {
-        return Ok(false);
-    };
-    let file = file.into_path().map_err(|e| e.to_string())?;
+pub fn set_service_cover_image(app: AppHandle, engine: State<'_, Engine>, path: PathBuf) -> CmdResult<()> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg") {
+        return Err("The cover picture must be a PNG or JPEG: Word cannot print the others.".into());
+    }
+    if !path.is_file() {
+        return Err(format!("{} is not there", path.display()));
+    }
     let root = crate::storage::local_root(&app)?;
-    let path = into_library(&root, &file)?;
+    let path = into_library(&root, &path)?;
     crate::sync::soon();
     let value = episco_core::portable::to_portable(&path.to_string_lossy(), &root)
         .unwrap_or_else(|| path.to_string_lossy().into_owned());
@@ -408,8 +404,7 @@ pub async fn pick_service_cover_image(app: AppHandle, engine: State<'_, Engine>)
         s.cover_image = Some(value);
         s.modified = true;
         Ok(())
-    })?;
-    Ok(true)
+    })
 }
 
 /// Asks for a Word file laid out as this service's bulletin back page, in

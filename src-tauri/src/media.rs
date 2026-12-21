@@ -210,9 +210,10 @@ fn kind_of_image(p: &Path) -> bool {
     kind(p) == Some("image")
 }
 
-/// Copies images and videos chosen in a file dialog into the media folder.
+/// Copies images and videos chosen in a file dialog into the media folder,
+/// giving each the `tags` asked for (beside any it has already).
 #[tauri::command]
-pub async fn media_import(app: AppHandle) -> CmdResult<Vec<MediaEntry>> {
+pub async fn media_import(app: AppHandle, tags: Option<Vec<String>>) -> CmdResult<Vec<MediaEntry>> {
     crate::sync::soon();
     let all: Vec<&str> = IMAGE_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS.iter()).copied().collect();
     let picked = app
@@ -240,6 +241,17 @@ pub async fn media_import(app: AppHandle) -> CmdResult<Vec<MediaEntry>> {
             dest
         };
         out.extend(entry(dest));
+    }
+    let tags = clean_tags(tags.unwrap_or_default());
+    if !tags.is_empty() && !out.is_empty() {
+        let mut all = read_tags(&dir);
+        for e in &mut out {
+            let had = all.remove(&file_key(&e.path)).unwrap_or_default();
+            let merged = clean_tags(had.into_iter().chain(tags.iter().cloned()).collect());
+            all.insert(file_key(&e.path), merged.clone());
+            e.tags = merged;
+        }
+        write_tags(&dir, &all)?;
     }
     Ok(out)
 }

@@ -17,6 +17,7 @@ import { DAYS, regularEditor } from "/js/control/regular.js";
 import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 import { paginate } from "/js/control/pages.js";
+import { pickMedia } from "/js/control/media.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -113,7 +114,7 @@ function makeView(kind) {
   const coverCaptionField = coverCaption ? el("label.field.inline", { hidden: true }, el("span", {}, "Caption"), coverCaption) : null;
   const coverPic =
     kind === "bulletin"
-      ? el("button.doc-cover-pic", { onclick: () => call("pick_service_cover_image"), title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
+      ? el("button.doc-cover-pic", { onclick: pickCover, title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
       : null;
   const coverReset =
     kind === "bulletin"
@@ -181,6 +182,18 @@ function makeView(kind) {
   page.addEventListener("load", () => v.repage(), true);
   views[kind] = v;
   return v;
+}
+
+/** The service's cover picture, from the media library's #CoverArt. */
+async function pickCover() {
+  const path = await pickMedia({
+    kind: "image",
+    tag: "CoverArt",
+    exts: ["png", "jpg", "jpeg"],
+    otherFile: false,
+    title: "Choose a picture for this service's cover",
+  });
+  if (path) await call("set_service_cover_image", { path });
 }
 
 /** A picture beside the cover's title is as tall as the title, day and

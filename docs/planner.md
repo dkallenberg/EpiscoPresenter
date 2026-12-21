@@ -242,9 +242,10 @@ do ✓" when it is ready.
   title page can have a **Caption** in italics under the picture
   (`cover_caption`). Saved in
   the plan as `cover_layout` (and `cover_size`) when it is not the parish's
-  usual way (Parish details). **Cover picture…** puts this service's own
-  picture in place of the logo (`cover_image` in the plan, copied into the
-  library's `media` folder if it is outside it).
+  usual way (Parish details). **Cover picture…** opens the media
+  chooser filtered to #CoverArt (Import… there tags new pictures #CoverArt)
+  and puts the chosen PNG or JPEG in place of the logo (`cover_image` in
+  the plan, copied into the library's `media` folder if it is outside it).
 * **Day and night**: **⚙ Settings → Day colours / Night colours** switches the planner's colours
   (at first it follows the computer's setting). EpiscoPresenter is always
   dark.
