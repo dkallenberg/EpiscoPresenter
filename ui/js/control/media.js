@@ -46,8 +46,8 @@ async function load() {
   media.files = (await call("media_list")) ?? [];
 }
 
-async function importFiles(tags = null) {
-  const added = await call("media_import", { tags });
+async function importFiles(tags = null, exts = null) {
+  const added = await call("media_import", { tags, exts });
   if (!added?.length) return null;
   await load();
   toast(`Added ${added.length} file${added.length === 1 ? "" : "s"} to the media library`);
@@ -299,7 +299,7 @@ export function pickMedia({ kind, relativeTo = null, title = "Choose from the me
         el(
           "div.modal-actions",
           {},
-          el("button", { title: startTag ? `Add files to the media library, tagged #${startTag}` : "Add files to the media library", onclick: async () => { const a = await importFiles(startTag ? [startTag] : null); if (a) fill(); } }, "Import…"),
+          el("button", { title: startTag ? `Add files to the media library, tagged #${startTag}` : "Add files to the media library", onclick: async () => { const a = await importFiles(startTag ? [startTag] : null, exts); if (a) fill(); } }, "Import…"),
           otherFile ? el("button", { onclick: async () => finish(await call("pick_image", { relativeTo })) }, "Other file…") : null,
           el("span.spacer"),
           el("button", { onclick: () => finish(null) }, "Cancel"),

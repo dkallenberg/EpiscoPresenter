@@ -211,25 +211,38 @@ fn kind_of_image(p: &Path) -> bool {
 }
 
 /// Copies images and videos chosen in a file dialog into the media folder,
-/// giving each the `tags` asked for (beside any it has already).
+/// giving each the `tags` asked for (beside any it has already). `exts`
+/// (lower case) narrows what can be chosen, e.g. PNG and JPEG for a cover.
 #[tauri::command]
-pub async fn media_import(app: AppHandle, tags: Option<Vec<String>>) -> CmdResult<Vec<MediaEntry>> {
+pub async fn media_import(
+    app: AppHandle,
+    tags: Option<Vec<String>>,
+    exts: Option<Vec<String>>,
+) -> CmdResult<Vec<MediaEntry>> {
     crate::sync::soon();
     let all: Vec<&str> = IMAGE_EXTENSIONS.iter().chain(VIDEO_EXTENSIONS.iter()).copied().collect();
-    let picked = app
-        .dialog()
-        .file()
-        .add_filter("Images and videos", &all)
-        .add_filter("Images", &IMAGE_EXTENSIONS)
-        .add_filter("Videos", &VIDEO_EXTENSIONS)
-        .blocking_pick_files()
-        .unwrap_or_default();
+    let only: Option<Vec<String>> = exts.map(|e| e.iter().map(|x| x.to_ascii_lowercase()).collect());
+    let dialog = app.dialog().file();
+    let dialog = match &only {
+        Some(only) => {
+            // Both cases: some systems match extensions case-sensitively.
+            let both: Vec<String> = only.iter().flat_map(|x| [x.clone(), x.to_ascii_uppercase()]).collect();
+            let both: Vec<&str> = both.iter().map(String::as_str).collect();
+            let name = only.iter().map(|x| x.to_ascii_uppercase()).collect::<Vec<_>>().join(", ");
+            dialog.add_filter(name, &both)
+        }
+        None => dialog
+            .add_filter("Images and videos", &all)
+            .add_filter("Images", &IMAGE_EXTENSIONS)
+            .add_filter("Videos", &VIDEO_EXTENSIONS),
+    };
+    let picked = dialog.blocking_pick_files().unwrap_or_default();
     let dir = media_dir(&app)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
     let mut out = Vec::new();
     for file in picked {
         let src = file.into_path().map_err(|e| e.to_string())?;
-        if kind(&src).is_none() {
+        if kind(&src).is_none() || only.as_ref().is_some_and(|o| !o.contains(&ext(&src))) {
             continue;
         }
         let dest = if src.parent() == Some(dir.as_path()) {

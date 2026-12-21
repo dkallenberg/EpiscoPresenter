@@ -178,8 +178,8 @@ beyond what the parish's use of the translation allows.
 * **Cover picture…** uses a different picture on this service's cover in
   place of the parish logo (PNG or JPEG). It opens the media library,
   showing the pictures tagged **#CoverArt** (click the chip to see them
-  all); **Import…** there adds pictures to the library already tagged
-  #CoverArt.
+  all); **Import…** there adds PNG or JPEG pictures to the library
+  already tagged #CoverArt.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
 * **Edit back page in Word** (shown when the back page comes from a Word
