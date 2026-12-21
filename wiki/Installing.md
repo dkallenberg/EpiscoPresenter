@@ -16,7 +16,9 @@ Open the newest release and choose, under **Assets**:
 | **Mac** (Apple silicon and Intel) | `EpiscoPlanner_…_universal.dmg` | `EpiscoPresenter_…_universal.dmg` |
 | **Windows** | `EpiscoPlanner_…_x64-setup.exe` | `EpiscoPresenter_…_x64-setup.exe` |
 
-A release marked **Pre-release** is a beta. Windows also has `.msi`
+A release marked **Pre-release** is a beta: its number ends in
+`-beta.1`, `-beta.2` and so on (`0.3.2-beta.1`), and the full release that
+follows drops the ending (`0.3.2`). Windows also has `.msi`
 installers, for IT departments that deploy software.
 
 ## On a Mac
@@ -95,6 +97,8 @@ installed and sets what this computer takes:
 * **Include betas:** new features to try before they're finished.
   EpiscoPlanner starts this way.
 
+A computer on a beta is offered the next beta of the same version
+(0.3.2-beta.1, then 0.3.2-beta.2) and then its full release (0.3.2).
 Choosing full releases doesn't go back from a beta already installed; the
 next full release replaces it. **Check now** looks for a newer version
 straight away.

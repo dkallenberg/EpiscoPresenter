@@ -77,6 +77,12 @@ choose the hymns.
   Saturday** and **the Great Vigil of Easter**, suggested from the date,
   each in the Prayer Book's own order.
 * **Ordination** of a deacon, priest or bishop.
+* **Morning Prayer** and **Evening Prayer** (in Rite I or Rite II), in the
+  Prayer Book's order: the season's opening sentences, the Confession, the
+  Invitatory and Venite (or O Gracious Light), the psalms, lessons and
+  canticles of the Daily Office Lectionary for the date, the Creed, the
+  Prayers, the Collect of the Day and the collect for the day of the week,
+  a Prayer for Mission and the dismissal. The leader is the *Officiant*.
 * **The Celebration and Blessing of a Marriage** and **the Burial of the
   Dead** (in Rite I or Rite II), each with or without Holy Communion (tick
   **With Holy Communion**).
