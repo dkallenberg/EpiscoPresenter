@@ -351,6 +351,9 @@ pub struct Run {
     pub bold: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub italic: bool,
+    /// Its colour (`#rrggbb`): a psalm said side to side ([`crate::sides`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<&'static str>,
     /// Where the text comes from in the item, so an edit in the preview can
     /// be written back.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -368,7 +371,7 @@ pub struct Src {
 
 impl Run {
     fn plain(t: impl Into<String>) -> Run {
-        Run { text: t.into(), bold: false, italic: false, src: None }
+        Run { text: t.into(), bold: false, italic: false, color: None, src: None }
     }
 }
 
@@ -378,16 +381,32 @@ fn runs_at(line: &[Span], force_bold: bool, block: usize, line_no: usize) -> Vec
     let src = Some(Src { block, line: Some(line_no) });
     // The indent is printed as an indent, not as tabs (see `indents_of`).
     let (_, line) = split_indent(line);
-    let mut out: Vec<Run> =
-        line.iter().map(|s| Run { text: s.text.clone(), bold: s.bold || force_bold, italic: s.italic, src }).collect();
+    let mut out: Vec<Run> = line
+        .iter()
+        .map(|s| Run { text: s.text.clone(), bold: s.bold || force_bold, italic: s.italic, color: None, src })
+        .collect();
     if out.is_empty() {
-        out.push(Run { text: String::new(), bold: force_bold, italic: false, src });
+        out.push(Run { text: String::new(), bold: force_bold, italic: false, color: None, src });
     }
     out
 }
 
 fn lines_at(lines: &[Vec<Span>], force_bold: bool, block: usize) -> Vec<Vec<Run>> {
     lines.iter().enumerate().map(|(j, l)| runs_at(l, force_bold, block, j)).collect()
+}
+
+/// A psalm verse's lines; said side to side, in its side's colour and not
+/// bold (the colour says whose it is).
+fn verse_lines(lines: &[Vec<Span>], block: usize, sides: Option<&crate::sides::Sides>) -> Vec<Vec<Run>> {
+    let mut out = keep_asterisks(lines_at(lines, false, block));
+    if let Some(s) = sides {
+        let color = s.verse_color(lines);
+        for r in out.iter_mut().flatten() {
+            r.bold = false;
+            r.color = Some(color);
+        }
+    }
+    out
 }
 
 /// Each line's indent as written (its leading tabs); empty when none is.
@@ -887,7 +906,10 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
         matches!(b, Block::Paragraph { on: _, role: Some(Role::Custom(n)), lines }
             if n.starts_with(|c: char| c.is_ascii_digit()) && lines.iter().flatten().any(|s| s.bold))
     });
-    if bold_verse {
+    let sides = crate::sides::Sides::of(doc);
+    if let Some(s) = &sides {
+        out.push(Piece::Rubric { text: s.rubric(), src: None });
+    } else if bold_verse {
         out.push(Piece::Rubric { text: PSALM_VERSES_RUBRIC.into(), src: None });
     }
     for (i, b) in doc.blocks.iter().enumerate() {
@@ -897,7 +919,7 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
             {
                 out.push(Piece::Verse {
                     number: n.clone(),
-                    lines: keep_asterisks(lines_at(lines, false, i)),
+                    lines: verse_lines(lines, i, sides.as_ref()),
                     indents: verse_indents(n, lines),
                     tail: None,
                     hang: true,
@@ -958,6 +980,9 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
             *s &= keep;
         }
     }
+    // A psalm said side to side: how, before its first verse.
+    let sides = crate::sides::Sides::of(doc).filter(|_| cue.category == ElementCategory::Psalm);
+    let mut rubric_due = sides.map(|s| s.rubric());
     for (i, b) in doc.blocks.iter().enumerate() {
         if Some(i) == last_break {
             text_at = out.len();
@@ -1004,7 +1029,10 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
                     }
                 }
                 Some(Role::Custom(n)) if n.chars().next().is_some_and(|c| c.is_ascii_digit()) => {
-                    let new = keep_asterisks(lines_at(lines, false, i));
+                    if let Some(text) = rubric_due.take() {
+                        out.push(Piece::Rubric { text, src: None });
+                    }
+                    let new = verse_lines(lines, i, sides.as_ref());
                     match out.last_mut() {
                         // A hymn verse written in two blocks with the same
                         // number (a long verse split for the sanctuary): one
@@ -1231,7 +1259,7 @@ fn lead_in(p: Piece) -> Option<Piece> {
     let cue = format!("… {}", all[from..].join(" "));
     Some(Piece::Speech {
         label,
-        lines: vec![vec![Run { text: cue, bold: false, italic: false, src: None }]],
+        lines: vec![vec![Run { text: cue, bold: false, italic: false, color: None, src: None }]],
         joins: Vec::new(),
         indents: Vec::new(),
     })
@@ -1623,6 +1651,9 @@ fn html_plain_runs(rs: &[Run]) -> String {
             }
             if r.bold {
                 t = format!("<b>{t}</b>");
+            }
+            if let Some(c) = r.color {
+                t = format!("<span style=\"color:{c}\">{t}</span>");
             }
             t
         })
@@ -2353,6 +2384,28 @@ mod tests {
     }
 
     #[test]
+    fn a_psalm_said_side_to_side_prints_each_sides_verses_in_its_colour() {
+        let mut s = Service::default();
+        s.insert_cue(0, cue("---\ntitle: Psalm 113\ntype: psalm\nbulletin: full\nsides: right\nleft_color: blue\n---\n[1] Hallelujah! Give praise, you servants of the Lord; *\npraise the Name of the Lord.\n\n[2] **Let the Name of the Lord be blessed, ***\n**from this time forth for evermore.**\n"));
+        s.rebuild_all();
+        let doc = bulletin(&s, &ParishInfo::default());
+        let pieces = &doc.entries[0].pieces;
+        let first_verse = pieces.iter().position(|p| matches!(p, Piece::Verse { .. })).unwrap();
+        assert!(matches!(&pieces[first_verse - 1], Piece::Rubric { text, .. }
+            if text == "We will pray the Psalm antiphonally, with the right side (facing the front) praying the red verses, and the left side praying the blue verses."));
+        let colours: Vec<(Option<&str>, bool)> = pieces
+            .iter()
+            .filter_map(|p| match p {
+                Piece::Verse { lines, .. } => Some((lines[0][0].color, lines.iter().flatten().any(|r| r.bold))),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(colours, [(Some("#c00000"), false), (Some("#1f5fbf"), false)]);
+        let html = to_html(&doc);
+        assert!(html.contains("<span style=\"color:#1f5fbf\">Let the Name"), "{html}");
+    }
+
+    #[test]
     fn psalms_and_sense_lines_are_indented() {
         let mut s = Service::default();
         s.insert_cue(0, cue("---\ntitle: Psalm 123\ntype: psalm\nbulletin: full\n---\n[1] To you I lift up my eyes, *\nto you enthroned in the heavens.\n\n[2] As the eyes of servants *\nlook to the hand of their masters,\n"));
@@ -2834,7 +2887,7 @@ mod tests {
 
     #[test]
     fn a_half_verse_mark_stays_with_its_word() {
-        let run = |t: &str, bold: bool| Run { text: t.into(), bold, italic: false, src: None };
+        let run = |t: &str, bold: bool| Run { text: t.into(), bold, italic: false, color: None, src: None };
         let lines = keep_asterisks(vec![
             vec![run("Hear my teaching, O my people; *", false)],
             vec![run("I will open my mouth in a parable; ", true), run("*", false)],

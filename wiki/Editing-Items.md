@@ -175,8 +175,8 @@ comes from the parish's Bible (see
 
 By default the slides show a reading's title and responses only (*The Word
 of the Lord. / Thanks be to God.*), and the congregation follows in the
-bulletin. To project the text too, tick **Show the reading on the slides**
-in the reading's panel.
+bulletin. To project the text too, tick **Show the reading on the slides**,
+under **Name in the service list**.
 The title and responses stay title cards; the scripture itself is shown
 on old paper with dark text on the sanctuary screen. On the live stream
 the reading's first slide (its title) is the usual lower third, and the
@@ -201,6 +201,17 @@ Select the psalm and open the **Psalm layout** panel:
 Click **Apply** to rebuild the slides. Beside each verse, **Choir /
 People** sets who sings it (the people's verses are bold). **♫ Antiphon**
 between two verses puts the antiphon there.
+
+**Verses said by** chooses how the verses are shared out. *The choir and
+the people* is the usual way (above). *Side to side* is for a psalm prayed
+antiphonally across the church: choose whether the right side (facing the
+front) or the left side starts, and a colour for each side (red and green
+unless you pick others). Beside each verse, **Right Side / Left Side** then
+says whose it is. Each side's verses are shown in its colour on the screens
+and printed in its colour in the bulletin and script, under *We will pray
+the Psalm antiphonally, with the right side (facing the front) praying the
+red verses, and the left side praying the green verses.* (with the colours
+and starting side you chose).
 
 If a psalm has no verses, paste them into **Paste verses** (each verse
 starting with its number) and click **Apply**.

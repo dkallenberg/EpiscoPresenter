@@ -16,6 +16,7 @@ import { lookCards, lookPanel, openServiceSettings } from "/js/control/looks.js"
 import { pickMedia, pickMusic } from "/js/control/media.js";
 import { HONORIFICS, app, call, debounce, el, reportWarnings, titleCase, toast } from "/js/control/util.js";
 import { HYMNALS, isLeaderRole } from "/js/render.js";
+import { SIDE_COLORS, psalmSides, verseColor } from "/js/sides.js";
 
 const SEND_DELAY_MS = 350;
 
@@ -583,7 +584,7 @@ function metaForm(c) {
     ),
   );
   // A hymn's verses sung sit with its title and number.
-  return el("div.meta-form", {}, el("div.meta-grid", {}, fields), c.category === "hymn" ? versesSung(c) : null, planRow, advanced);
+  return el("div.meta-form", {}, el("div.meta-grid", {}, fields), c.category === "hymn" ? versesSung(c) : null, planRow, ["reading", "gospel"].includes(c.category) ? slideTextToggle() : null, advanced);
 }
 
 // ----- psalm layout -----
@@ -682,6 +683,42 @@ function psalmPanel(c) {
     if (n) toast(`Arranged ${n} verses`);
   };
 
+  // Who says the verses: the choir and the people (the people's in bold),
+  // or the two sides of the church, each side's verses in its colour.
+  const sides = psalmSides(ed.doc);
+  const redraw = () => {
+    changed();
+    document.querySelector(".psalm-section")?.replaceWith(psalmPanel(cue()));
+    renderBlocks();
+  };
+  const setSides = (key, value) => {
+    setExtra(key, value);
+    if (key === "sides" && !value) {
+      setExtra("right_color", null);
+      setExtra("left_color", null);
+    }
+    redraw();
+  };
+  const said = select(
+    [["", "The choir and the people"], ["right", "Side to side, right side first"], ["left", "Side to side, left side first"]],
+    sides?.first ?? "",
+    (v) => setSides("sides", v || null),
+  );
+  const colorSel = (key, value) => {
+    const sel = select(SIDE_COLORS.map(([n]) => [n, n[0].toUpperCase() + n.slice(1)]), value, (v) => setSides(key, v));
+    sel.className = "side-color";
+    sel.style.color = SIDE_COLORS.find(([n]) => n === value)?.[1] ?? "";
+    for (const o of sel.options) o.style.color = SIDE_COLORS.find(([n]) => n === o.value)?.[1] ?? "";
+    return sel;
+  };
+  const sidesRow = el(
+    "div.psalm-panel.psalm-sides",
+    {},
+    field("Verses said by", said),
+    sides ? field("Right side’s colour", colorSel("right_color", sides.right)) : null,
+    sides ? field("Left side’s colour", colorSel("left_color", sides.left)) : null,
+  );
+
   const images = ed.doc.blocks.filter((b) => b.kind === "image");
   const antiphonSrc = images.find((b) => b.src)?.src ?? "";
   const setAntiphonMusic = (path) => {
@@ -735,8 +772,12 @@ function psalmPanel(c) {
     el(
       "p.muted.small",
       {},
-      "Apply rebuilds the slides from the verses, keeping who sings each verse. Or place antiphons by hand: ♫ Antiphon between verses copies the first antiphon there. Choose Choir or People beside each verse; the people’s verses are bold.",
+      "Apply rebuilds the slides from the verses, keeping who sings each verse. Or place antiphons by hand: ♫ Antiphon between verses copies the first antiphon there. ",
+      sides
+        ? "Choose Right Side or Left Side beside each verse: each side’s verses are in its colour on the screens and in the bulletin, which says “We will pray the Psalm antiphonally…”."
+        : "Choose Choir or People beside each verse; the people’s verses are bold.",
     ),
+    sidesRow,
   );
 }
 
@@ -1181,20 +1222,6 @@ function readingPanel(c) {
       }, citation ? `Open ${citation} ↗` : "Open passage ↗"),
       field("Slides", words),
     ),
-    el(
-      "label.toggle",
-      { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
-      el("input", {
-        type: "checkbox",
-        checked: extraOf(ed.doc, "slide_text") === "true",
-        disabled: app.readonly,
-        onchange: (e) => {
-          setExtra("slide_text", e.target.checked ? "true" : "");
-          changed();
-        },
-      }),
-      "Show the reading on the slides (otherwise just the title and responses)",
-    ),
     paste,
     el(
       "div.reading-row",
@@ -1207,6 +1234,25 @@ function readingPanel(c) {
       {},
       "The NRSV and NRSVue are copyright the National Council of Churches, so the app cannot include their text. Copy the passage from a licensed source and paste it here. To credit the translation, add a line to the licence notice in ⚙ Settings → Parish details.",
     ),
+  );
+}
+
+/** A reading's choice of showing its text on the slides (it sits under
+ *  the item's name in the service list). */
+function slideTextToggle() {
+  return el(
+    "label.toggle",
+    { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
+    el("input", {
+      type: "checkbox",
+      checked: extraOf(ed.doc, "slide_text") === "true",
+      disabled: app.readonly,
+      onchange: (e) => {
+        setExtra("slide_text", e.target.checked ? "true" : "");
+        changed();
+      },
+    }),
+    "Show the reading on the slides (otherwise just the title and responses)",
   );
 }
 
@@ -1607,16 +1653,28 @@ function blockRow(b, i, paraIndex) {
     let who = null;
     // (A psalm's verses; a hymn is sung by all.)
     if (isVerse(b) && isPsalm()) {
-      row.classList.toggle("verse-people", isPeopleVerse(b));
-      who = select([["choir", "Choir"], ["people", "People"]], isPeopleVerse(b) ? "people" : "choir", (val) => {
+      // Said side to side: the first side's verses plain, the other's bold
+      // (shown in each side's colour, not bold).
+      const sides = psalmSides(ed.doc);
+      const tint = () => {
+        text.style.color = sides ? verseColor(sides, b) : "";
+        row.classList.toggle("verse-people", !sides && isPeopleVerse(b));
+      };
+      const parts = sides
+        ? sides.first === "right"
+          ? [["choir", "Right Side"], ["people", "Left Side"]]
+          : [["choir", "Left Side"], ["people", "Right Side"]]
+        : [["choir", "Choir"], ["people", "People"]];
+      who = select(parts, isPeopleVerse(b) ? "people" : "choir", (val) => {
         const bold = val === "people";
         b.lines = b.lines.map((l) => l.map((x) => (bold ? { ...x, bold: true } : (({ bold: _b, ...rest }) => rest)(x))));
         linesToDom(text, b.lines);
-        row.classList.toggle("verse-people", bold);
+        tint();
         changed();
       });
       who.className = "who-select";
-      who.title = "Who sings this verse: the people's verses are bold";
+      who.title = sides ? "Which side says this verse: each side's verses are in its colour" : "Who sings this verse: the people's verses are bold";
+      queueMicrotask(tint);
     }
 
     const text = el("div.btext", {

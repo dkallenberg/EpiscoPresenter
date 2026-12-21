@@ -628,7 +628,7 @@ function textOptions(type, T) {
     ),
     el("label.field", {}, el("span", {}, "Line breaks"), breaks),
     check("hanging", o.hanging, "Hanging indent for long lines", "A line too long for the box carries on indented under itself, as in the Prayer Book (the Creed, the Lord's Prayer, psalm verses)"),
-    type.sample === "psalm" ? check("alternate_verses", o.alternate, "Indent every other psalm verse", "Even-numbered verses are indented a step") : null,
+    type.sample === "psalm" ? check("alternate_verses", o.alternate, "Indent every other psalm verse", "The second verse on each slide (and the fourth …) is indented a step") : null,
   );
 }
 

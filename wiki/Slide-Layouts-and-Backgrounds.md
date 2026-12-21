@@ -135,7 +135,8 @@ and indents on … slides** sets:
   together.
 * **Hanging indent for long lines,** as the Prayer Book prints the Creed
   and the psalms.
-* **Indent every other psalm verse.**
+* **Indent every other psalm verse:** the second verse on each slide (and
+  the fourth …) is indented a step. On unless you turn it off.
 
 Slides are fitted for you. A slide that's a little long shrinks slightly;
 one that would need to shrink more than about 10% is split at the end of a
