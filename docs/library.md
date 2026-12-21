@@ -166,6 +166,10 @@ edition, a OneLicense or CCLI reprint licence, …):
   hymn slot in the service and click **Use for Entrance Hymn** (or whichever
   slot it is). Double-clicking the hymn does the same when the selected
   slot is still empty; otherwise a double-click adds the hymn after it.
+* **With an AI assistant.** Give an assistant
+  [ai-hymn-to-ewm.md](ai-hymn-to-ewm.md) and the hymn's words (text, a scan
+  or a photo), and it writes the hymn as an `.ewm` file to put in the
+  library folder.
 
 **Verses sung.** A hymn with numbered verses has **Verses sung** in the
 Editor, under its title and number: a tick for each verse, all ticked to start. Untick
