@@ -176,8 +176,10 @@ beyond what the parish's use of the translation allows.
   Parish details holds the parish's usual way; a service set otherwise keeps
   its own. The script's cover never has a page to itself.
 * **Cover picture…** uses a different picture on this service's cover in
-  place of the parish logo (PNG or JPEG). One from outside the library
-  folder is copied into its `media` folder, so every computer has it.
+  place of the parish logo (PNG or JPEG). It opens the media library,
+  showing the pictures tagged **#CoverArt** (click the chip to see them
+  all); **Import…** there adds PNG or JPEG pictures to the library
+  already tagged #CoverArt.
   **✕ Parish logo** goes back to the logo. The back page keeps the parish
   logo.
 * **Edit back page in Word** (shown when the back page comes from a Word

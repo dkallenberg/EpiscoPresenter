@@ -19,6 +19,7 @@ const matchesQuery = (f, q) => {
 /** Tag chips to narrow a list; `onPick(tag|null)`. */
 function tagChips(current, onPick) {
   const tags = allTags();
+  if (current && !tags.includes(current)) tags.unshift(current);
   if (!tags.length) return null;
   return el(
     "div.chips.media-tags",
@@ -45,8 +46,8 @@ async function load() {
   media.files = (await call("media_list")) ?? [];
 }
 
-async function importFiles() {
-  const added = await call("media_import");
+async function importFiles(tags = null, exts = null) {
+  const added = await call("media_import", { tags, exts });
   if (!added?.length) return null;
   await load();
   toast(`Added ${added.length} file${added.length === 1 ? "" : "s"} to the media library`);
@@ -250,8 +251,11 @@ async function remove(f, root, toolbar) {
 /**
  * A chooser over the media library. Resolves to a file path, or null.
  * `kind`: "image" | "video" | undefined (both).
+ * `tag`: shows only files with this tag at first, and tags what Import… adds.
+ * `exts`: only files with these extensions (lower case) can be chosen.
+ * `otherFile`: offers a file from outside the library.
  */
-export function pickMedia({ kind, relativeTo = null, title = "Choose from the media library" } = {}) {
+export function pickMedia({ kind, relativeTo = null, title = "Choose from the media library", tag: startTag = null, exts = null, otherFile = true } = {}) {
   return new Promise((resolve) => {
     let done = false;
     const finish = (v) => {
@@ -261,12 +265,13 @@ export function pickMedia({ kind, relativeTo = null, title = "Choose from the me
       resolve(v);
     };
     const grid = el("div.media-grid.picker");
-    let tag = null;
+    let tag = startTag;
     const search = el("input.lib-search", { type: "search", placeholder: "Search names and tags…", oninput: () => fill() });
     const chipsHost = el("div");
     const fill = () => {
       chipsHost.replaceChildren(tagChips(tag, (t) => { tag = t; fill(); }) ?? "");
-      const files = media.files.filter((f) => (!kind || f.kind === kind) && (!tag || (f.tags ?? []).includes(tag)) && matchesQuery(f, search.value));
+      const extOk = (f) => !exts || exts.includes(f.path.split(".").pop().toLowerCase());
+      const files = media.files.filter((f) => (!kind || f.kind === kind) && extOk(f) && (!tag || (f.tags ?? []).includes(tag)) && matchesQuery(f, search.value));
       grid.replaceChildren(
         ...(files.length
           ? files.map((f) =>
@@ -278,7 +283,7 @@ export function pickMedia({ kind, relativeTo = null, title = "Choose from the me
                 f.tags?.length ? el("div.media-tile-tags", {}, f.tags.map((t) => `#${t}`).join(" ")) : null,
               ),
             )
-          : [el("p.muted", {}, media.files.length ? "Nothing matches." : "The media library is empty. Import an image first.")]),
+          : [el("p.muted", {}, tag && !search.value.trim() ? `No pictures tagged #${tag} yet. Add some with Import….` : media.files.length ? "Nothing matches." : "The media library is empty. Import an image first.")]),
       );
     };
     const overlay = el(
@@ -294,8 +299,8 @@ export function pickMedia({ kind, relativeTo = null, title = "Choose from the me
         el(
           "div.modal-actions",
           {},
-          el("button", { onclick: async () => { const a = await importFiles(); if (a) fill(); } }, "Import…"),
-          el("button", { onclick: async () => finish(await call("pick_image", { relativeTo })) }, "Other file…"),
+          el("button", { title: startTag ? `Add files to the media library, tagged #${startTag}` : "Add files to the media library", onclick: async () => { const a = await importFiles(startTag ? [startTag] : null, exts); if (a) fill(); } }, "Import…"),
+          otherFile ? el("button", { onclick: async () => finish(await call("pick_image", { relativeTo })) }, "Other file…") : null,
           el("span.spacer"),
           el("button", { onclick: () => finish(null) }, "Cancel"),
         ),
