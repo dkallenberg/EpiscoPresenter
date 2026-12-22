@@ -21,10 +21,14 @@ export const SIDE_COLORS = [
   ["black", "#000000"],
 ];
 
-/** Lighter shades for light-text slides on the sanctuary screen (charcoal):
- *  the printed ones are too dark there, and look blurred. Those not here
- *  read well on both. */
-const ON_DARK = { red: "#ff4d42", blue: "#6ea8ff", purple: "#c78bea", brown: "#c9965f", black: "#e0e0e0" };
+/** Lighter shades for light-text slides, by screen: the printed ones are too
+ *  dark on the sanctuary's charcoal, and look blurred. Those not here are
+ *  as printed; on the stream's coloured bar only the red is lighter. */
+const RED = "#ff4d42";
+const ON_DARK = {
+  sanctuary: { red: RED, blue: "#6ea8ff", purple: "#c78bea", brown: "#c9965f", black: "#e0e0e0" },
+  stream: { red: RED },
+};
 
 const extra = (doc, key) => doc?.meta?.extra?.find(([k]) => k === key)?.[1];
 const colorName = (name, fallback) => SIDE_COLORS.find(([n]) => n === (name ?? "").trim().toLowerCase())?.[0] ?? fallback;
@@ -46,8 +50,8 @@ export function verseSide(sides, b) {
   return second ? (sides.first === "right" ? "left" : "right") : sides.first;
 }
 
-/** A verse's colour (#rrggbb); `onDark`, its shade for a dark slide. */
-export function verseColor(sides, b, onDark = false) {
+/** A verse's colour (#rrggbb); `dark`, its shade for that screen's light-text slides. */
+export function verseColor(sides, b, dark = null) {
   const name = sides[verseSide(sides, b)];
-  return (onDark && ON_DARK[name]) || sideHex(name);
+  return ON_DARK[dark]?.[name] ?? sideHex(name);
 }
