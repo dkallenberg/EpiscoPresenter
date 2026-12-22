@@ -186,6 +186,10 @@ service's own look for readings, is kept instead.)
 The Gospel works the same way: its scripture goes on old paper on both
 screens, and its music and announcement keep the usual bar on the stream.
 
+Beside the tick box, **Paper** chooses what the scripture is shown on, on
+both screens: **Old paper** (stained parchment) or **Heavy paper** (new
+cream stock). Each reading has its own choice.
+
 ## The Psalm
 
 Select the psalm and open the **Psalm layout** panel:

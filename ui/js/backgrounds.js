@@ -149,6 +149,8 @@ export const BUILTIN_LABELS = {
   "builtin:window": "Welcome window",
   "builtin:paper": "Old paper (reading text)",
   "builtin:paper-bar": "Old paper across the lower third (reading text)",
+  "builtin:heavy-paper": "Heavy paper (reading text)",
+  "builtin:heavy-paper-bar": "Heavy paper across the lower third (reading text)",
   "builtin:overlay": "Overlay: the text panel over the camera (keyed)",
   key: "Key colour (lower third)",
   camera: "Live camera: what the stream shows",
@@ -324,13 +326,18 @@ export function lowerThirdText(color, season, chosen = null) {
   return artworkSet(color, season)?.lowerThirdText ?? null;
 }
 
-/** Old paper for a reading's text, the same in every colour and season:
+/** Paper (old, or heavy) for a reading's text, the same in every colour and season:
  *  full screen (sanctuary), and across the lower third with the rest
  *  transparent, drawn over the key colour (stream). */
-const PAPER = { paper: "/backgrounds/paper/paper.webp", "paper-bar": "/backgrounds/paper/paper-bar.webp" };
+const PAPER = {
+  paper: "/backgrounds/paper/paper.webp",
+  "paper-bar": "/backgrounds/paper/paper-bar.webp",
+  "heavy-paper": "/backgrounds/paper/heavy-paper.webp",
+  "heavy-paper-bar": "/backgrounds/paper/heavy-paper-bar.webp",
+};
 
 /** Drawn over the stream's key colour (transparent above the paper). */
-export const OVER_KEY = new Set(["builtin:paper-bar"]);
+export const OVER_KEY = new Set(["builtin:paper-bar", "builtin:heavy-paper-bar"]);
 
 /** URL for a built-in background in a liturgical colour, or null. */
 export function builtinUrl(name, color, season, chosen = null) {

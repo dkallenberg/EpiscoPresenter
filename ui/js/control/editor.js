@@ -1238,21 +1238,44 @@ function readingPanel(c) {
 }
 
 /** A reading's choice of showing its text on the slides (it sits under
- *  the item's name in the service list). */
+ *  the item's name in the service list), and the paper it is shown on. */
 function slideTextToggle() {
-  return el(
-    "label.toggle",
-    { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
-    el("input", {
-      type: "checkbox",
-      checked: extraOf(ed.doc, "slide_text") === "true",
-      disabled: app.readonly,
-      onchange: (e) => {
-        setExtra("slide_text", e.target.checked ? "true" : "");
-        changed();
+  const shown = extraOf(ed.doc, "slide_text") === "true";
+  const paper = el(
+    "label.field.inline",
+    { hidden: !shown, title: "The paper behind the scripture, on the sanctuary screen and across the lower third of the live stream (unless the item has a look of its own under Appearance)." },
+    el("span", {}, "Paper"),
+    el(
+      "select",
+      {
+        disabled: app.readonly,
+        onchange: (e) => {
+          setExtra("slide_paper", e.target.value);
+          changed();
+        },
       },
-    }),
-    "Show the reading on the slides (otherwise just the title and responses)",
+      [["", "Old paper"], ["heavy", "Heavy paper"]].map(([v, l]) => el("option", { value: v, selected: v === (extraOf(ed.doc, "slide_paper") ?? "") }, l)),
+    ),
+  );
+  return el(
+    "div.slide-text-row",
+    {},
+    el(
+      "label.toggle",
+      { title: "Off: the slides show the reading's title and the responses; the congregation follows in the bulletin. The bulletin and script print the text either way." },
+      el("input", {
+        type: "checkbox",
+        checked: shown,
+        disabled: app.readonly,
+        onchange: (e) => {
+          setExtra("slide_text", e.target.checked ? "true" : "");
+          paper.hidden = !e.target.checked;
+          changed();
+        },
+      }),
+      "Show the reading on the slides (otherwise just the title and responses)",
+    ),
+    paper,
   );
 }
 

@@ -51,7 +51,8 @@ paths.
 | Gospel | Glass · colour, centered, light text | Stream bottom bar |
 | Reading, sermon, anthem, announcements | Glass · colour, centered, light text | Key colour, lower third |
 | Reading with its text shown (`slide_text: true`) | Title and responses as above; the scripture slides on Old paper (`builtin:paper`), dark text | The title in the usual lower third; the rest on old paper across the lower third (`builtin:paper-bar`, over the key colour), bottom bar, dark text |
-| Gospel with its text shown | As a reading's: title and responses as above, the scripture slides on Old paper | The music and the announcement in the bottom bar as above; the scripture slides on the paper bar |
+| …on heavy paper (`slide_paper: heavy`) | The same, on `builtin:heavy-paper` | The same, on `builtin:heavy-paper-bar` |
+| Gospel with its text shown | As a reading's: title and responses as above, the scripture slides on Old paper (or heavy, as a reading's) | The music and the announcement in the bottom bar as above; the scripture slides on the paper bar |
 
 Before the first cue, the stream shows the **Welcome window** design. Its
 info bar has three lines: the service, date and time ("The Holy Eucharist
@@ -132,8 +133,9 @@ backgrounds/sets/christmas/
   dark.
 
 The old paper (`ui/backgrounds/paper/`, drawn by `tools/backgrounds/paper.py`)
-is the same in every colour and season. `paper-bar` is transparent above the
-paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
+and the heavy paper (new cream stock, drawn by `tools/backgrounds/heavy_paper.py`)
+are the same in every colour and season. `paper-bar` and `heavy-paper-bar` are
+transparent above the paper (y 58.6 % down), so the stream's key colour, and the camera, show there.
 
 ## Text areas (for making your own backgrounds)
 

@@ -26,8 +26,8 @@ Each set has, named by what it is for (all 1920×1080):
 
 A set may lack one (Advent and Lent have no `sanctuary-psalms`);
 `ARTWORK` in `ui/js/backgrounds.js` says which file stands in. They replace
-the drawn built-in designs. `paper/` holds the old paper for a reading's
-text. See docs/backgrounds.md.
+the drawn built-in designs. `paper/` holds the old paper and the heavy
+paper for a reading's text. See docs/backgrounds.md.
 
 Service-specific images belong in a `backgrounds/` folder beside the service
 plan, not here. A parish's own sets are made in the app (⚙ Settings →
