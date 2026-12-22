@@ -38,6 +38,8 @@ escapes, or `'...'` with `''` for a quote). Lines starting with `#` are comments
 | `hymn_number` | Hymnal number | e.g. `436`, `S 125` |
 | `tune` | Hymn tune name | text |
 | `words`, `music`, `setting` | Hymn credits, shown at the foot of the stream slide | text |
+| `slide_text`, `slide_paper` | Readings and the Gospel: show the scripture on the slides too, and the paper it is shown on (old paper unless `heavy`) | `true`, `heavy` |
+| `slide_verse_numbers` | Readings and the Gospel: show the verse numbers in that text, raised. They are written as superscript digits before each verse (`¹When God began`) and are left out everywhere else | `true` |
 | `setting_image` | Psalms: image of the musical setting, shown on the stream between the gold title box and the text bar | image path |
 | `hymn_image` | Hymns: a picture of the hymn (music and words), printed in the bulletin (Full text) and script in place of the words | image path |
 | `hymnal` | Hymns: the book `hymn_number` is in, which sets how the number is printed (*Hymn 436*, *WLP 787*). Omitted: the Hymnal 1982 | `h82`, `wlp` (Wonder, Love, and Praise), `levas` (Lift Every Voice and Sing II), `vf` (Voices Found), `mhso` (My Heart Sings Out), `himnario` (El Himnario), `none` (not from a book: no number shown), or another book's name in full |

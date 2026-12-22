@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 use crate::category::ElementCategory;
 use crate::document::{Block, LiturgyDocument, Slide};
 use crate::ewm;
-use crate::look::{default_look, reading_text_look, CueLooks, Look, Output, ResolvedLook, DEFAULT_KEY_COLOR};
+use crate::look::{default_look, reading_text_look, CueLooks, Look, Output, Paper, ResolvedLook, DEFAULT_KEY_COLOR};
 use crate::season::{LiturgicalColor, Season};
 use crate::state::CuePosition;
 
@@ -38,6 +38,12 @@ pub const PLAN_EXTENSION: &str = "toml";
 /// Front-matter key: show a reading's scripture text on the slides too
 /// (`slide_text: true`); by default only its title and responses.
 pub const SLIDE_TEXT: &str = "slide_text";
+/// Front-matter key: the paper that text is shown on (`slide_paper: heavy`);
+/// by default the old paper.
+pub const SLIDE_PAPER: &str = "slide_paper";
+/// Front-matter key: show the verse numbers in that text
+/// (`slide_verse_numbers: true`); by default they are left out.
+pub const SLIDE_VERSE_NUMBERS: &str = "slide_verse_numbers";
 
 /// A fully resolved service, ready to present.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -264,7 +270,8 @@ fn reading_end(doc: &LiturgyDocument) -> Option<(String, String)> {
         .iter()
         .find(|b| matches!(b, Block::Paragraph { role: Some(r), .. } if !r.is_rubric()))?
         .plain_text();
-    let text = doc.blocks[last].plain_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = crate::bible::without_verse_numbers(&doc.blocks[last].plain_text());
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if text.is_empty() {
         return None;
     }
@@ -468,7 +475,7 @@ impl Cue {
             // A reading's text on the stream: the paper bar, not the lower
             // third (too small for scripture).
             if reading_text && output == Output::Stream {
-                look = reading_text_look(output);
+                look = reading_text_look(output, self.reading_paper());
             }
             if let Some(d) = service_default {
                 look = look.layered(d.get(output));
@@ -488,15 +495,24 @@ impl Cue {
         self.fit_slides(ctx);
     }
 
-    /// The slides of both screens, fitted to their slide types.
     /// A reading whose scripture is shown on the slides (`slide_text: true`).
     fn shows_reading_text(&self) -> bool {
         self.category == ElementCategory::Reading
             && matches!(&self.content, CueContent::Liturgy { document, .. } if document.meta.extra(SLIDE_TEXT) == Some("true"))
     }
 
+    /// The paper a reading's or the Gospel's text is shown on (`slide_paper`).
+    fn reading_paper(&self) -> Paper {
+        match &self.content {
+            CueContent::Liturgy { document, .. } if document.meta.extra(SLIDE_PAPER) == Some("heavy") => Paper::Heavy,
+            _ => Paper::Old,
+        }
+    }
+
+    /// The slides of both screens, fitted to their slide types.
     fn fit_slides(&mut self, ctx: &BuildContext) {
         let category = self.category;
+        let reading_paper = self.reading_paper();
         let sanctus_is_sung = self.overrides.sanctus_sung;
         let verses = self.overrides.verses.clone();
         let sanctuary_key = crate::fit::slide_type(Output::Sanctuary, self.sanctuary.layout, category);
@@ -525,7 +541,7 @@ impl Cue {
         // (or the service, for readings) has a stream look of its own.
         let lower_third_title = text_shown
             && category == ElementCategory::Reading
-            && self.stream == ResolvedLook::complete(&reading_text_look(Output::Stream));
+            && self.stream == ResolvedLook::complete(&reading_text_look(Output::Stream, reading_paper));
         let none = crate::template::Templates::new();
         let templates = ctx.templates.unwrap_or(&none);
         // Made slides (and imported pages) stay as made on both screens.
@@ -548,22 +564,27 @@ impl Cue {
             .then(|| verses.as_deref().map(|v| crate::hymn::sung_verses(document, v)))
             .flatten();
         let document: &LiturgyDocument = only.as_ref().unwrap_or(document);
+        // A reading's verse numbers, only if it asks for them.
+        let numberless = (matches!(category, ElementCategory::Reading | ElementCategory::Gospel)
+            && document.meta.extra(SLIDE_VERSE_NUMBERS) != Some("true"))
+        .then(|| crate::bible::hide_verse_numbers(document));
+        let document: &LiturgyDocument = numberless.as_ref().unwrap_or(document);
         let fitted = crate::fit::fit(document, sanctuary, stream, &keep);
         *slides = fitted.steps;
         *stream_slides = fitted.stream;
         *stream_at = fitted.stream_at;
         // A reading's or the Gospel's text on the sanctuary: its scripture
-        // slides on old paper, its title and responses still title cards;
+        // slides on paper, its title and responses still title cards;
         // unless the item (or the service, for its type) has a look of its own.
         let scripture = |s: &Slide| s.blocks.iter().any(|b| matches!(b, Block::Paragraph { role: None, .. }));
         if paper {
-            let look = ResolvedLook::complete(&reading_text_look(Output::Sanctuary));
+            let look = ResolvedLook::complete(&reading_text_look(Output::Sanctuary, reading_paper));
             for slide in slides.iter_mut().filter(|s| scripture(s)) {
                 slide.sanctuary = Some(look.clone());
             }
         }
         if paper_stream {
-            let look = ResolvedLook::complete(&reading_text_look(Output::Stream));
+            let look = ResolvedLook::complete(&reading_text_look(Output::Stream, reading_paper));
             let list = if stream_slides.is_empty() { &mut *slides } else { &mut *stream_slides };
             for slide in list.iter_mut().filter(|s| scripture(s)) {
                 slide.stream = Some(look.clone());
@@ -1641,6 +1662,44 @@ mod tests {
             assert_eq!(s.stream.as_ref().map(|l| l.background.as_str()), on_paper(s).then_some(crate::look::PAPER_BAR));
         }
         assert!(slides.iter().any(on_paper) && stream.iter().any(on_paper));
+        // On heavy paper: the same slides on the other paper, on both screens,
+        // the reading's title still in the lower third.
+        let mut heavy = with.clone();
+        heavy.meta.extra.push((SLIDE_PAPER.into(), "heavy".into()));
+        let h = Cue::liturgy("r", heavy, None, CueOverrides::default());
+        let papers: Vec<_> =
+            (0..4).map(|i| h.slide(i).unwrap().sanctuary.as_ref().map(|l| l.background.as_str())).collect();
+        assert_eq!(papers, [None, Some(crate::look::HEAVY_PAPER), Some(crate::look::HEAVY_PAPER), None]);
+        assert_eq!((h.stream.background.as_str(), h.stream.layout), (crate::look::HEAVY_PAPER_BAR, Layout::BottomBar));
+        let CueContent::Liturgy { slides, stream_slides, .. } = &h.content else { panic!() };
+        let stream = if stream_slides.is_empty() { slides } else { stream_slides };
+        assert_eq!(stream[0].stream.as_ref().unwrap().layout, Layout::LowerThird);
+        let mut gospel = g.document().unwrap().clone();
+        gospel.meta.extra.push((SLIDE_PAPER.into(), "heavy".into()));
+        let g = Cue::liturgy("g", gospel, None, CueOverrides::default());
+        let CueContent::Liturgy { slides, stream_slides, .. } = &g.content else { panic!() };
+        let stream = if stream_slides.is_empty() { slides } else { stream_slides };
+        assert!(slides
+            .iter()
+            .filter(|s| on_paper(s))
+            .all(|s| s.sanctuary.as_ref().unwrap().background == crate::look::HEAVY_PAPER));
+        assert!(stream
+            .iter()
+            .filter(|s| on_paper(s))
+            .all(|s| s.stream.as_ref().unwrap().background == crate::look::HEAVY_PAPER_BAR));
+        // The verse numbers in its text show only when asked for.
+        let mut numbered = with.clone();
+        for b in &mut numbered.blocks {
+            if let Block::Paragraph { role: None, lines, .. } = b {
+                lines[0][0].text.insert_str(0, "²³");
+            }
+        }
+        let words = |doc: &LiturgyDocument| {
+            Cue::liturgy("r", doc.clone(), None, CueOverrides::default()).slide(1).unwrap().blocks[0].plain_text()
+        };
+        assert_eq!(words(&numbered), "O that my words were written down!");
+        numbered.meta.extra.push((SLIDE_VERSE_NUMBERS.into(), "true".into()));
+        assert_eq!(words(&numbered), "²³O that my words were written down!");
         // A reading given its own sanctuary look keeps it on every slide.
         let mut own = CueOverrides::default();
         own.looks.sanctuary.background = Some("#000000".into());

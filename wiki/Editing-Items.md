@@ -186,6 +186,17 @@ service's own look for readings, is kept instead.)
 The Gospel works the same way: its scripture goes on old paper on both
 screens, and its music and announcement keep the usual bar on the stream.
 
+Beside the tick box, **Paper** chooses what the scripture is shown on, on
+both screens: **Old paper** (stained parchment) or **Heavy paper** (new
+cream stock). Each reading has its own choice.
+
+Tick **Verse numbers** to show each verse's number, small and raised, before
+its first word on both screens. The bulletin and script print the text without
+them. The numbers come with the text, so a reading added by an earlier version
+of the app has none until its text is added again: **Refill** or paste it in
+[Reading texts](Bulletin-and-Script#reading-texts). In the Editor they are
+superscript digits (¹²) in the words.
+
 ## The Psalm
 
 Select the psalm and open the **Psalm layout** panel:
@@ -207,7 +218,9 @@ the people* is the usual way (above). *Side to side* is for a psalm prayed
 antiphonally across the church: choose whether the right side (facing the
 front) or the left side starts, and a colour for each side (red and green
 unless you pick others). Beside each verse, **Right Side / Left Side** then
-says whose it is. Each side's verses are shown in its colour on the screens
+says whose it is. Each side's verses, with their numbers, are shown in its
+colour on the screens (red in a brighter shade, and
+some others too on the sanctuary's dark slides)
 and printed in its colour in the bulletin and script, under *We will pray
 the Psalm antiphonally, with the right side (facing the front) praying the
 red verses, and the left side praying the green verses.* (with the colours

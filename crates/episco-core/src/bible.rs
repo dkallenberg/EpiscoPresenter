@@ -58,7 +58,7 @@ impl BibleVersion {
         match self {
             BibleVersion::Nrsvue => format!("https://www.biblegateway.com/passage/?search={q}&version=NRSVUE"),
             BibleVersion::Nrsv => {
-                format!("https://bible.oremus.org/?version=nrsv&vnum=no&fnote=no&heading=no&passage={q}")
+                format!("https://bible.oremus.org/?version=nrsv&vnum=yes&fnote=no&heading=no&passage={q}")
             }
         }
     }
@@ -76,10 +76,109 @@ fn encode(s: &str) -> String {
     out
 }
 
+// Verse numbers. A reading's text keeps them as superscript digits before
+// each verse ("¹When God began"), whether or not they are shown: the slides
+// show them when the reading asks, the bulletin and script never do.
+
+const SUPERSCRIPTS: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+
+fn is_superscript(c: char) -> bool {
+    SUPERSCRIPTS.contains(&c)
+}
+
+/// 12 → "¹²".
+fn superscript(n: u32) -> String {
+    n.to_string().bytes().map(|b| SUPERSCRIPTS[(b - b'0') as usize]).collect()
+}
+
+/// A text without its verse numbers.
+pub fn without_verse_numbers(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if !is_superscript(c) {
+            out.push(c);
+            continue;
+        }
+        while chars.next_if(|c| is_superscript(*c)).is_some() {}
+        // "¹ When", typed with a space.
+        if out.chars().next_back().is_none_or(char::is_whitespace) {
+            while chars.next_if_eq(&' ').is_some() {}
+        }
+    }
+    out
+}
+
+/// A reading with the verse numbers taken out of its text (its blocks and
+/// lines stay where they are).
+pub fn hide_verse_numbers(doc: &LiturgyDocument) -> LiturgyDocument {
+    let mut doc = doc.clone();
+    for b in &mut doc.blocks {
+        if let Block::Paragraph { role: None, lines, .. } = b {
+            for s in lines.iter_mut().flatten().filter(|s| s.text.contains(is_superscript)) {
+                s.text = without_verse_numbers(&s.text);
+            }
+        }
+    }
+    doc
+}
+
+/// Puts the verse numbers of `old` (a line of a reading) back into `new`,
+/// the same line edited where the numbers are not shown (the bulletin): each
+/// stays with the words that follow it, or goes to the start of the change
+/// when those were rewritten.
+pub fn restore_verse_numbers(old: &[Span], new: &mut [Span]) {
+    let text = |spans: &[Span]| spans.iter().map(|s| s.text.as_str()).collect::<String>();
+    let (old, now) = (text(old), text(new));
+    if !old.contains(is_superscript) || now.contains(is_superscript) {
+        return;
+    }
+    // The numbers, by their place in the text without them.
+    let mut plain: Vec<char> = Vec::new();
+    let mut marks: Vec<(usize, String)> = Vec::new();
+    for c in old.chars() {
+        match marks.last_mut() {
+            Some((at, n)) if is_superscript(c) && *at == plain.len() => n.push(c),
+            _ if is_superscript(c) => marks.push((plain.len(), c.into())),
+            _ => plain.push(c),
+        }
+    }
+    let now: Vec<char> = now.chars().collect();
+    let same = plain.iter().zip(&now).take_while(|(a, b)| a == b).count();
+    let most = plain.len().min(now.len()) - same;
+    let tail = plain.iter().rev().zip(now.iter().rev()).take(most).take_while(|(a, b)| a == b).count();
+    for (at, n) in marks.into_iter().rev() {
+        let mut to = if at <= same {
+            at
+        } else if at >= plain.len() - tail {
+            at + now.len() - plain.len()
+        } else {
+            same
+        };
+        // Where the words changed: from the start of the word.
+        if at > same && at < plain.len() - tail {
+            while to > 0 && !now[to - 1].is_whitespace() {
+                to -= 1;
+            }
+        }
+        let mut before = 0;
+        for s in new.iter_mut() {
+            let len = s.text.chars().filter(|c| !is_superscript(*c)).count();
+            if to < before + len {
+                // Later numbers are already in, after this place.
+                let i = s.text.char_indices().nth(to - before).map_or(s.text.len(), |(i, _)| i);
+                s.text.insert_str(i, &n);
+                break;
+            }
+            before += len;
+        }
+    }
+}
+
 /// Removes what comes along when a passage is copied from a Bible website:
-/// the reference and version lines, section headings, verse and chapter
-/// numbers, footnote and cross-reference markers, and the footnotes and
-/// copyright notice at the end. Paragraphs are kept (blank-line separated).
+/// the reference and version lines, section headings, footnote and cross-reference markers, and the footnotes and
+/// copyright notice at the end. Paragraphs are kept (blank-line separated),
+/// and verse numbers, as superscripts.
 pub fn clean_passage(text: &str) -> String {
     let mut paras: Vec<String> = Vec::new();
     let mut current = String::new();
@@ -113,7 +212,26 @@ pub fn clean_passage(text: &str) -> String {
     if !current.trim().is_empty() {
         paras.push(current);
     }
-    paras.iter().map(|p| strip_markers(p)).filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
+    let text = paras.iter().map(|p| strip_markers(p)).filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n");
+    chapter_starts(&text)
+}
+
+/// Bible websites print the chapter's number in place of a chapter's first
+/// verse's: a number followed by verse 2 is verse 1.
+fn chapter_starts(text: &str) -> String {
+    let mut numbers: Vec<(usize, &str)> = Vec::new();
+    let mut from = 0;
+    while let Some(i) = text[from..].find(is_superscript).map(|i| i + from) {
+        let end = text[i..].find(|c| !is_superscript(c)).map_or(text.len(), |n| i + n);
+        numbers.push((i, &text[i..end]));
+        from = end;
+    }
+    let mut out = text.to_string();
+    for pair in numbers.windows(2).rev().filter(|p| p[1].1 == "²") {
+        let (i, n) = pair[0];
+        out.replace_range(i..i + n.len(), "¹");
+    }
+    out
 }
 
 /// "Judges 4:1-7", "1 Thessalonians 5:1-11" or "Isaiah 61:1-4, 8-11" on a
@@ -150,8 +268,9 @@ fn is_heading(t: &str) -> bool {
     caps * 2 >= words.len() && !t.chars().next().is_some_and(|c| c.is_ascii_digit())
 }
 
-/// Verse numbers ("4 The Israelites", "2So the Lord"), footnote markers
-/// ("[a]") and cross-reference markers ("(A)", "(BC)").
+/// Takes out footnote markers ("[a]") and cross-reference markers ("(A)",
+/// "(BC)"), and makes verse numbers ("4 The Israelites", "2So the Lord")
+/// superscripts.
 fn strip_markers(p: &str) -> String {
     let chars: Vec<char> = p.chars().collect();
     let mut out = String::new();
@@ -194,6 +313,7 @@ fn strip_markers(p: &str) -> String {
             let numeral_word = after.is_some_and(|a| a.is_lowercase())
                 && matches!(chars.get(j + 1..j + 6).map(|s| s.iter().collect::<String>()).as_deref(), Some(s) if s.starts_with("years") || s.starts_with("days") || s.starts_with("men"));
             if (glued || spaced) && !numeral_word && !(j < chars.len() && chars[j] == ':') {
+                out.extend(chars[i..j].iter().filter_map(|c| c.to_digit(10)).map(|d| SUPERSCRIPTS[d as usize]));
                 i = j;
                 while i < chars.len() && chars[i] == ' ' {
                     i += 1;
@@ -387,7 +507,7 @@ type Book = BTreeMap<u32, BTreeMap<u32, String>>;
 /// { "Old Testament": { "Genesis": { "1": { "1": "¹ When God began…", … } } }, … }
 /// ```
 ///
-/// Verse numbers at the start of a verse (`¹`, `1`) are removed. A verse
+/// A verse's own number at its start (`¹`, `1`) is replaced by its key. A verse
 /// ending in a line break ends a paragraph; poetry's line breaks within a
 /// verse are run together.
 #[derive(Debug, Clone, Default)]
@@ -597,7 +717,8 @@ impl BibleText {
     /// The text of a citation such as "Job 19:23-27a", "Isaiah 61:1-4,
     /// 8-11" or "Genesis 1:1—2:4a", clean and ready for
     /// [`set_reading_passage`]: paragraphs separated by blank lines, a new
-    /// paragraph where verses are skipped. Bracketed (optional) verses are
+    /// paragraph where verses are skipped, each verse's number before it as
+    /// superscripts. Bracketed (optional) verses are
     /// included when `optional`. A partial verse ("27a", "9b") is cut at
     /// the clause nearest its middle; check those by eye.
     pub fn passage(&self, citation: &str, optional: bool) -> Result<String, String> {
@@ -657,6 +778,9 @@ impl BibleText {
                     }
                     if !cur.is_empty() {
                         cur.push(' ');
+                    }
+                    if !text.is_empty() {
+                        cur.push_str(&superscript(n));
                     }
                     cur.push_str(&text);
                     if ends_para && !(is_end && end.part == Part::A) {
@@ -722,7 +846,12 @@ New Revised Standard Version Updated Edition. Copyright © 2021 National Council
     #[test]
     fn passages_from_a_bible_file() {
         let bible = sample();
-        let job = bible.passage("Job 19:23-27a", true).unwrap();
+        let passage = |c: &str, optional| bible.passage(c, optional).map(|t| without_verse_numbers(&t));
+        let numbered = bible.passage("Matthew 25:1-2, 4", true).unwrap();
+        assert!(numbered.starts_with("¹“Then the") && numbered.contains(" ²Five of them"), "{numbered}");
+        assert!(numbered.ends_with("\n\n⁴the wise took flasks of oil."), "{numbered}");
+        assert!(bible.passage("Job 19:23-27a", true).unwrap().starts_with("²³“O that my words"));
+        let job = passage("Job 19:23-27a", true).unwrap();
         assert!(
             job.starts_with("“O that my words were written down! O that they were inscribed in a book! O that with"),
             "{job}"
@@ -730,18 +859,15 @@ New Revised Standard Version Updated Edition. Copyright © 2021 National Council
         assert!(job.ends_with("and my eyes shall behold, and not another."), "27a stops before the last clause: {job}");
         // Prose paragraphs, a skip starts a paragraph, chapters run on.
         assert_eq!(
-            bible.passage("Matthew 25:1-2, 4", true).unwrap(),
+            passage("Matthew 25:1-2, 4", true).unwrap(),
             "“Then the kingdom of heaven will be like this. Five of them were foolish.\n\nthe wise took flasks of oil."
         );
-        let gen = bible.passage("Genesis 1:1\u{2014}2:4a", true).unwrap();
+        let gen = passage("Genesis 1:1\u{2014}2:4a", true).unwrap();
         assert!(gen.contains("chaos.\n\nThen God said") && gen.contains("light. Thus the heavens"), "{gen}");
         assert!(gen.ends_with("when they were created."), "{gen}");
-        assert_eq!(
-            bible.passage("Genesis 1:1 [2]", false).unwrap(),
-            "When God began to create the heavens and the earth,"
-        );
-        assert!(bible.passage("Acts 2:1-21 (or Job 19:23)", true).unwrap_err().contains("Acts"));
-        assert!(bible.passage("Job 40:1", true).is_err());
+        assert_eq!(passage("Genesis 1:1 [2]", false).unwrap(), "When God began to create the heavens and the earth,");
+        assert!(passage("Acts 2:1-21 (or Job 19:23)", true).unwrap_err().contains("Acts"));
+        assert!(passage("Job 40:1", true).is_err());
         // The text becomes the reading's slides, with the version's initials.
         let reading: LiturgyDocument = "---\ntitle: First Reading\ntype: reading\ncitation: Job 19:23-27a\n---\n# The First Reading\n\n---\n\n[Reader] The word of the Lord.\n".parse().unwrap();
         let with = set_reading_passage(&reading, &job, BibleVersion::Nrsvue, 40);
@@ -774,7 +900,11 @@ New Revised Standard Version Updated Edition. Copyright © 2021 National Council
 
     #[test]
     fn cleans_a_copied_passage() {
+        // The chapter's number is its first verse's.
         let c = clean_passage(PASTE);
+        assert!(c.starts_with("¹The Israelites") && c.contains(" ²So the Lord") && c.contains(" ³Then the"), "{c}");
+        assert!(c.contains("\n\n⁴At that time"), "{c}");
+        let c = without_verse_numbers(&c);
         assert!(c.starts_with("The Israelites again did what was evil"), "{c}");
         assert!(c.contains("after Ehud died. So the Lord sold"), "{c}");
         assert!(c.contains("Harosheth-ha-goiim. Then the Israelites"), "{c}");
@@ -798,7 +928,7 @@ New Revised Standard Version Updated Edition. Copyright © 2021 National Council
         let with = set_reading_text(&reading, PASTE, BibleVersion::Nrsvue, 30);
         let slides = with.slides();
         assert!(slides[0].is_title());
-        assert!(slides[1].blocks[0].plain_text().starts_with("The Israelites"));
+        assert!(slides[1].blocks[0].plain_text().starts_with("¹The Israelites"));
         let last_text = &slides[slides.len() - 2].blocks[0].plain_text();
         assert!(!last_text.contains("NRSV"), "no version at the end: {last_text}");
         assert_eq!(slides.last().unwrap().blocks[0].plain_text(), "The word of the Lord.");
@@ -820,6 +950,33 @@ New Revised Standard Version Updated Edition. Copyright © 2021 National Council
         let none = set_reading_text(&again, "", BibleVersion::Nrsv, 30);
         assert_eq!(none.blocks, reading.blocks);
         assert_eq!(none.meta.extra("bible"), None);
+    }
+
+    #[test]
+    fn verse_numbers_come_back_after_an_edit_without_them() {
+        let old = [Span::plain("¹In the beginning was the Word. ²He was there. ³All things came.")];
+        let edited = |to: &str| {
+            let mut new = vec![Span::plain(to)];
+            restore_verse_numbers(&old, &mut new);
+            new.remove(0).text
+        };
+        let plain = without_verse_numbers(&old[0].text);
+        assert_eq!(plain, "In the beginning was the Word. He was there. All things came.");
+        assert_eq!(edited(&plain), old[0].text);
+        assert_eq!(
+            edited("In the beginning was a Word. He was there. All things came."),
+            "¹In the beginning was a Word. ²He was there. ³All things came."
+        );
+        assert_eq!(
+            edited("In the beginning was the Word. He was there. All things came to be."),
+            "¹In the beginning was the Word. ²He was there. ³All things came to be."
+        );
+        // Over two runs, and with the words of a verse rewritten.
+        let mut new = vec![Span::plain("In the beginning was the Word. "), Span::plain("She was. All things came.")];
+        restore_verse_numbers(&old, &mut new);
+        assert_eq!(new[0].text, "¹In the beginning was the Word. ");
+        assert_eq!(new[1].text, "²She was. ³All things came.");
+        assert_eq!(without_verse_numbers("¹ When, typed with a space"), "When, typed with a space");
     }
 
     #[test]

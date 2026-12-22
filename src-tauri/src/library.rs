@@ -342,7 +342,7 @@ fn entry(id: String, doc: &LiturgyDocument, builtin: bool) -> LibraryEntry {
         .blocks
         .iter()
         .filter(|b| b.role().is_none_or(|r| !r.is_rubric()))
-        .map(|b| b.plain_text().replace('\n', " "))
+        .map(|b| episco_core::bible::without_verse_numbers(&b.plain_text()).replace('\n', " "))
         .filter(|t| !t.is_empty())
         .collect::<Vec<_>>()
         .join(" · ");

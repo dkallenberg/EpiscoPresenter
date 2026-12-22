@@ -195,7 +195,7 @@ impl ResolvedLook {
 }
 
 /// Built-in backgrounds, drawn by the renderer in the cue's liturgical colour.
-pub const BUILTIN_BACKGROUNDS: [&str; 11] = [
+pub const BUILTIN_BACKGROUNDS: [&str; 13] = [
     "builtin:lyrics",
     "builtin:glass-light",
     "builtin:glass-dark",
@@ -206,6 +206,8 @@ pub const BUILTIN_BACKGROUNDS: [&str; 11] = [
     "builtin:window",
     PAPER,
     PAPER_BAR,
+    HEAVY_PAPER,
+    HEAVY_PAPER_BAR,
     OVERLAY,
 ];
 
@@ -219,6 +221,18 @@ pub const PAPER: &str = "builtin:paper";
 /// Old paper across the lower third, the key colour above it: a reading's
 /// text on the stream, in the bottom bar's text area.
 pub const PAPER_BAR: &str = "builtin:paper-bar";
+/// Heavy paper (new cream stock), full screen and across the lower third: the
+/// other paper for a reading's text.
+pub const HEAVY_PAPER: &str = "builtin:heavy-paper";
+pub const HEAVY_PAPER_BAR: &str = "builtin:heavy-paper-bar";
+
+/// The paper a reading's text is shown on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Paper {
+    #[default]
+    Old,
+    Heavy,
+}
 
 /// The stream key colour (configured per service; blue by default).
 pub const KEY_BACKGROUND: &str = "key";
@@ -278,13 +292,17 @@ pub fn default_look(category: ElementCategory, output: Output) -> Look {
 }
 
 /// A reading whose scripture is shown on the slides (`slide_text: true`):
-/// its text slides on old paper on the sanctuary (its title and responses
+/// its text slides on paper (old, or heavy if it asks) on the sanctuary (its title and responses
 /// stay title cards), and on the stream the reading on a paper bar across
 /// the lower third (its title slide keeps the usual lower third).
-pub fn reading_text_look(output: Output) -> Look {
+pub fn reading_text_look(output: Output, paper: Paper) -> Look {
+    let (full, bar) = match paper {
+        Paper::Old => (PAPER, PAPER_BAR),
+        Paper::Heavy => (HEAVY_PAPER, HEAVY_PAPER_BAR),
+    };
     match output {
-        Output::Sanctuary => look(PAPER, Layout::Centered, TextTone::Dark),
-        Output::Stream => look(PAPER_BAR, Layout::BottomBar, TextTone::Dark),
+        Output::Sanctuary => look(full, Layout::Centered, TextTone::Dark),
+        Output::Stream => look(bar, Layout::BottomBar, TextTone::Dark),
     }
 }
 
