@@ -234,6 +234,9 @@ function verseIndent(nth, alternate) {
   return () => step;
 }
 
+/** A light-text slide on the sanctuary: a psalm's side colours are lighter. */
+const isDark = (stage) => stage.classList.contains("out-sanctuary") && stage.classList.contains("tone-light");
+
 /**
  * Speaker rows: a label column (role in italic, or a verse number) and the
  * text hanging beside it. Untagged text spans both columns.
@@ -284,9 +287,13 @@ function renderBlocks(blocks, cue, opts) {
       row.classList.add("span");
     }
     const extra = isVerseNumber(b.role) && opts.psalm ? verseIndent(verses++, opts.alternate) : null;
-    const side = sides && isVerseNumber(b.role) ? verseColor(sides, b) : null;
+    const side = sides && isVerseNumber(b.role) ? verseColor(sides, b, opts.dark) : null;
     const text = paragraphText(b, { ...opts, extra, plain: leader || font?.bold === false || Boolean(side), bold: font ? font.bold : opts.bold });
-    if (side) text.style.color = side;
+    if (side) {
+      text.style.color = side;
+      // The verse's number too, over the slide type's own label colour.
+      row.querySelector(".label.number")?.style.setProperty("color", side, "important");
+    }
     if (font) {
       // Set on the words themselves: the layout's own weight is the box's.
       text.style.fontWeight = font.bold ? "700" : "400";
@@ -803,7 +810,7 @@ export function renderTemplated(stage, key, cue, slide, templates) {
     const sanctuaryHymn = key === "sanctuary.hymn";
     const blocks = p.text;
     const o = typeOptions(templates, key);
-    const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate };
+    const lines = { reflow: o.join, hanging: o.hanging, psalm: cue.category === "psalm", alternate: o.alternate, dark: isDark(stage) };
     const words = sanctuaryHymn
       ? { labels: true, numbers: false, rubrics: false, bold: T.text.bold !== false, partFont: hymnPartFonts(cue, T.text.bold !== false) }
       : { labels: true, numbers: true, rubrics: false, bold: hymn, peopleLabel: !T.people?.hidden };
@@ -1137,7 +1144,7 @@ export function renderOutput(stage, snap, active, output, opts = {}) {
   const hymn = cue.category === "hymn";
   if (output === "sanctuary") {
     // Hymn lyrics: the parts named, each in its own font; no verse numbers.
-    box.append(renderBlocks(slide.blocks, cue, { labels: true, numbers: false, rubrics: false, bold: true, partFont: hymnPartFonts(cue, true) }));
+    box.append(renderBlocks(slide.blocks, cue, { labels: true, numbers: false, rubrics: false, bold: true, dark: isDark(stage), partFont: hymnPartFonts(cue, true) }));
     const cap = el("div", "lyrics-caption", cue.caption);
     stage.append(cap);
   } else {

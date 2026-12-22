@@ -211,7 +211,8 @@ the people* is the usual way (above). *Side to side* is for a psalm prayed
 antiphonally across the church: choose whether the right side (facing the
 front) or the left side starts, and a colour for each side (red and green
 unless you pick others). Beside each verse, **Right Side / Left Side** then
-says whose it is. Each side's verses are shown in its colour on the screens
+says whose it is. Each side's verses, with their numbers, are shown in its
+colour on the screens (some in a lighter shade on the sanctuary's dark slides)
 and printed in its colour in the bulletin and script, under *We will pray
 the Psalm antiphonally, with the right side (facing the front) praying the
 red verses, and the left side praying the green verses.* (with the colours

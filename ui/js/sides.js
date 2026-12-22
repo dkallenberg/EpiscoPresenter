@@ -21,6 +21,11 @@ export const SIDE_COLORS = [
   ["black", "#000000"],
 ];
 
+/** Lighter shades for light-text slides on the sanctuary screen (charcoal):
+ *  the printed ones are too dark there, and look blurred. Those not here
+ *  read well on both. */
+const ON_DARK = { red: "#ff4d42", blue: "#6ea8ff", purple: "#c78bea", brown: "#c9965f", black: "#e0e0e0" };
+
 const extra = (doc, key) => doc?.meta?.extra?.find(([k]) => k === key)?.[1];
 const colorName = (name, fallback) => SIDE_COLORS.find(([n]) => n === (name ?? "").trim().toLowerCase())?.[0] ?? fallback;
 export const sideHex = (name) => SIDE_COLORS.find(([n]) => n === name)?.[1] ?? "#000000";
@@ -41,5 +46,8 @@ export function verseSide(sides, b) {
   return second ? (sides.first === "right" ? "left" : "right") : sides.first;
 }
 
-/** A verse's colour (#rrggbb). */
-export const verseColor = (sides, b) => sideHex(sides[verseSide(sides, b)]);
+/** A verse's colour (#rrggbb); `onDark`, its shade for a dark slide. */
+export function verseColor(sides, b, onDark = false) {
+  const name = sides[verseSide(sides, b)];
+  return (onDark && ON_DARK[name]) || sideHex(name);
+}
