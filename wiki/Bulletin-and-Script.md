@@ -139,8 +139,8 @@ scripture. Click **Reading texts…** and use one of two ways:
   verse divides most naturally, so check those by eye.
 * **Paste.** Click **Open ↗** to see the passage in your browser (Bible
   Gateway for the NRSVue, Oremus for the NRSV), copy it, paste it, and
-  click **Use pasted**. Verse numbers, headings, footnotes and the
-  copyright line are removed.
+  click **Use pasted**. Headings, footnotes and the copyright line are
+  removed. Verse numbers are kept for the slides, but not printed.
 
 Until a reading has its text, the bulletin shows a yellow *[The text of …
 goes here]*, which is also highlighted in the Word file.

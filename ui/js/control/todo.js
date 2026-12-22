@@ -346,7 +346,7 @@ async function todoHymn(c) {
 function todoReading(c) {
   const citation = c.content?.document?.meta?.citation ?? "";
   const version = app.service?.bible ?? "NRSVue";
-  const paste = el("textarea.reading-paste", { rows: 8, placeholder: `Paste ${citation} here. Verse numbers, headings, footnotes and the copyright line are taken out.` });
+  const paste = el("textarea.reading-paste", { rows: 8, placeholder: `Paste ${citation} here. Headings, footnotes and the copyright line are taken out, and verse numbers are not printed.` });
   popup({
     title: `${c.title} · add the text`, help: "Bulletin-and-Script#reading-texts",
     about: `${citation} · ${version}`,

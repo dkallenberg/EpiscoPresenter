@@ -178,8 +178,8 @@ do ✓" when it is ready.
     lectionary (808 citations) has been checked against an NRSVue file.
   * **Paste.** Without a Bible file, **Open ↗** shows the passage in your
     browser (Bible Gateway for the NRSVue, Oremus for the NRSV); copy it,
-    paste it and click **Use pasted**. Verse numbers, headings, footnotes
-    and the copyright line are removed.
+    paste it and click **Use pasted**. Headings, footnotes and the
+    copyright line are removed; verse numbers are kept for the slides only.
 
   Either way the text appears in the bulletin (in its paragraphs), the
   script and on the slides (about 40 words each). Until then a reading in full text shows a yellow

@@ -41,6 +41,9 @@ pub const SLIDE_TEXT: &str = "slide_text";
 /// Front-matter key: the paper that text is shown on (`slide_paper: heavy`);
 /// by default the old paper.
 pub const SLIDE_PAPER: &str = "slide_paper";
+/// Front-matter key: show the verse numbers in that text
+/// (`slide_verse_numbers: true`); by default they are left out.
+pub const SLIDE_VERSE_NUMBERS: &str = "slide_verse_numbers";
 
 /// A fully resolved service, ready to present.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
@@ -267,7 +270,8 @@ fn reading_end(doc: &LiturgyDocument) -> Option<(String, String)> {
         .iter()
         .find(|b| matches!(b, Block::Paragraph { role: Some(r), .. } if !r.is_rubric()))?
         .plain_text();
-    let text = doc.blocks[last].plain_text().split_whitespace().collect::<Vec<_>>().join(" ");
+    let text = crate::bible::without_verse_numbers(&doc.blocks[last].plain_text());
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if text.is_empty() {
         return None;
     }
@@ -560,6 +564,11 @@ impl Cue {
             .then(|| verses.as_deref().map(|v| crate::hymn::sung_verses(document, v)))
             .flatten();
         let document: &LiturgyDocument = only.as_ref().unwrap_or(document);
+        // A reading's verse numbers, only if it asks for them.
+        let numberless = (matches!(category, ElementCategory::Reading | ElementCategory::Gospel)
+            && document.meta.extra(SLIDE_VERSE_NUMBERS) != Some("true"))
+        .then(|| crate::bible::hide_verse_numbers(document));
+        let document: &LiturgyDocument = numberless.as_ref().unwrap_or(document);
         let fitted = crate::fit::fit(document, sanctuary, stream, &keep);
         *slides = fitted.steps;
         *stream_slides = fitted.stream;
@@ -1678,6 +1687,19 @@ mod tests {
             .iter()
             .filter(|s| on_paper(s))
             .all(|s| s.stream.as_ref().unwrap().background == crate::look::HEAVY_PAPER_BAR));
+        // The verse numbers in its text show only when asked for.
+        let mut numbered = with.clone();
+        for b in &mut numbered.blocks {
+            if let Block::Paragraph { role: None, lines, .. } = b {
+                lines[0][0].text.insert_str(0, "²³");
+            }
+        }
+        let words = |doc: &LiturgyDocument| {
+            Cue::liturgy("r", doc.clone(), None, CueOverrides::default()).slide(1).unwrap().blocks[0].plain_text()
+        };
+        assert_eq!(words(&numbered), "O that my words were written down!");
+        numbered.meta.extra.push((SLIDE_VERSE_NUMBERS.into(), "true".into()));
+        assert_eq!(words(&numbered), "²³O that my words were written down!");
         // A reading given its own sanctuary look keeps it on every slide.
         let mut own = CueOverrides::default();
         own.looks.sanctuary.background = Some("#000000".into());

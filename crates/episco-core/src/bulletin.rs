@@ -782,7 +782,7 @@ pub fn incipit(cue: &Cue) -> Option<String> {
     let doc = cue.document()?;
     let text = doc.blocks.iter().find_map(|b| match b {
         Block::Paragraph { role, .. } if !role.as_ref().is_some_and(Role::is_rubric) => {
-            let t = b.plain_text().replace('\n', " ");
+            let t = crate::bible::without_verse_numbers(&b.plain_text()).replace('\n', " ");
             (!t.trim().is_empty()).then_some(t)
         }
         _ => None,
@@ -950,6 +950,10 @@ fn hymn_picture(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option
 /// slide headings become section lines.
 fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
     let Some(doc) = cue.document() else { return Vec::new() };
+    // A reading is printed without its verse numbers.
+    let numberless = matches!(cue.category, ElementCategory::Reading | ElementCategory::Gospel)
+        .then(|| crate::bible::hide_verse_numbers(doc));
+    let doc = numberless.as_ref().unwrap_or(doc);
     if let Some(path) = hymn_picture(cue, doc, root) {
         return vec![Piece::Image { path, alt: doc.meta.title.clone() }];
     }
@@ -1539,6 +1543,8 @@ pub fn edit_line(
     line: Option<usize>,
     edit: LineEdit,
 ) -> Result<LiturgyDocument, String> {
+    // A reading's verse numbers are not in the preview: they are put back.
+    let reading = matches!(doc.meta.effective_category(), ElementCategory::Reading | ElementCategory::Gospel);
     let mut doc = doc.clone();
     let stale = || "the item changed while you were typing: try again".to_string();
     let Some(Block::Paragraph { lines, .. }) = doc.blocks.get_mut(block) else { return Err(stale()) };
@@ -1555,13 +1561,30 @@ pub fn edit_line(
             match edit {
                 // The preview shows indents, not tabs: keep the line's.
                 LineEdit::Set { spans } => {
-                    let indent = split_indent(&lines[j]).0;
-                    lines[j] = with_indent(&tidy(spans), indent);
+                    let (indent, old) = split_indent(&lines[j]);
+                    let mut spans = tidy(spans);
+                    if reading {
+                        crate::bible::restore_verse_numbers(&old, &mut spans);
+                    }
+                    lines[j] = with_indent(&spans, indent);
                 }
                 LineEdit::Split { spans, rest } => {
-                    let indent = split_indent(&lines[j]).0;
-                    lines[j] = with_indent(&tidy(spans), indent);
-                    lines.insert(j + 1, with_indent(&tidy(rest), indent));
+                    let (indent, old) = split_indent(&lines[j]);
+                    let (mut spans, rest) = (tidy(spans), tidy(rest));
+                    if reading {
+                        // Both halves together, with the space between them.
+                        let at = spans.len();
+                        spans.push(Span::plain(" "));
+                        spans.extend(rest);
+                        crate::bible::restore_verse_numbers(&old, &mut spans);
+                        let rest = spans.split_off(at + 1);
+                        spans.truncate(at);
+                        lines[j] = with_indent(&spans, indent);
+                        lines.insert(j + 1, with_indent(&rest, indent));
+                        return Ok(doc);
+                    }
+                    lines[j] = with_indent(&spans, indent);
+                    lines.insert(j + 1, with_indent(&rest, indent));
                 }
                 LineEdit::JoinPrevious if j > 0 => {
                     let cur = split_indent(&lines.remove(j)).1;
@@ -2992,5 +3015,31 @@ mod tests {
         let back = Service::from_plan_str(&text, &dir).unwrap().service;
         assert!(back.no_back_page && back.back_page == s.back_page);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_readings_verse_numbers_are_not_printed_and_survive_an_edit() {
+        let doc: LiturgyDocument =
+            "---\ntitle: First Reading\ntype: reading\nslide_verse_numbers: true\n---\n# The First Reading\n---\n¹When God began to create, ²the earth was chaos.\n---\n[Reader] The word of the Lord.\n"
+                .parse()
+                .unwrap();
+        let cue = Cue::liturgy("r", doc.clone(), None, Default::default());
+        let printed = body(&cue, false, None);
+        assert!(
+            printed.iter().any(|p| matches!(p, Piece::Prose { runs }
+                if runs[0].text == "When God began to create, the earth was chaos." && runs[0].src.is_some())),
+            "{printed:?}"
+        );
+        assert!(incipit(&cue).unwrap().starts_with("When God"));
+        let block = doc.blocks.iter().position(|b| matches!(b, Block::Paragraph { role: None, .. })).unwrap();
+        let edit = LineEdit::Set { spans: vec![Span::plain("When God began to create, the earth was a chaos.")] };
+        let new = edit_line(&doc, block, Some(0), edit).unwrap();
+        assert_eq!(new.blocks[block].plain_text(), "¹When God began to create, ²the earth was a chaos.");
+        let split = LineEdit::Split {
+            spans: vec![Span::plain("When God began to create,")],
+            rest: vec![Span::plain("the earth was chaos.")],
+        };
+        let new = edit_line(&doc, block, Some(0), split).unwrap();
+        assert_eq!(new.blocks[block].plain_text(), "¹When God began to create,\n²the earth was chaos.");
     }
 }

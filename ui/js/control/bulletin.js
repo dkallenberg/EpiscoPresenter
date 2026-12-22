@@ -610,7 +610,7 @@ export async function openReadings(focus = null) {
       const status = el("span.small" + (info.needs_text ? ".warn-text" : ".muted"), {}, info.needs_text ? "Text not added" : `✓ ${info.bible ?? "text"} added`);
       const paste = el("textarea.reading-paste", {
         rows: 2,
-        placeholder: citation ? `Or paste ${citation} here. Verse numbers, headings, footnotes and the copyright line are removed.` : "This reading has no citation.",
+        placeholder: citation ? `Or paste ${citation} here. Headings, footnotes and the copyright line are removed, and verse numbers are not printed.` : "This reading has no citation.",
         disabled: !citation,
       });
       const apply = async () => {

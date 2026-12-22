@@ -59,6 +59,8 @@
 .people .text { font-weight: 700; }
 /* The priest's and other leaders' parts are never bold, on any layout. */
 .rows .row.leader .text { font-weight: 400; }
+/* A reading's verse numbers, before each verse. */
+.verse-number { font-size: 0.58em; line-height: 0; vertical-align: 0.62em; margin-right: 0.14em; font-style: normal; }
 /* Lines: indented as written (tabs), sense lines hanging under themselves. */
 .text .ln { padding-left: calc(var(--in, 0) * 1.1em); }
 .text .ln.hang { padding-left: calc((var(--in, 0) + 1) * 1.1em); text-indent: -1.1em; }

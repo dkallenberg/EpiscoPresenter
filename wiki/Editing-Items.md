@@ -190,6 +190,13 @@ Beside the tick box, **Paper** chooses what the scripture is shown on, on
 both screens: **Old paper** (stained parchment) or **Heavy paper** (new
 cream stock). Each reading has its own choice.
 
+Tick **Verse numbers** to show each verse's number, small and raised, before
+its first word on both screens. The bulletin and script print the text without
+them. The numbers come with the text, so a reading added by an earlier version
+of the app has none until its text is added again: **Refill** or paste it in
+[Reading texts](Bulletin-and-Script#reading-texts). In the Editor they are
+superscript digits (¹²) in the words.
+
 ## The Psalm
 
 Select the psalm and open the **Psalm layout** panel:

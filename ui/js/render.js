@@ -182,7 +182,13 @@ export const isLeaderRole = (role) => LEADER_ROLE.test((role ?? "").trim());
 function renderLine(spans, forceBold, plain) {
   const line = el("span", "line");
   for (const s of spans) {
-    const node = el(!plain && (s.bold || forceBold) ? "strong" : "span", null, s.text);
+    const node = el(!plain && (s.bold || forceBold) ? "strong" : "span");
+    // A reading's verse numbers ("¹²When") are raised, in ordinary digits: the
+    // fonts' own superscripts are too small to read, and not all are there.
+    for (const part of s.text.split(/([⁰¹²³⁴-⁹]+)/)) {
+      if (/^[⁰¹²³⁴-⁹]/.test(part)) node.append(el("sup", "verse-number", [...part].map((c) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c)).join("")));
+      else if (part) node.append(part);
+    }
     if (s.italic) node.style.fontStyle = "italic";
     line.append(node);
   }

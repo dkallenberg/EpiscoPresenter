@@ -1198,7 +1198,7 @@ function readingPanel(c) {
   );
   const paste = el("textarea", {
     placeholder: citation
-      ? `Paste ${citation} here, copied from the page that opens with “Open ${citation}”. Verse numbers, headings, footnotes and the copyright notice are removed.`
+      ? `Paste ${citation} here, copied from the page that opens with “Open ${citation}”. Headings, footnotes and the copyright notice are removed; verse numbers are kept for the slides (shown only if you choose).`
       : "Set the citation above first.",
     disabled: app.readonly,
   });
@@ -1257,6 +1257,31 @@ function slideTextToggle() {
       [["", "Old paper"], ["heavy", "Heavy paper"]].map(([v, l]) => el("option", { value: v, selected: v === (extraOf(ed.doc, "slide_paper") ?? "") }, l)),
     ),
   );
+  // The numbers come with the text; readings added by an older version (or
+  // typed) have none.
+  const numbered = ed.doc.blocks.some((b) => b.kind === "paragraph" && !b.role && b.lines.flat().some((s) => /[⁰¹²³⁴-⁹]/.test(s.text)));
+  const hasText = ed.doc.blocks.some((b) => b.kind === "paragraph" && !b.role);
+  const numbersOn = extraOf(ed.doc, "slide_verse_numbers") === "true";
+  const missing = el(
+    "span.small.warn-text",
+    { hidden: !shown || !numbersOn || numbered || !hasText },
+    "This text has no verse numbers. Add it again to get them: Refill in the bulletin's Reading texts…, or paste it under Reading text.",
+  );
+  const numbers = el(
+    "label.toggle",
+    { hidden: !shown, title: "Each verse's number, raised, before its first word, on the sanctuary screen and the live stream. The bulletin and script print the text without them." },
+    el("input", {
+      type: "checkbox",
+      checked: numbersOn,
+      disabled: app.readonly,
+      onchange: (e) => {
+        setExtra("slide_verse_numbers", e.target.checked ? "true" : "");
+        missing.hidden = !e.target.checked || numbered || !hasText;
+        changed();
+      },
+    }),
+    "Verse numbers",
+  );
   return el(
     "div.slide-text-row",
     {},
@@ -1269,13 +1294,16 @@ function slideTextToggle() {
         disabled: app.readonly,
         onchange: (e) => {
           setExtra("slide_text", e.target.checked ? "true" : "");
-          paper.hidden = !e.target.checked;
+          paper.hidden = numbers.hidden = !e.target.checked;
+          missing.hidden = !e.target.checked || extraOf(ed.doc, "slide_verse_numbers") !== "true" || numbered || !hasText;
           changed();
         },
       }),
       "Show the reading on the slides (otherwise just the title and responses)",
     ),
     paper,
+    numbers,
+    missing,
   );
 }
 
