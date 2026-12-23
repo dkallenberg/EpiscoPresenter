@@ -290,6 +290,11 @@ struct Gather<'a> {
     out: Vec<Draft>,
     heading: Option<String>,
     parts: Vec<Part>,
+    /// The first block since the last break, shown on this screen or not.
+    /// The slide begins there, so that a slide whose first block only one
+    /// screen shows (music before its words) begins at the same place on
+    /// both, and is one step.
+    first_at: Option<Pos>,
     /// Text was seen since the last break (perhaps all left out).
     saw: bool,
     fresh: bool,
@@ -304,9 +309,16 @@ struct Gather<'a> {
 }
 
 impl Gather<'_> {
+    /// A block of text, music or a picture was met, shown here or not.
+    fn see(&mut self, i: usize) {
+        self.saw = true;
+        self.first_at.get_or_insert((i, 0, 0));
+    }
+
     fn flush(&mut self) -> bool {
+        let first_at = self.first_at.take();
         let pushed = if !self.parts.is_empty() {
-            let start = if self.fresh { self.fresh_at } else { self.parts[0].at };
+            let start = if self.fresh { self.fresh_at } else { first_at.unwrap_or(self.parts[0].at) };
             self.out.push(Draft {
                 heading: self.heading.clone(),
                 section_start: self.fresh,
@@ -344,6 +356,7 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
         out: Vec::new(),
         heading: None,
         parts: Vec::new(),
+        first_at: None,
         saw: false,
         fresh: false,
         fresh_at: (0, 0, 0),
@@ -396,9 +409,14 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
             Block::OutputBreak { .. } => {
                 // Only right after the paragraph it breaks.
                 g.rejoin = i > 0 && g.parts.last().is_some_and(|p| p.at.0 == i - 1);
+                // Nothing before it is shown here: this screen's slide
+                // begins with the other's next one, not with the one before.
+                if g.parts.is_empty() {
+                    g.first_at = None;
+                }
             }
             Block::Paragraph { on, role, lines } if rejoin && shown[i] && (g.keep)(block) => {
-                g.saw = true;
+                g.see(i);
                 let last = g.parts.last_mut().map(|p| &mut p.block);
                 match last {
                     Some(Block::Paragraph { on: o, role: r, lines: before }) if r == role && o == on => {
@@ -417,7 +435,7 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
                 g.fresh_at = (i, 0, 0);
             }
             other => {
-                g.saw = true;
+                g.see(i);
                 if shown[i] && (g.keep)(other) {
                     g.parts.push(Part { block: other.clone(), at: (i, 0, 0) });
                 }
@@ -741,6 +759,58 @@ mod tests {
         assert_eq!(f.stream.len(), 1);
         assert_eq!(texts(&f.stream[0]), ["", "Blessed be God.", "And blessed be his kingdom."]);
         assert!(matches!(f.stream[0].blocks[0], Block::Image { .. }));
+    }
+
+    /// The real capacities of an item's two slide types.
+    fn real(sanctuary: &str, stream: &str) -> (Capacity, Capacity) {
+        let t = Templates::default();
+        (capacity(Some(sanctuary), &t), capacity(Some(stream), &t))
+    }
+
+    #[test]
+    fn music_with_its_words_and_no_heading_is_one_step() {
+        let d = doc("![A](media/a.png){words}\n\n[Priest] Blessed be God.\n[People] **And blessed be his kingdom.**\n");
+        for stream in ["stream.left_panel", "stream.bottom_bar", "stream.lower_third", "stream.hymn"] {
+            let (a, b) = real("sanctuary.prayer", stream);
+            let f = fit(&d, a, b, &|_| true);
+            assert_eq!(f.steps.len(), 1, "{stream}");
+            assert_eq!(f.stream_at, [0], "{stream}");
+            assert_eq!(texts(&f.steps[0]), ["Blessed be God.", "And blessed be his kingdom."]);
+            assert!(matches!(f.stream[0].blocks[0], Block::Image { .. }));
+        }
+    }
+
+    #[test]
+    fn several_slides_of_music_with_words_are_one_step_each() {
+        let slide = |n: u32| format!("![{n}](media/{n}.png){{words}}\n\n[{n}] Verse {n}\nand its second line\n");
+        let text = (1..=3).map(slide).collect::<Vec<_>>().join("\n---\n\n");
+        let d = crate::ewm::parse(&format!("---\ntitle: H\ntype: hymn\n---\n{text}")).unwrap().document;
+        let (a, b) = real("sanctuary.hymn", "stream.hymn");
+        let f = fit(&d, a, b, &|_| true);
+        assert_eq!(f.stream_at, [0, 1, 2]);
+        let words: Vec<_> = f.steps.iter().flat_map(texts).collect();
+        assert_eq!(words, [1, 2, 3].map(|n| format!("Verse {n}\nand its second line")));
+    }
+
+    #[test]
+    fn music_and_words_the_stream_breaks_apart_are_still_two_steps() {
+        // The stream shows the music, then the words; the sanctuary holds
+        // the slide before until the words come.
+        let d = doc("[Priest] A\n\n---\n\n![](a.png){words}\n--- stream\n[People] **B**\n");
+        let (a, b) = real("sanctuary.prayer", "stream.left_panel");
+        let f = fit(&d, a, b, &|_| true);
+        assert_eq!(f.stream_at, [0, 1, 2]);
+        assert_eq!(f.steps.iter().map(|s| texts(s).concat()).collect::<Vec<_>>(), ["A", "A", "B"]);
+        // The sanctuary alone breaks the words: the stream holds its slide.
+        let d = doc("![](a.png){words}\n\n[Priest] A\n--- sanctuary\n[People] **B**\n");
+        let f = fit(&d, a, b, &|_| true);
+        assert_eq!(f.stream_at, [0, 0]);
+        assert_eq!(f.steps.iter().map(|s| texts(s).concat()).collect::<Vec<_>>(), ["A", "B"]);
+        // Music on a slide of its own is a step of the stream's.
+        let d = doc("[Priest] A\n\n---\n\n![](a.png){words}\n\n---\n\n[People] **B**\n");
+        let f = fit(&d, a, b, &|_| true);
+        assert_eq!(f.stream_at, [0, 1, 2]);
+        assert_eq!(f.steps.iter().map(|s| texts(s).concat()).collect::<Vec<_>>(), ["A", "A", "B"]);
     }
 
     #[test]
