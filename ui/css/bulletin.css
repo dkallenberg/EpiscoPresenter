@@ -1,4 +1,4 @@
-/* The bulletin and script previews in EpiscoPlanner: paper-like pages that
+/* The bulletin and script previews in EpiscoBulletin: paper-like pages that
    follow the Word files (Garamond; bulletin pages 5.5 × 8.5 in). */
 
 .doc-view { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }

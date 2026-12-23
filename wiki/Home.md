@@ -1,11 +1,13 @@
-# EpiscoPresenter and EpiscoPlanner
+# EpiscoPresenter and EpiscoBulletin
 
 Two desktop apps (Mac and Windows) for Episcopal worship:
 
-* **EpiscoPlanner** is for planning. The rector, parish administrator,
-  musician or technician use it on their own computers to plan services,
-  choose hymns and readings, and make the **bulletin** and the
-  **officiant's script**.
+* **EpiscoBulletin** makes the **bulletin**. The rector, parish
+  administrator, musician or technician use it on their own computers to
+  plan services, choose hymns and readings, and make the bulletin (printed
+  and for the website) and the **officiant's script**. It can be used on
+  its own, without EpiscoPresenter. (It was called EpiscoPlanner before
+  version 0.3.2.)
 * **EpiscoPresenter** runs the service on Sunday. It drives the
   **sanctuary screen** and the **live-stream overlay**, from one computer or
   from two computers kept in step.
@@ -13,7 +15,7 @@ Two desktop apps (Mac and Windows) for Episcopal worship:
 Both apps share one **parish library folder**, usually a shared Google
 Drive folder that the apps reach themselves (no Google Drive for desktop
 needed), or a private GitHub repository, so a service planned in
-EpiscoPlanner is ready on the presentation computer on Sunday morning. Each computer works from its own
+EpiscoBulletin is ready on the presentation computer on Sunday morning. Each computer works from its own
 copy, so the internet can't hold up a service.
 
 Download the apps from the

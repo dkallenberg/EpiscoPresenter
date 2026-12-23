@@ -7,7 +7,7 @@
 // sanctuary not blacked out), and comes back when they are idle again.
 //
 // ⚙ Settings → Updates… shows the version installed and sets whether this
-// computer takes betas (EpiscoPlanner does unless told not to; EpiscoPresenter
+// computer takes betas (EpiscoBulletin does unless told not to; EpiscoPresenter
 // takes only full releases unless told to).
 
 import { invoke, listen } from "/js/bridge.js";
@@ -16,7 +16,7 @@ import { app, call, el, toast, helpLink } from "/js/control/util.js";
 let offer = null; // the update waiting: { version, notes }
 let later = false;
 
-const appName = () => (app.mode === "planner" || window.__EPISCO_MODE__ === "planner" ? "EpiscoPlanner" : "EpiscoPresenter");
+const appName = () => (app.mode === "planner" || window.__EPISCO_MODE__ === "planner" ? "EpiscoBulletin" : "EpiscoPresenter");
 
 /** A service is on the screens: restarting now would blank them. */
 function onScreen() {

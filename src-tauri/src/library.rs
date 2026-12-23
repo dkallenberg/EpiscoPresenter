@@ -1020,7 +1020,7 @@ pub fn library_preview(app: AppHandle, engine: State<'_, Engine>, id: String) ->
 }
 
 /// A library item as the bulletin prints it in full, or as the script
-/// prints it (the Library's preview in EpiscoPlanner).
+/// prints it (the Library's preview in EpiscoBulletin).
 #[tauri::command]
 pub fn library_print(
     app: AppHandle,

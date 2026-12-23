@@ -1,4 +1,4 @@
-# Builds the EpiscoPresenter and EpiscoPlanner installers for Windows and
+# Builds the EpiscoPresenter and EpiscoBulletin installers for Windows and
 # the Mac (Apple silicon and Intel in one app).
 #
 # Start it from the repository's Actions tab: "Build installers" → "Run
@@ -97,12 +97,12 @@ jobs:
           mkdir -p installers
           cp target/release/bundle/msi/*.msi target/release/bundle/nsis/*.exe installers/
           cp target/release/bundle/nsis/*.sig installers/ 2>/dev/null || true
-      - name: Build EpiscoPlanner
+      - name: Build EpiscoBulletin
         shell: bash
         run: |
           npx --yes @tauri-apps/cli@2 build --config src-tauri/planner/bundle.json $VERSION $UPDATER
-          cp target/release/bundle/msi/EpiscoPlanner*.msi target/release/bundle/nsis/EpiscoPlanner*.exe installers/
-          cp target/release/bundle/nsis/EpiscoPlanner*.sig installers/ 2>/dev/null || true
+          cp target/release/bundle/msi/EpiscoBulletin*.msi target/release/bundle/nsis/EpiscoBulletin*.exe installers/
+          cp target/release/bundle/nsis/EpiscoBulletin*.sig installers/ 2>/dev/null || true
           ls -l installers
       - uses: actions/upload-artifact@v7
         with:
@@ -166,11 +166,11 @@ jobs:
           mkdir -p installers
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
           cp target/universal-apple-darwin/release/bundle/macos/*.tar.gz* installers/ 2>/dev/null || true
-      - name: Build EpiscoPlanner
+      - name: Build EpiscoBulletin
         run: |
           npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES --config src-tauri/planner/bundle.json $VERSION $UPDATER
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
-          cp target/universal-apple-darwin/release/bundle/macos/EpiscoPlanner*.tar.gz* installers/ 2>/dev/null || true
+          cp target/universal-apple-darwin/release/bundle/macos/EpiscoBulletin*.tar.gz* installers/ 2>/dev/null || true
           ls -l installers
       - uses: actions/upload-artifact@v7
         with:
@@ -206,11 +206,11 @@ jobs:
           pre=""
           case "$version" in *-*) pre="--prerelease" ;; esac
           cat > notes.md <<NOTES
-          EpiscoPresenter and EpiscoPlanner ${version}.
+          EpiscoPresenter and EpiscoBulletin ${version}.
 
           **Windows:** download the \`.exe\` (or \`.msi\`) for each app and run it. The installers are not signed: Windows SmartScreen says "Windows protected your PC"; choose **More info → Run anyway**.
 
-          **Mac** (Apple silicon and Intel): download the \`.dmg\` for each app and drag the app into Applications. The apps are not signed by Apple: if macOS says the app "is damaged and can't be opened", run \`xattr -dr com.apple.quarantine /Applications/EpiscoPresenter.app\` (and EpiscoPlanner.app) in Terminal once.
+          **Mac** (Apple silicon and Intel): download the \`.dmg\` for each app and drag the app into Applications. The apps are not signed by Apple: if macOS says the app "is damaged and can't be opened", run \`xattr -dr com.apple.quarantine /Applications/EpiscoPresenter.app\` (and EpiscoBulletin.app) in Terminal once.
           NOTES
           # Makes the tag too (on the commit just built) when it is new.
           gh release create "$TAG" installers/* --repo "$REPO" --target "$SHA" --title "$title" --notes-file notes.md --generate-notes $pre
@@ -230,7 +230,7 @@ jobs:
           if [ -n "$files" ]; then
             gh release view updates --repo "$REPO" >/dev/null 2>&1 || \
               gh release create updates --repo "$REPO" --target "$SHA" --prerelease \
-                --title "Update information" --notes "Used by EpiscoPresenter and EpiscoPlanner to find their newest version. Download the apps from the other releases."
+                --title "Update information" --notes "Used by EpiscoPresenter and EpiscoBulletin to find their newest version. Download the apps from the other releases."
             gh release upload updates $files --repo "$REPO" --clobber
           fi
 

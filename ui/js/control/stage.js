@@ -36,7 +36,7 @@ export function initStage() {
     // The live-stream computer is only known once the link is.
     applyPreviewSize();
     if (what === "link" || what === "selection") return;
-    // EpiscoPlanner has no output previews.
+    // EpiscoBulletin has no output previews.
     if (app.mode === "planner") return;
     const active = activeSlide(app.snap);
     renderSanctuary(sanctuary, app.snap, active, { cameraPreview: true });

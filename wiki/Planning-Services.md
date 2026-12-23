@@ -2,7 +2,7 @@
 
 ## The Services screen
 
-![The Services screen in EpiscoPlanner: the coming services, two of them marked Ready](images/services-screen.png)
+![The Services screen in EpiscoBulletin: the coming services, two of them marked Ready](images/services-screen.png)
 
 Both apps open on **Services**. Open it again any time with **☰ Services**
 in the top bar.
@@ -11,9 +11,9 @@ in the top bar.
   in the church year, its lectionary year and Proper, and its colour.
   Click one to open it. Hover it and click ✕ to delete it.
 * **Past services** are folded away below.
-* In EpiscoPresenter, the services marked ready in the planner are shown in
+* In EpiscoPresenter, the services marked ready in EpiscoBulletin are shown in
   these lists, each card saying where its copy stands (**✓ On this
-  computer**, **Updated in the planner**…) with **Refresh** when needed.
+  computer**, **Updated in EpiscoBulletin**…) with **Refresh** when needed.
   One not copied yet shows with a dashed border. This weekend's services
   that were *not* marked ready show too, with **⚠ Not marked Ready** and
   **Download** to copy one here now.
@@ -154,10 +154,10 @@ with the project but isn't installed with the app. To add it:
 3. Copy that whole folder into the `templates` folder of the parish
    library. With Google Drive, upload it at **drive.google.com** into the
    parish folder's `templates` folder; it reaches every computer by
-   itself. With GitHub, quit EpiscoPlanner, copy it into `templates` in
+   itself. With GitHub, quit EpiscoBulletin, copy it into `templates` in
    the app's copy of the library (see
    [where the app keeps its copy](Parish-Library-on-GitHub#where-the-app-keeps-its-copy)),
-   and open EpiscoPlanner again: it sends it to GitHub. With a folder on
+   and open EpiscoBulletin again: it sends it to GitHub. With a folder on
    this computer, copy it there.
 
 It is then listed with your other templates. Its Nine Lessons stay as they
@@ -208,16 +208,16 @@ until it has gone: see [Parish library on GitHub](Parish-Library-on-GitHub#day-t
 
 ## Sending a service to the presentation computer
 
-On the planner's Services screen, click **Mark Ready** when a service is
+On EpiscoBulletin's Services screen, click **Mark Ready** when a service is
 ready to go to the presentation computer (it turns green: **✓ Ready**).
 Within a minute EpiscoPresenter has its own copy, with the pictures and
 videos it uses. EpiscoPresenter never runs a service from the shared folder,
 so a Google Drive outage or a late edit can't change what's on the screens
 during a service.
 
-Later changes in the planner are copied over too, unless the service is
+Later changes in EpiscoBulletin are copied over too, unless the service is
 open on the presentation computer or was changed there. Then the service
-shows **Updated in the planner** (or **Changed in both**), and
-**⟳ Updated in the planner** appears in the top bar: click it when it's safe
-to take the planner's version. Click **✓ Ready** again to stop sending
+shows **Updated in EpiscoBulletin** (or **Changed in both**), and
+**⟳ Updated in EpiscoBulletin** appears in the top bar: click it when it's safe
+to take EpiscoBulletin's version. Click **✓ Ready** again to stop sending
 updates.

@@ -1,6 +1,6 @@
 //! From the planner to the presentation computer, safely.
 //!
-//! In EpiscoPlanner a service is marked **Ready** (a `ready.json` beside its
+//! In EpiscoBulletin a service is marked **Ready** (a `ready.json` beside its
 //! plan in the shared parish library). EpiscoPresenter never works from the
 //! shared folder: it copies each Ready service, with its texts, the pictures
 //! and videos it uses and the slide layouts, into this computer's own
@@ -65,7 +65,7 @@ pub fn ready_mark(plan: &Path) -> Option<ReadyMark> {
     serde_json::from_str(&std::fs::read_to_string(dir.join(READY_FILE)).ok()?).ok()
 }
 
-/// EpiscoPlanner: marks a service Ready for the presentation computer, or not.
+/// EpiscoBulletin: marks a service Ready for the presentation computer, or not.
 #[tauri::command]
 pub fn service_set_ready(path: PathBuf, ready: bool) -> CmdResult<Option<ReadyMark>> {
     let dir = path.parent().ok_or("bad service path")?;
@@ -189,7 +189,7 @@ pub enum HandoffState {
     Copied,
     Updated,
     ChangedHere,
-    /// Changed in the planner and here.
+    /// Changed in EpiscoBulletin and here.
     Conflict,
 }
 
@@ -401,7 +401,7 @@ fn copy_between(shared: &Path, local_root: &Path, folder: &str, library: bool) -
     if !missing.is_empty() {
         return Err(format!(
             "Not all of this service has reached the shared folder yet ({} still on its way: {}). \
-             On the planner's computer, check that it is online and that Google Drive has finished.",
+             On the EpiscoBulletin computer, check that it is online and that Google Drive has finished.",
             missing.len(),
             missing.join(", ")
         ));
@@ -565,14 +565,14 @@ mod tests {
         let loaded = episco_core::Service::load_plan(&plan).unwrap();
         assert_eq!(loaded.service.title, "Proper 28");
 
-        // Changed in the planner later.
+        // Changed in EpiscoBulletin later.
         std::thread::sleep(Duration::from_millis(1100));
         std::fs::write(svc.join("liturgies/psalm.ewm"), "---\ntitle: Psalm 123 (changed)\ntype: psalm\n---\n").unwrap();
         assert_eq!(state(&local), Some(HandoffState::Updated));
         // …and here too: the operator chooses.
         std::fs::write(plan.parent().unwrap().join("liturgies/psalm.ewm"), "---\ntitle: Local edit\n---\n").unwrap();
         assert_eq!(state(&local), Some(HandoffState::Conflict));
-        // Refresh takes the planner's version.
+        // Refresh takes the EpiscoBulletin version.
         copy_between(&shared, &local, "2026-11-15-proper-28", true).unwrap();
         assert_eq!(state(&local), Some(HandoffState::Copied));
         let text = std::fs::read_to_string(plan.parent().unwrap().join("liturgies/psalm.ewm")).unwrap();

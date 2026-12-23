@@ -22,7 +22,7 @@ export function listen(event, cb) {
 }
 
 let planner = false;
-/** In EpiscoPlanner nothing goes on screen: presentation commands do nothing. */
+/** In EpiscoBulletin nothing goes on screen: presentation commands do nothing. */
 export function setPlannerMode(on) {
   planner = on;
 }

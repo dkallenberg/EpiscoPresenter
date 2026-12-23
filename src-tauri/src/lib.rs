@@ -37,6 +37,7 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
+mod rename;
 mod webimage;
 mod windows;
 
@@ -50,7 +51,7 @@ use crate::engine::Engine;
 
 const CONFIG_FILE: &str = "node.json";
 
-/// Which program is running: the presentation app, or EpiscoPlanner (the
+/// Which program is running: the presentation app, or EpiscoBulletin (the
 /// planning tool: no output windows, live controls or network sync).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -70,7 +71,7 @@ fn init_tracing() {
         .init();
 }
 
-/// EpiscoPlanner: plan services, keep the parish library in a shared
+/// EpiscoBulletin: plan services, keep the parish library in a shared
 /// folder, and (later) make scripts and bulletins.
 ///
 /// `context` is `tauri::generate_context!("planner/tauri.conf.json")`, made in
@@ -78,6 +79,10 @@ fn init_tracing() {
 /// (on macOS it embeds an Info.plist under a fixed symbol name).
 pub fn run_planner(context: tauri::Context<tauri::Wry>) {
     init_tracing();
+    // Still EpiscoPlanner.app after an update: renamed, and opened again.
+    if rename::to_new_name() {
+        return;
+    }
     builder()
         // Tell the page it is the planner before it draws anything, so the
         // presenter's layout never shows first.
@@ -86,11 +91,11 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             storage::init(app.handle());
             templates::init(app.handle());
             bulletin::init(app.handle());
-            tracing::info!("starting EpiscoPlanner");
+            tracing::info!("starting EpiscoBulletin");
             // The window title comes from the config the app was built with,
             // which may be the presenter's (see `start`).
             if let Some(w) = app.get_webview_window("control") {
-                let _ = w.set_title("EpiscoPlanner");
+                let _ = w.set_title("EpiscoBulletin");
                 // Not while saves are still on their way to Google Drive.
                 let handle = app.handle().clone();
                 w.on_window_event(move |e| {
@@ -113,7 +118,7 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
             Ok(())
         })
         .build(context)
-        .expect("error while building EpiscoPlanner")
+        .expect("error while building EpiscoBulletin")
         .run(|app, event| match event {
             tauri::RunEvent::ExitRequested { api, code, .. } => closing::hold_exit(app, &api, code),
             tauri::RunEvent::Exit => {
@@ -126,10 +131,10 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         });
 }
 
-/// EpiscoPlanner's app identity (`src-tauri/planner/bundle.json`).
+/// EpiscoBulletin's app identity (`src-tauri/planner/bundle.json`).
 pub const PLANNER_IDENTIFIER: &str = "org.episcopresenter.planner";
 
-/// Starts the app the program was built as: EpiscoPlanner when its config
+/// Starts the app the program was built as: EpiscoBulletin when its config
 /// carries the planner's identity, else EpiscoPresenter.
 ///
 /// `cargo tauri build --config src-tauri/planner/bundle.json` does not

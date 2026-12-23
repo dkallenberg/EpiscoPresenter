@@ -10,7 +10,7 @@ Everything the parish shares lives in one folder: services, saved prayers
 and hymns, pictures and videos, slide layouts, parish details and exported
 bulletins.
 
-Choose it in **⚙ Settings → Parish library folder…** (in EpiscoPlanner
+Choose it in **⚙ Settings → Parish library folder…** (in EpiscoBulletin
 the **Welcome** window opens with it the first time). Once it's chosen,
 the menu shows where it is instead, for example **Parish library: Google
 Drive · St. James…**; the rest of this guide calls it **⚙ Settings →
@@ -50,7 +50,7 @@ whole parish. **Everyone else only enters what that person gives them.**
   Sunday.
 * **This computer only** keeps everything on this computer.
 
-Then **your name** (EpiscoPlanner) and **Start** (or **Save**, when the
+Then **your name** (EpiscoBulletin) and **Start** (or **Save**, when the
 window was opened from ⚙ Settings). The first copy to the computer takes a
 few minutes (*Copying…*).
 
@@ -61,11 +61,11 @@ as soon as they can.
 To see whether this computer's copy is in step, click **⚙ Settings →
 Parish library…**: under its tab it says, for example, *✓ In step with
 Google Drive · checked 10:42* or *✓ In step with GitHub · checked 10:42*.
-(In EpiscoPlanner, hovering over it says the same.) If it can't reach the
+(In EpiscoBulletin, hovering over it says the same.) If it can't reach the
 folder, Google or GitHub, the **⚙** gear turns gold and the app keeps
 working from this computer's copy until it can.
 
-## 2. Parish details (EpiscoPlanner)
+## 2. Parish details (EpiscoBulletin)
 
 **⚙ Settings → Parish details…** holds what goes on the bulletin:
 
@@ -115,7 +115,7 @@ If one computer runs both the sanctuary screen and the live stream, choose
 **One computer is enough**. If the live stream runs on its own computer,
 see [Two computers](Two-Computers).
 
-## 5. Plan the coming weeks (EpiscoPlanner)
+## 5. Plan the coming weeks (EpiscoBulletin)
 
 Click **Schedule services…** and choose **Regular services**. See
 [Planning services](Planning-Services).

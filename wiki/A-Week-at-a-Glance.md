@@ -2,7 +2,7 @@
 
 A typical week for a parish with an 8:00 and a 10:30 service.
 
-## Early in the week (EpiscoPlanner)
+## Early in the week (EpiscoBulletin)
 
 1. **☰ Services.** If the coming Sunday isn't listed, click **Schedule
    services… → Regular services**. The services are made with the day's
@@ -27,13 +27,13 @@ A typical week for a parish with an 8:00 and a 10:30 service.
    blessing, an announcement slide, a video. See
    [Editing items](Editing-Items) and
    [Slides, events and video](Slides-Events-and-Video).
-4. On the **Documents** tab, choose **Bulletin** at the right, click
+4. On the **Bulletin** tab, click
    **⤓ ▾**, then **Word document (.docx)** or **PDF for printing**, check
    it, and print.
-5. Choose **Script**: its **⤓ ▾** menu makes the officiant's copy.
+5. On the **Script** tab, the **⤓ ▾** menu makes the officiant's copy.
    Click a hymn there to choose how much of it the script prints.
 
-## By Saturday (EpiscoPlanner)
+## By Saturday (EpiscoBulletin)
 
 6. On the **Services** screen, click **Mark Ready** on each service. The
    button turns green (**✓ Ready**), and within a minute the service is
@@ -49,7 +49,7 @@ A typical week for a parish with an 8:00 and a 10:30 service.
 10. Press **→** (or **Next**) to step through the service. See
     [Running a service](Running-a-Service).
 
-Changes made in the planner after a service is marked ready are copied over
+Changes made in EpiscoBulletin after a service is marked ready are copied over
 too, unless the service is open on the presentation computer. Then
-**⟳ Updated in the planner** appears in the top bar: click it when it's safe
-to take the planner's version.
+**⟳ Updated in EpiscoBulletin** appears in the top bar: click it when it's safe
+to take EpiscoBulletin's version.

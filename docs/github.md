@@ -1,6 +1,6 @@
 # The parish library on GitHub (trial)
 
-EpiscoPlanner and EpiscoPresenter can keep the parish library in a private
+EpiscoBulletin and EpiscoPresenter can keep the parish library in a private
 **GitHub repository** instead of a shared online folder (Google Drive,
 Dropbox, OneDrive). The apps talk to GitHub themselves; nobody needs Git, a
 command line or GitHub Desktop.
@@ -58,12 +58,12 @@ computers whole, or not at all:
   github.com address.
 * **Key**: paste it. It is kept in the app's settings folder, readable only
   by your user account.
-* Your name (EpiscoPlanner), then **Save**.
+* Your name (EpiscoBulletin), then **Save**.
 
 The first computer fills the empty repository with its library; the others
 copy it down (*Copying…* in the Parish library status until done). From then
 on each computer checks GitHub every 15 seconds and sends a save a few
-seconds after it is finished. Closing (or quitting) EpiscoPlanner while
+seconds after it is finished. Closing (or quitting) EpiscoBulletin while
 something saved here has not reached GitHub yet asks first, as with Google
 Drive: **Close when uploaded** (it closes by itself once everything is
 sent), **Close anyway**, or **Keep open**.

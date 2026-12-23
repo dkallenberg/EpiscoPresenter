@@ -1,4 +1,4 @@
-//! "Open on another computer": EpiscoPlanner marks the service (or
+//! "Open on another computer": EpiscoBulletin marks the service (or
 //! template) it has open, so two people do not change it at once.
 //!
 //! The mark is a small file in the shared folder's `in-use/` folder, named
@@ -129,7 +129,7 @@ fn set(cur: Current, app: &AppHandle) {
     let _ = app.emit(EVENT, status);
 }
 
-/// A service was opened (or closed: `None`). EpiscoPlanner only, and only
+/// A service was opened (or closed: `None`). EpiscoBulletin only, and only
 /// for services and templates in the shared folder.
 pub fn opened(plan: Option<&Path>) {
     let Some(app) = APP.get() else { return };
