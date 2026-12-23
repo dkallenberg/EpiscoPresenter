@@ -81,9 +81,17 @@ appears in the bar above it:
 | **Title only** | Just the title |
 | **Left out** | Nothing |
 
-In **Responses only**, a long cue is shortened to its end (*… Therefore we
+In **Responses only**, a long cue is shortened to its end (*. . . Therefore we
 proclaim the mystery of faith:*). A litany's response, said after every
-petition, is printed once, after *At the end of each petition,*.
+petition, is printed once. Form I of the Prayers of the People begins:
+
+> *At the end of each petition.*<br>
+> Deacon: . . . let us pray to the Lord.<br>
+> People: **Lord, have mercy.**
+
+Any different response, such as the one that closes Form I, follows with its
+own cue. Form II gives the people no words, so the rubrics telling them what
+to do are printed instead.
 
 The usual choice for each kind of item is underlined: Prayer Book texts as
 reference lines, hymns as title and number, the sermon and announcements as
