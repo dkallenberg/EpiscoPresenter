@@ -48,7 +48,7 @@ function units(doc) {
 /** A back page's columns from Word (backpage.rs), laid out as Word lays
  *  them: each its own width; filled in turn to the foot of the page, or
  *  balanced when another section follows. `room` is the page's height. */
-function layoutColumns(doc, room) {
+export function layoutColumns(doc, room) {
   const back = doc.querySelector("footer.back.from-word");
   if (!back) return;
   for (const box of back.querySelectorAll(".bk-cols[data-cols]")) {

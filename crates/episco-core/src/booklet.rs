@@ -62,6 +62,53 @@ fn media_box(doc: &Document, page: ObjectId) -> [f32; 4] {
     }
 }
 
+/// One PDF of the pages of `parts`, in order, each `scale` times its size
+/// (the Mac's web view makes a PDF of each page, a point to each CSS pixel).
+pub fn join(parts: &[Vec<u8>], scale: f32) -> Result<Vec<u8>, String> {
+    let mut out = Document::with_version("1.5");
+    let pages_id = out.new_object_id();
+    let mut kids = Vec::new();
+    for part in parts {
+        let mut doc = Document::load_mem(part).map_err(|e| format!("could not read the PDF: {e}"))?;
+        doc.renumber_objects_with(out.max_id + 1);
+        for page in doc.get_pages().into_values().collect::<Vec<_>>() {
+            let b = media_box(&doc, page);
+            let mut content = format!("q {scale} 0 0 {scale} {} {} cm\n", -b[0] * scale, -b[1] * scale).into_bytes();
+            content.extend(doc.get_page_content(page).map_err(|e| e.to_string())?);
+            content.extend(b"\nQ\n");
+            let mut content = Stream::new(dictionary! {}, content);
+            let _ = content.compress();
+            let content = doc.add_object(content);
+            let resources = inherited(&doc, page, b"Resources").unwrap_or_else(|| Object::Dictionary(dictionary! {}));
+            kids.push(Object::Reference(doc.add_object(dictionary! {
+                "Type" => "Page",
+                "Parent" => pages_id,
+                "MediaBox" => vec![
+                    0.into(), 0.into(), Object::Real((b[2] - b[0]) * scale), Object::Real((b[3] - b[1]) * scale),
+                ],
+                "Resources" => resources,
+                "Contents" => content,
+            })));
+        }
+        out.max_id = doc.max_id;
+        out.objects.extend(doc.objects);
+    }
+    let count = kids.len() as i64;
+    out.objects
+        .insert(pages_id, Object::Dictionary(dictionary! { "Type" => "Pages", "Kids" => kids, "Count" => count }));
+    let catalog = out.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages_id });
+    out.trailer.set("Root", catalog);
+    out.prune_objects();
+    let mut bytes = Vec::new();
+    out.save_to(&mut bytes).map_err(|e| format!("could not write the PDF: {e}"))?;
+    Ok(bytes)
+}
+
+/// How many pages `pdf` has.
+pub fn page_count(pdf: &[u8]) -> Result<usize, String> {
+    Ok(Document::load_mem(pdf).map_err(|e| format!("could not read the PDF: {e}"))?.get_pages().len())
+}
+
 /// Lays out the pages of `pdf` (each one page of the bulletin) as a booklet
 /// on sheets twice as wide. Returns the new PDF's bytes.
 pub fn impose(pdf: &[u8], back_last: bool) -> Result<Vec<u8>, String> {
@@ -187,6 +234,23 @@ mod tests {
         let mut out = Vec::new();
         doc.save_to(&mut out).unwrap();
         out
+    }
+
+    #[test]
+    fn pages_made_one_by_one_are_joined_at_their_printed_size() {
+        // Three pages of 672 × 816 CSS pixels: 7 × 8½ in.
+        let one = pdf(1, 672, 816);
+        let all = join(&[one.clone(), one.clone(), one], 0.75).unwrap();
+        assert_eq!(page_count(&all).unwrap(), 3);
+        let doc = Document::load_mem(&all).unwrap();
+        let last = *doc.get_pages().get(&3).unwrap();
+        assert_eq!(media_box(&doc, last), [0.0, 0.0, 504.0, 612.0]);
+        let content = String::from_utf8_lossy(&doc.get_page_content(last).unwrap()).into_owned();
+        assert!(content.contains("0.75 0 0 0.75") && content.contains("(Page 1) Tj"), "{content}");
+        // And as a booklet, keeping its fonts.
+        let sheets = impose(&all, true).unwrap();
+        assert_eq!(page_count(&sheets).unwrap(), 2);
+        assert!(String::from_utf8_lossy(&sheets).contains("Helvetica"));
     }
 
     #[test]

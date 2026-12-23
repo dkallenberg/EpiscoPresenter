@@ -875,13 +875,10 @@ impl Look {
         }
         if let Some(f) = &self.font {
             let f = f.replace(['\'', '"', ';'], "");
-            // Word's Garamond is often Word's alone: a stand-in as narrow
+            // Word's Garamond is often Word's alone: the app's own, as narrow
             // (bulletin.css), or its lines would break sooner than Word's.
-            let like = if f.to_ascii_lowercase().contains("garamond") {
-                "'EB Garamond','Adobe Garamond Pro','Garamond stand-in',"
-            } else {
-                ""
-            };
+            let like =
+                if f.to_ascii_lowercase().contains("garamond") { "'EB Garamond','Adobe Garamond Pro'," } else { "" };
             c.push_str(&format!("font-family:'{f}',{like}Georgia,serif;"));
         }
         c
@@ -1074,7 +1071,7 @@ impl Preview<'_> {
         if !widths.is_empty() && widths.iter().all(|w| *w > 0) {
             let total: u32 = widths.iter().sum();
             out.push_str(&format!(
-                "<table class=\"bk-table fixed\" style=\"width:{}pt\"><colgroup>",
+                "<table class=\"bk-table fixed\" style=\"width:min({}pt,100%)\"><colgroup>",
                 total as f32 / 20.0
             ));
             for w in &widths {
@@ -1491,7 +1488,8 @@ pub(crate) mod tests {
         ))
         .unwrap();
         assert!(
-            h.contains("width:200pt") && h.contains("<col style=\"width:25.00%\"><col style=\"width:75.00%\">"),
+            h.contains("width:min(200pt,100%)")
+                && h.contains("<col style=\"width:25.00%\"><col style=\"width:75.00%\">"),
             "{h}"
         );
         assert!(

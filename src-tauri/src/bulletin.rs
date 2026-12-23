@@ -176,7 +176,7 @@ fn build_script(app: &AppHandle, engine: &Engine, kind: DocKind, prayers: bool) 
 }
 
 /// "2025-11-09 0800 Bulletin".
-fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
+pub(crate) fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
     let mut parts = vec![file_stem_date(service)];
     parts.retain(|p| !p.is_empty());
     parts.push(match kind {
@@ -199,7 +199,7 @@ fn file_stem_date(service: &episco_core::Service) -> String {
     parts.join(" ")
 }
 
-fn open_file(path: &Path) {
+pub(crate) fn open_file(path: &Path) {
     let r = if cfg!(target_os = "macos") {
         std::process::Command::new("open").arg(path).spawn()
     } else if cfg!(target_os = "windows") {

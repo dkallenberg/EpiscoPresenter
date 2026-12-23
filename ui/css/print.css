@@ -1,0 +1,72 @@
+/* The bulletin's real pages (ui/print.html), as they are printed: each a
+   sheet of its own size, filled by js/print/sheets.js. The text's own styles
+   are the preview's (bulletin.css). */
+
+/* Always the app's own Garamond, never this computer's: every computer makes
+   the same pages. */
+@font-face { font-family: "Garamond"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Garamond"; font-weight: 400; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-400-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Garamond"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Garamond"; font-weight: 700; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-700-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Garamond"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Garamond"; font-weight: 400; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-400-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Garamond"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Garamond"; font-weight: 700; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-700-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
+html { background: #3a3c44; }
+body { margin: 0; color: #1b1b1b; }
+.print-bar { position: sticky; top: 0; left: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 16px;
+  background: #24262d; color: #e8e8ea; font: 14px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.print-bar .trial { padding: 1px 8px; border-radius: 9px; background: #d9a43a; color: #1b1b1b; font-size: 12px; font-weight: 600; }
+.print-bar .warn { color: #ffe39a; }
+.print-bar .grow { flex: 1; }
+.print-bar button { font: inherit; padding: 6px 14px; border: 0; border-radius: 7px; background: #d9a43a; color: #1b1b1b; font-weight: 600; cursor: pointer; }
+.print-bar button:disabled { opacity: .5; cursor: default; }
+
+/* Side by side as the folded bulletin opens: page 1 at the right. */
+.sheets { display: grid; grid-template-columns: repeat(2, max-content); justify-content: center; gap: 24px 2px; padding: 24px; }
+.sheets > :first-child { grid-column: 2; }
+.sheets.single { grid-template-columns: max-content; }
+.sheets.single > :first-child { grid-column: 1; }
+.sheet { position: relative; box-sizing: border-box; overflow: hidden; padding: 0.5in; background: #fff;
+  font-family: Garamond, Georgia, serif; font-size: 12pt; line-height: 1.25; }
+.sheet.blank { display: grid; place-items: center; background: #e9e7e0; color: #8a8270; font: italic 14px -apple-system, "Segoe UI", sans-serif; }
+
+/* The preview's aids for the screen, not printed. */
+.sheet .doc .entry { cursor: auto; }
+.sheet .doc .entry:hover { background: none; }
+.sheet .doc .cover { border-bottom: 0; }
+.sheet .doc .cover .cover-caption { margin-top: 0.25in; }
+.sheet .doc .back { border-top: 0; margin-top: 0; padding-top: 0; }
+.sheet .doc .ed:empty::before { content: none; }
+.sheet .doc .missing { cursor: auto; }
+.sheet .doc { display: flow-root; }
+/* A page's first line starts at its top. */
+.sheet:not(:first-child) .doc > :first-child > :first-child { margin-top: 0; }
+.sheet .doc .music img { max-height: 7.4in; }
+/* A paragraph carried over: its first line here is not its first. */
+.sheet .doc .carried { text-indent: 0; margin-top: 0; }
+
+#toasts { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 100; font: 14px -apple-system, "Segoe UI", sans-serif; }
+.toast { margin-top: 8px; max-width: 640px; padding: 10px 14px; border-radius: 8px; background: #2b2d35; color: #e8e8ea; }
+.toast.error { background: #7a2327; }
+
+/* Being made into a PDF: the pages alone, one under another. */
+html.saving { background: #fff; }
+.saving .print-bar, .saving .sheet.blank, .saving #toasts { display: none; }
+.saving .sheets { display: block; padding: 0; }
+@media print {
+  .print-bar, .sheet.blank, #toasts { display: none !important; }
+  .sheets { display: block; padding: 0; }
+  /* (Of one piece: no page break is looked for among its lines.) */
+  .sheet { break-after: page; break-inside: avoid; contain: size layout; }
+  .sheet.last { break-after: auto; }
+}

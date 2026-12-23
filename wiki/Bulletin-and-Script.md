@@ -227,6 +227,14 @@ beyond what the parish's use of the translation allows.
   EpiscoBulletin control Word, and Word may ask to **Grant File Access**:
   allow both, choosing the **Word PDF** folder if Word asks for one, and
   it won't ask again. The script's **PDF** has a page to each page.
+* **Print pages (trial)** (in the same menu) opens a window with the bulletin
+  on its real pages, side by side as the folded bulletin opens, with any
+  blank pages where they fall. **Save PDF for printing…** saves those same
+  pages as a booklet, made by the app itself: neither Word nor LibreOffice is
+  needed. It is in EB Garamond, which comes with the app, so its lines and
+  pages can differ a little from Word's. The window follows changes made in
+  the Bulletin tab; the text is not edited there. Text boxes on a back page
+  from Word are not drawn yet: check the back page before printing.
 
 ## The script
 

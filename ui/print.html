@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Print pages (trial)</title>
+    <link rel="stylesheet" href="/css/bulletin.css" />
+    <link rel="stylesheet" href="/css/print.css" />
+  </head>
+  <body>
+    <div class="print-bar">
+      <span class="trial">Trial</span>
+      <span id="count">Laying out the pages…</span>
+      <span id="warnings" class="warn"></span>
+      <span class="grow"></span>
+      <button id="save" disabled title="A booklet: two pages to each side. Print on both sides, flipping on the short edge, and fold.">Save PDF for printing…</button>
+    </div>
+    <main id="sheets" class="sheets"></main>
+    <script type="module" src="/js/print/main.js"></script>
+  </body>
+</html>
