@@ -14,10 +14,11 @@ service, and the other follows it, so every slide changes on both at once.
    app restarts.
 
    The window shows this computer's address, for example
-   `Sanctuary-Mac-mini.local` or `192.168.1.20`. Note it down.
+   `Sanctuary-Mac-mini.local` or `192.168.1.20`, and its access code if it
+   has one. Note them down.
 3. On the **live-stream computer**, open the same window, choose
-   **Live-stream computer**, type the sanctuary computer's address, and
-   click **Save**.
+   **Live-stream computer**, type the sanctuary computer's address and
+   access code (leave the code empty if it has none), and click **Save**.
 4. On each computer, open the screen it drives with the **monitor icon**
    at the right end of the top bar: the sanctuary screen on the sanctuary computer, the stream on
    the live-stream computer.
@@ -64,6 +65,9 @@ through, and so do stage messages.
 ## If it won't connect
 
 * Check the address typed on the live-stream computer.
+* If it says **invalid access token**, type the sanctuary computer's access
+  code again: it is in the Connection window there, and changes when someone
+  changes the [tablet remote's code](Tablet-Remote#the-access-code).
 * Check both are on the same network (not one on guest Wi-Fi).
 * Check the sanctuary computer's firewall allows EpiscoPresenter (on a Mac:
   System Settings → Network → Firewall).

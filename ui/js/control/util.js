@@ -1,6 +1,6 @@
 // Small DOM and app-state helpers shared by the control-window modules.
 
-import { invoke } from "/js/bridge.js";
+import { invoke, logError } from "/js/bridge.js";
 
 /** el("div#id.cls1.cls2", {attrs / on* handlers / dataset}, ...children) */
 export function el(spec, props = {}, ...children) {
@@ -64,6 +64,7 @@ export async function call(cmd, args) {
   try {
     return await invoke(cmd, args);
   } catch (e) {
+    logError(`${cmd}: ${e}`);
     toast(friendly(String(e)), "error");
     return undefined;
   }
@@ -78,7 +79,7 @@ const ADVICE = [
   [/^could not (save|create|write|replace|copy|delete)/i, "Check that the folder can be reached (is Google Drive running?) and that the disk is not full, then try again."],
   [/^could not (read|open)/i, "The file may have been moved, renamed or deleted. Choose it again."],
   [/not a bible json file/i, "Choose the Bible file prepared for EpiscoBulletin (Library → Reading texts explains it)."],
-  [/^invalid service plan/i, "The service file is damaged or from a newer version. Open another service, or make a new one."],
+  [/^invalid service plan/i, "The service file is damaged. Open another service, or make a new one."],
   [/sync server could not listen/i, "Another copy of EpiscoPresenter may be running on this computer. Quit it and start again."],
 ];
 

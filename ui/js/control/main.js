@@ -99,6 +99,7 @@ $("btn-remote").addEventListener("click", () => openRemote());
 $("btn-camera-settings").addEventListener("click", () => openCameraSettings());
 $("btn-parish").addEventListener("click", () => openParish());
 $("btn-help").addEventListener("click", () => openHelp());
+$("btn-logs").addEventListener("click", () => call("logs_open"));
 // F1, or ⌘? on the Mac (Ctrl+? elsewhere): the user guide.
 document.addEventListener("keydown", (e) => {
   if (e.key === "F1" || ((e.metaKey || e.ctrlKey) && e.key === "?")) {
@@ -250,7 +251,7 @@ function renderTopbar() {
     drive.title = title;
   }
   // View only because it is open elsewhere still leaves the other services.
-  $("btn-services").disabled = app.snap.link?.role === "slave";
+  $("btn-services").disabled = app.snap?.link?.role === "slave";
   $("btn-settings").disabled = app.readonly || !s || libEdit;
   $("btn-save").disabled = app.readonly || !s;
 

@@ -43,6 +43,10 @@ toml.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+# The log files (logs.rs): one a day, the old ones removed.
+tracing-appender = "0.2"
+# Where they go, known before the app has started (as Tauri finds it).
+dirs = "7"
 # `macos-private-api` enables transparent windows on macOS (stream overlay).
 tauri = { version = "2", features = ["macos-private-api", "protocol-asset"] }
 tauri-plugin-dialog = "2"

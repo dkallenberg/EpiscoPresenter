@@ -118,32 +118,69 @@ pub fn master_url(input: &str) -> CmdResult<String> {
     Ok(format!("ws://{with_port}/ws"))
 }
 
-/// Saves this computer's part (`master`, `slave` or `standalone`), the
-/// sanctuary computer's address for a slave, and a name, then restarts the
-/// app so the change takes effect.
-#[tauri::command]
-pub fn node_settings_save(
-    app: AppHandle,
-    role: episco_sync::NodeRole,
-    master: Option<String>,
-    name: Option<String>,
-) -> CmdResult<()> {
-    let path = crate::config_path(&app).ok_or("no settings folder")?;
-    let mut config: NodeConfig =
-        std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-    config.role = role;
-    if role == episco_sync::NodeRole::Slave {
-        config.master_url = master_url(master.as_deref().unwrap_or(""))?;
-    }
-    if let Some(n) = name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
-        config.node_name = n;
-    }
+/// A made-up access code for the tablet remote and the live-stream computer.
+pub fn new_access_code() -> String {
+    let mut random = [0u8; 6];
+    // Fails only if the system has no source of randomness at all.
+    getrandom::getrandom(&mut random).expect("no random numbers on this computer");
+    episco_sync::config::access_code(random)
+}
+
+/// The node config as saved, else (no file, or one that can't be read) as
+/// this run of the app started with.
+fn saved_config(path: &std::path::Path, running: &NodeConfig) -> NodeConfig {
+    std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| running.clone())
+}
+
+fn write_config(path: &std::path::Path, config: &NodeConfig) -> CmdResult<()> {
     config.validate()?;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("could not create {}: {e}", dir.display()))?;
     }
-    let json = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&path, json).map_err(|e| format!("could not save {}: {e}", path.display()))?;
+    let json = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
+    std::fs::write(path, json).map_err(|e| format!("could not save {}: {e}", path.display()))
+}
+
+/// Turns the access code on (`code`, or a new one made up when there is
+/// none) or off, then restarts the app so the change takes effect.
+#[tauri::command]
+pub fn access_code_save(app: AppHandle, running: State<'_, NodeConfig>, on: bool, code: Option<String>) -> CmdResult<()> {
+    let path = crate::config_path(&app).ok_or("no settings folder")?;
+    let mut config = saved_config(&path, &running);
+    config.access_token = match code.filter(|c| !c.trim().is_empty()) {
+        _ if !on => None,
+        Some(c) => Some(episco_sync::config::check_access_code(&c)?),
+        None => Some(new_access_code()),
+    };
+    write_config(&path, &config)?;
+    tracing::info!("access code {}; restarting", if on { "set" } else { "turned off" });
+    app.restart()
+}
+
+/// Saves this computer's part (`master`, `slave` or `standalone`), the
+/// sanctuary computer's address and access code for a slave, and a name, then
+/// restarts the app so the change takes effect.
+#[tauri::command]
+pub fn node_settings_save(
+    app: AppHandle,
+    running: State<'_, NodeConfig>,
+    role: episco_sync::NodeRole,
+    master: Option<String>,
+    name: Option<String>,
+    code: Option<String>,
+) -> CmdResult<()> {
+    let path = crate::config_path(&app).ok_or("no settings folder")?;
+    let mut config = saved_config(&path, &running);
+    config.role = role;
+    if role == episco_sync::NodeRole::Slave {
+        config.master_url = master_url(master.as_deref().unwrap_or(""))?;
+        // The sanctuary computer's code, if it has one, whatever its length.
+        config.access_token = code.map(|c| c.trim().to_string()).filter(|c| !c.is_empty());
+    }
+    if let Some(n) = name.map(|n| n.trim().to_string()).filter(|n| !n.is_empty()) {
+        config.node_name = n;
+    }
+    write_config(&path, &config)?;
     tracing::info!("node settings saved ({:?}); restarting", role);
     app.restart()
 }
