@@ -4,7 +4,7 @@ description = "Episcopal worship presentation engine: sanctuary display, stream 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-# `cargo run` starts the presentation app; `cargo bulletin`
+# `cargo presenter` (or `cargo run`) starts EpiscoPresenter; `cargo bulletin`
 # (.cargo/config.toml) EpiscoBulletin.
 default-run = "episco-presenter"
 

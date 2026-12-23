@@ -46,10 +46,10 @@ Run the library tests (no GUI toolchain needed):
 cargo test
 ```
 
-Run the presentation app:
+Run **EpiscoPresenter**, the presentation app:
 
 ```bash
-cargo run -p episco-presenter
+cargo presenter
 ```
 
 Run **EpiscoBulletin**, the bulletin maker and planning tool (no output screens or live controls;

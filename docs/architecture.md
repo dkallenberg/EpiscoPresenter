@@ -79,11 +79,11 @@ The environment variables `EPISCO_CONFIG` (config path), `EPISCO_ROLE` and
 on one development machine:
 
 ```bash
-EPISCO_ROLE=master cargo run -p episco-presenter
+EPISCO_ROLE=master cargo presenter
 ```
 
 ```bash
-EPISCO_ROLE=slave EPISCO_MASTER_URL=ws://127.0.0.1:7878/ws cargo run -p episco-presenter
+EPISCO_ROLE=slave EPISCO_MASTER_URL=ws://127.0.0.1:7878/ws cargo presenter
 ```
 
 ## Sync protocol
