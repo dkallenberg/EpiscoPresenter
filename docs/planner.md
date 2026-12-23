@@ -141,11 +141,13 @@ do ✓" when it is ready.
   * **Full text**: every word, speaker labels, the people's parts in bold.
   * **Responses only**: the title and just what the people say, each with
     the line that cues it (*The Word of the Lord. / Thanks be to God.*);
-    of a long one, only its end, so the people know when to answer (*…
+    of a long one, only its end, so the people know when to answer (*. . .
     Therefore we proclaim the mystery of faith: / Christ has died.*). A
-    litany's call and response, said after every petition (*Lord, in your
-    mercy / Hear our prayer.*), is printed once, after *At the end of each
-    petition,*.
+    litany's response, said after every petition, is printed once, after
+    *At the end of each petition.*, with the words every petition ends in
+    (*. . . let us pray to the Lord. / Lord, have mercy.*). Where the people
+    have no words (Prayers of the People, Form II), the rubrics telling them
+    what to do are printed.
   * **Title only**, or **Left out**.
 
   The usual choice for each item is underlined: Prayer Book texts (a `BCP`
