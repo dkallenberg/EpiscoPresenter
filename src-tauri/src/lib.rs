@@ -37,6 +37,7 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
+mod rename;
 mod webimage;
 mod windows;
 
@@ -78,6 +79,10 @@ fn init_tracing() {
 /// (on macOS it embeds an Info.plist under a fixed symbol name).
 pub fn run_planner(context: tauri::Context<tauri::Wry>) {
     init_tracing();
+    // Still EpiscoPlanner.app after an update: renamed, and opened again.
+    if rename::to_new_name() {
+        return;
+    }
     builder()
         // Tell the page it is the planner before it draws anything, so the
         // presenter's layout never shows first.

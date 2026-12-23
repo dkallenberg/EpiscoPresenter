@@ -8,7 +8,8 @@ settings and library copy), its program (`episco-planner`), its update files
 installed copies update and keep their data. On Windows the first
 EpiscoBulletin installer removes EpiscoPlanner
 (`src-tauri/planner/installer-hooks.nsh`; the `.msi` keeps EpiscoPlanner's
-upgrade code).
+upgrade code). On a Mac an update keeps the file name, so the app renames
+itself the first time it opens (`src-tauri/src/rename.rs`).
 
 The rector, administrator, musician and
 technician plan services on their own computers (Mac or Windows) while the

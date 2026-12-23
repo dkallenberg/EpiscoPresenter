@@ -63,9 +63,10 @@ library and settings; there is nothing to move.
   the Start menu and removes EpiscoPlanner. A taskbar pin has to be made
   again. If EpiscoPlanner was installed from the `.msi`, install the new
   `.msi`, which replaces it.
-* **Mac:** an app that updates itself keeps its old file name,
-  `EpiscoPlanner.app`, in Applications, though it is EpiscoBulletin once
-  open. Quit it and rename it in Finder if you like. If you install from the
+* **Mac:** the first time it opens after the update, the app renames itself
+  from EpiscoPlanner to EpiscoBulletin in Applications and opens again. If
+  the Mac doesn't allow that, it works just the same under the old file
+  name; quit it and rename it in Finder if you like. If you install from the
   `.dmg` instead, move the old EpiscoPlanner to the Trash.
 
 ## On Windows
