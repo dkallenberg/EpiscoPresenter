@@ -1484,6 +1484,22 @@ mod tests {
     }
 
     #[test]
+    fn music_with_its_words_and_no_heading_is_one_step_a_slide() {
+        let steps = |kind: &str, body: &str| {
+            let doc: LiturgyDocument = format!("---\ntitle: T\ntype: {kind}\n---\n{body}").parse().unwrap();
+            let mut s = Service::default();
+            s.insert_cue(0, Cue::liturgy("music", doc, None, CueOverrides::default()));
+            let CueContent::Liturgy { slides, stream_at, .. } = &s.cue("music").unwrap().content else { panic!() };
+            (slides.len(), stream_at.clone())
+        };
+        let one = "![A](media/a.png){words}\n\n[Priest] Blessed be God.\n[People] **And blessed be his kingdom.**\n";
+        assert_eq!(steps("acclamation", one), (1, vec![0]));
+        let verse = |n: u32| format!("![{n}](media/{n}.png){{words}}\n\n[{n}] Verse {n}\n");
+        let hymn = (1..=3).map(verse).collect::<Vec<_>>().join("\n---\n\n");
+        assert_eq!(steps("hymn", &hymn), (3, vec![0, 1, 2]));
+    }
+
+    #[test]
     fn the_sanctus_said_or_sung() {
         let doc: LiturgyDocument = include_str!("../../../library/sanctus.ewm").parse().unwrap();
         let said = CueOverrides { category: Some(ElementCategory::Acclamation), ..Default::default() };
