@@ -1,0 +1,29 @@
+<!-- The splash picture of EpiscoPresenter, after its icon: the screen in the sanctuary. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600">
+<defs>
+<clipPath id="card"><rect width="1200" height="600" rx="44"/></clipPath>
+<clipPath id="sh"><path d="M0 0H220C221 108 190 202 110 257C30 202-1 108 0 0Z"/></clipPath>
+<path id="x" d="M-8 0H8M0-8V8M-7-3V3M7-3V3M-3-7H3M-3 7H3" fill="none" stroke="#fff" stroke-width="3"/>
+<g id="shield"><g clip-path="url(#sh)"><path fill="#fff" d="M0 0h220v257H0z"/><path fill="#2f6ca3" d="M0 0h101v96H0z"/><path fill="#c8203a" d="M99 0h22v257H99zM0 95h220v21H0z"/><use href="#x" x="26" y="23"/><use href="#x" x="82" y="23"/><use href="#x" x="39" y="37"/><use href="#x" x="69" y="37"/><use href="#x" x="54" y="50"/><use href="#x" x="39" y="64"/><use href="#x" x="69" y="64"/><use href="#x" x="26" y="77"/><use href="#x" x="82" y="77"/></g><path d="M0 0H220C221 108 190 202 110 257C30 202-1 108 0 0Z" fill="none" stroke="#a9adb3" stroke-width="8" stroke-linejoin="round"/></g>
+<filter id="soft" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="16"/></filter>
+<linearGradient id="wall" x2="0" y2="1"><stop stop-color="#214a78"/><stop offset="1" stop-color="#0b2550"/></linearGradient>
+<linearGradient id="win" x2="0" y2="1"><stop stop-color="#4f86c4" stop-opacity=".55"/><stop offset="1" stop-color="#4f86c4" stop-opacity="0"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#7db2f0" stop-opacity=".5"/><stop offset="1" stop-color="#7db2f0" stop-opacity="0"/></radialGradient>
+<linearGradient id="scr" x2="1" y2="1"><stop stop-color="#264468"/><stop offset=".55" stop-color="#0f3263"/><stop offset="1" stop-color="#0b2b5c"/></linearGradient>
+<linearGradient id="frame" x2="0" y2="1"><stop stop-color="#3b4046"/><stop offset="1" stop-color="#1b1f24"/></linearGradient>
+</defs>
+<g clip-path="url(#card)">
+<path fill="url(#wall)" d="M0 0h1200v600H0z"/>
+<path d="M25 600V250A190 190 0 0 1 120 85.5A190 190 0 0 1 215 250V600" fill="url(#win)" fill-opacity="0.5" stroke="#7fa6d6" stroke-opacity="0.35" stroke-width="3"/><path d="M45 600V250A150 150 0 0 1 120 120.1A150 150 0 0 1 195 250V600" fill="url(#win)" fill-opacity="0.3" stroke="#7fa6d6" stroke-opacity="0.21" stroke-width="3"/><path d="M120 600V270M45 250A75 75 0 0 1 120 270M195 250A75 75 0 0 0 120 270" fill="none" stroke="#7fa6d6" stroke-opacity=".25" stroke-width="3"/><circle cx="120" cy="205" r="25" fill="none" stroke="#7fa6d6" stroke-opacity=".28" stroke-width="3"/><path d="M985 600V250A190 190 0 0 1 1080 85.5A190 190 0 0 1 1175 250V600" fill="url(#win)" fill-opacity="0.5" stroke="#7fa6d6" stroke-opacity="0.35" stroke-width="3"/><path d="M1005 600V250A150 150 0 0 1 1080 120.1A150 150 0 0 1 1155 250V600" fill="url(#win)" fill-opacity="0.3" stroke="#7fa6d6" stroke-opacity="0.21" stroke-width="3"/><path d="M1080 600V270M1005 250A75 75 0 0 1 1080 270M1155 250A75 75 0 0 0 1080 270" fill="none" stroke="#7fa6d6" stroke-opacity=".25" stroke-width="3"/><circle cx="1080" cy="205" r="25" fill="none" stroke="#7fa6d6" stroke-opacity=".28" stroke-width="3"/>
+<ellipse cx="600" cy="265" rx="520" ry="330" fill="url(#glow)"/>
+<rect x="288" y="74" width="624" height="396" rx="20" fill="#020a18" opacity=".7" filter="url(#soft)"/>
+<rect x="280" y="54" width="640" height="400" rx="18" fill="url(#frame)" stroke="#767c84" stroke-width="3"/>
+<rect x="300" y="74" width="600" height="350" rx="3" fill="url(#scr)" stroke="#05070a" stroke-width="3"/>
+<path d="M324 170V98H414M786 98H876V170M324 328V400H414M786 400H876V328" fill="none" stroke="#8fb0da" stroke-opacity=".75" stroke-width="3"/>
+<use href="#shield" transform="translate(490 120)" opacity=".55" filter="url(#soft)"/>
+<use href="#shield" transform="translate(490 116)"/>
+<path d="M302 76H670L530 422H302z" fill="#fff" opacity=".07"/>
+<circle cx="878" cy="439" r="3.5" fill="#9fb4c9"/>
+<path d="M120 610V514q0-8 8-8H552q8 0 8 8V610z" fill="#0b2143"/><path d="M128 507H552" stroke="#6f9bd0" stroke-opacity="0.45" stroke-width="2"/><path d="M640 610V514q0-8 8-8H1072q8 0 8 8V610z" fill="#0b2143"/><path d="M648 507H1072" stroke="#6f9bd0" stroke-opacity="0.45" stroke-width="2"/><path d="M50 610V544q0-8 8-8H538q8 0 8 8V610z" fill="#081a36"/><path d="M58 537H538" stroke="#6f9bd0" stroke-opacity="0.37" stroke-width="2"/><path d="M654 610V544q0-8 8-8H1142q8 0 8 8V610z" fill="#081a36"/><path d="M662 537H1142" stroke="#6f9bd0" stroke-opacity="0.37" stroke-width="2"/><path d="M-30 610V578q0-8 8-8H524q8 0 8 8V610z" fill="#061429"/><path d="M-22 571H524" stroke="#6f9bd0" stroke-opacity="0.29" stroke-width="2"/><path d="M668 610V578q0-8 8-8H1222q8 0 8 8V610z" fill="#061429"/><path d="M676 571H1222" stroke="#6f9bd0" stroke-opacity="0.29" stroke-width="2"/>
+</g>
+</svg>

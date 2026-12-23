@@ -952,7 +952,8 @@ body.library-edit .hold-toggle { display: none !important; }
 .splash { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
   background: var(--bg); transition: opacity .3s ease; }
 .splash.leaving { opacity: 0; pointer-events: none; }
-.splash-card { width: 460px; max-width: 90vw; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.splash-card { width: 600px; max-width: 90vw; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.splash-picture { width: 100%; height: auto; margin-bottom: 10px; }
 .splash-brand { font-size: 30px; font-weight: 600; letter-spacing: .01em; color: var(--accent); margin-bottom: 8px; }
 .splash-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent);
   animation: splash-spin .9s linear infinite; }

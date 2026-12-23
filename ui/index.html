@@ -25,6 +25,7 @@
          new version. -->
     <div id="splash" class="splash" role="status" aria-live="polite">
       <div class="splash-card">
+        <img class="splash-picture" src="/images/splash-presenter.svg" width="1200" height="600" alt="" />
         <div class="splash-brand">EpiscoPresenter</div>
         <div class="splash-spinner" aria-hidden="true"></div>
         <div id="splash-step" class="splash-step">Starting…</div>
@@ -33,7 +34,10 @@
       </div>
     </div>
     <script>
-      if (window.__EPISCO_MODE__ === "planner") document.querySelector(".splash-brand").textContent = "EpiscoPlanner";
+      if (window.__EPISCO_MODE__ === "planner") {
+        document.querySelector(".splash-brand").textContent = "EpiscoPlanner";
+        document.querySelector(".splash-picture").src = "/images/splash-planner.svg";
+      }
     </script>
     <header class="topbar">
       <strong class="brand">EpiscoPresenter</strong>
