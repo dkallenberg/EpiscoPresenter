@@ -56,7 +56,7 @@ written with defaults on first run.
   "node_name": "Sanctuary Mac mini",
   "sync_listen": "0.0.0.0:7878",
   "master_url": "ws://192.168.1.20:7878/ws",
-  "access_token": null,
+  "access_token": "k7m-qx4",
   "displays": { "sanctuary_monitor": null, "stream_monitor": null, "windowed": false, "open_at_start": false }
 }
 ```
@@ -71,8 +71,12 @@ written with defaults on first run.
   on a standalone machine the stream takes the next screen after that.
 * `open_at_start: true` opens the outputs when the app starts, full screen
   (or as half-size windows with `windowed: true`), as earlier versions did.
-* `access_token`, if set, must also be set on the slave and is required from
-  tablets. Without it, any device on the LAN can drive the presentation.
+* `access_token` is the access code tablets and the slave must give
+  (capitals don't matter; a wrong one is answered after a short wait). A new
+  installation is given one; a `node.json` without one (`null`) lets any
+  device on the LAN drive the presentation. The operator sees, changes or
+  turns it off in **⚙ Settings → Tablet remote…**, and types it on the slave
+  in **Connection to the other computer…**.
 
 The environment variables `EPISCO_CONFIG` (config path), `EPISCO_ROLE` and
 `EPISCO_MASTER_URL` override the file. This lets you run a master and a slave

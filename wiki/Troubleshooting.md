@@ -191,3 +191,21 @@ The reading has no text yet. See
 Error messages say what to try first, with the technical details at the end
 for whoever helps you. Please include those details if you report a
 problem.
+
+The apps also keep a log: what they did and what went wrong, a file for each
+day, for the last 30 days. Click **⚙ Settings → Show log files** and send the
+file for the day it happened. (The day changes at midnight UTC, so an
+evening service may be in the next day's file.) The log has the names of
+services, files and computers in it, but no passwords, keys or access codes.
+
+### "Update this app to open it"
+
+The service was saved by a newer version of EpiscoBulletin than this
+computer can read. Update EpiscoPresenter here: **⚙ Settings → Updates…**.
+A copy made earlier is kept until then.
+
+### "This service has settings this version doesn't know"
+
+It was saved by a somewhat newer version. It opens and can be used; the
+settings named are kept when it is saved, but do nothing on this computer
+until it is updated.

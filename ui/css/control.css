@@ -689,6 +689,9 @@ body.planner .hint.planner-hint { display: block; }
 .conn-addresses { margin: 6px 0; padding-left: 20px; font-size: 16px; }
 .conn-detail { margin-bottom: 10px; }
 .remote-modal { max-width: 640px; }
+.remote-code { margin: 12px 0; }
+.remote-code .warn-note { margin-bottom: 8px; }
+.remote-code-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
 .remote-body { display: flex; gap: 18px; align-items: flex-start; }
 .remote-qr { flex: none; width: 180px; padding: 8px; background: #fff; border-radius: 8px; line-height: 0; }
 .remote-qr:empty { display: none; }

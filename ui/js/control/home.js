@@ -906,8 +906,8 @@ function row(s) {
             "⚠ Not marked Ready",
           )
         : null,
-      r && (r.ready || r.local || r.missing?.length) ? plannerBadge(r) : null,
-      r && ["updated", "conflict", "changed_here"].includes(r.state)
+      r && (r.ready || r.local || r.missing?.length || r.newer) ? plannerBadge(r) : null,
+      r && !r.newer && ["updated", "conflict", "changed_here"].includes(r.state)
         ? el(
             "button.small",
             {
@@ -925,7 +925,7 @@ function row(s) {
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
     s.fromPlanner
-      ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length
+      ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length && !s.fromPlanner.newer
         ? el(
             "button.small.primary",
             {
@@ -1000,6 +1000,10 @@ function unsentBadge(s) {
 
 /** EpiscoPresenter: how a Ready service compares with the planner's. */
 function plannerBadge(r) {
+  if (r.newer) {
+    const tip = `Saved by a newer version of EpiscoBulletin than this computer can read. Update EpiscoPresenter here: ⚙ Settings → Updates…${r.local ? " The copy made earlier is still here." : ""}`;
+    return el("span.badge.needs", { title: tip }, "⚠ Update this app to open it");
+  }
   const [label, tip] = r.missing?.length
     ? [
         "⇣ Still arriving",
@@ -1051,7 +1055,7 @@ function handoffNotice() {
   const btn = document.getElementById("handoff-note");
   if (!btn) return;
   const open = app.service?.plan_path;
-  const r = open ? ready.find((x) => x.local === open && ["updated", "conflict"].includes(x.state)) : null;
+  const r = open ? ready.find((x) => x.local === open && !x.newer && ["updated", "conflict"].includes(x.state)) : null;
   btn.hidden = !r;
   if (!r) return;
   btn.textContent = r.state === "conflict" ? "⟳ Changed in EpiscoBulletin and here" : "⟳ Updated in EpiscoBulletin";

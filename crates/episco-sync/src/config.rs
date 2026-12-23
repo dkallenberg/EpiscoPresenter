@@ -79,7 +79,9 @@ pub struct NodeConfig {
     pub sync_listen: SocketAddr,
     /// Master's sync URL (slave), e.g. `ws://192.168.1.20:7878/ws`.
     pub master_url: String,
-    /// Optional shared secret all nodes and remotes must present.
+    /// The access code tablets and the live-stream computer must give
+    /// (⚙ Settings → Tablet remote…). `None`: anyone on the network may
+    /// connect. A new installation is given one (see `load_config` in the app).
     pub access_token: Option<String>,
     pub displays: DisplayConfig,
 }
@@ -95,6 +97,31 @@ impl Default for NodeConfig {
             displays: DisplayConfig::default(),
         }
     }
+}
+
+/// The letters and digits of a made-up access code: none that look alike.
+const CODE_LETTERS: &[u8; 31] = b"abcdefghjkmnpqrstuvwxyz23456789";
+/// The shortest access code the app lets someone choose.
+pub const SHORTEST_CODE: usize = 6;
+
+/// An access code from random bytes (`k7m-qx4`): short enough to type on a
+/// tablet, too many to guess.
+pub fn access_code(random: [u8; 6]) -> String {
+    let c = |b: u8| CODE_LETTERS[usize::from(b) % CODE_LETTERS.len()] as char;
+    let [x, y, z, p, q, r] = random.map(c);
+    format!("{x}{y}{z}-{p}{q}{r}")
+}
+
+/// Checks a code someone typed; returns it tidied.
+pub fn check_access_code(code: &str) -> Result<String, String> {
+    let code = code.trim();
+    if code.chars().count() < SHORTEST_CODE {
+        return Err(format!("The access code needs at least {SHORTEST_CODE} letters or digits."));
+    }
+    if code.len() > 64 || !code.chars().all(|c| c.is_ascii_graphic()) {
+        return Err("Use only letters, digits and simple punctuation in the access code, without spaces.".into());
+    }
+    Ok(code.to_string())
 }
 
 impl NodeConfig {
@@ -126,6 +153,16 @@ impl NodeConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn access_codes() {
+        assert_eq!(access_code([0, 1, 2, 30, 31, 255]), "abc-9ah");
+        assert!(check_access_code(&access_code([7; 6])).is_ok());
+        assert_eq!(check_access_code("  narthex9 ").unwrap(), "narthex9");
+        for bad in ["", "abc", "two words", "clé-de-voûte"] {
+            assert!(check_access_code(bad).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn defaults_and_partial_json() {

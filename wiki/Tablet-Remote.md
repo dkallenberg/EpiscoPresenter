@@ -84,26 +84,30 @@ Set the tablet's **Auto-Lock** (iPad: **Settings → Display & Brightness**)
 or **Screen timeout** (Android) to the longest setting during the service.
 If the tablet does sleep, the remote reconnects when it wakes.
 
-## An access code
+## The access code
 
-Anyone on the network who has the address can use the remote. On a shared
-or public Wi-Fi network, set an access code. There's no setting for it in
-the app yet, so it goes in EpiscoPresenter's settings file, `node.json`:
+A tablet needs an access code to use the remote, so that nobody else on the
+network can change the slides. The QR code in **⚙ Settings → Tablet
+remote…** includes it, so a tablet that scans it needs nothing more.
+Otherwise the remote asks for the code, which is shown in the same window.
+Capitals don't matter.
 
-1. Quit EpiscoPresenter on the sanctuary computer.
-2. Open `node.json` in a text editor (TextEdit or Notepad):
-   * **Mac:** Finder → **Go → Go to Folder…** →
-     `~/Library/Application Support/org.episcopresenter.app/`
-   * **Windows:** File Explorer's address bar →
-     `%APPDATA%\org.episcopresenter.app\`
-3. Change the line `"access_token": null,` to
-   `"access_token": "your-code",` (keep the quotation marks and the comma),
-   save, and open EpiscoPresenter again.
-4. With a live-stream computer, do the same there with the same code (see
-   [Two computers](Two-Computers)).
+A computer where EpiscoPresenter was first installed before 0.3.2-beta.5 has
+no code until you turn it on: the window says **There is no access code**.
+Click **Turn on an access code**, then scan the QR code again with each
+tablet.
 
-The QR code then carries the code, so a tablet that scans it needs nothing
-more. Otherwise the remote asks for it.
+In the same window:
+
+* **Change** uses a code you type (at least 6 letters or digits).
+* **New code** makes one up. Use it when someone who had the code shouldn't
+  any more.
+* **Turn off** lets anyone on the network who has the address use the
+  remote.
+
+Each of these restarts EpiscoPresenter, so don't do it during a service.
+With a live-stream computer, type the new code there too (see
+[Two computers](Two-Computers#setting-up)), or it stops following.
 
 ## If it won't connect
 

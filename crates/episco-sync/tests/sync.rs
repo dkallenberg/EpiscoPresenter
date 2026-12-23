@@ -250,6 +250,28 @@ async fn the_server_hands_tablets_the_remote() {
 }
 
 #[tokio::test]
+async fn no_code_no_service_and_capitals_do_not_matter() {
+    let (hub, server, url) = start(Some("k7m-qx4")).await;
+    let hello = |token: Option<&str>| {
+        let mut v = serde_json::json!({"type":"hello","protocol_version":1,"client_name":"Tablet","role":"monitor"});
+        if let Some(t) = token {
+            v["token"] = t.into();
+        }
+        Message::Text(v.to_string().into())
+    };
+    for (token, admitted) in [(None, false), (Some(""), false), (Some("k7m"), false), (Some(" K7M-QX4 "), true)] {
+        let (mut ws, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        ws.send(hello(token)).await.unwrap();
+        let answer = ws.next().await.unwrap().unwrap();
+        let answer = answer.to_text().unwrap();
+        assert_eq!(answer.contains("\"welcome\""), admitted, "{token:?}: {answer}");
+        assert_eq!(answer.contains("\"error\""), !admitted, "{token:?}: {answer}");
+        assert_eq!(hub.clients().len(), usize::from(admitted));
+    }
+    server.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_tablet_steps_through_the_service() {
     let (hub, server, url) = start(Some("pew")).await;
     let (mut ws, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
