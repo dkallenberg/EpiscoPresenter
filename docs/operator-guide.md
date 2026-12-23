@@ -384,8 +384,8 @@ Bluetooth clicker paired with the tablet sends Next and Back. **View only**
 (tap the name at the top) follows along without the buttons, for the
 clergy. The one-second hold between computers applies to tablets as well.
 
-If `access_token` is set in `node.json`, the remote asks for it (the QR
-code includes it). See the [wiki page](../wiki/Tablet-Remote.md) for the
+The remote asks for the access code (the QR code includes it); see and
+change it in **⚙ Settings → Tablet remote…**. See the [wiki page](../wiki/Tablet-Remote.md) for the
 operator's steps.
 
 ## Follower (live-stream) computer

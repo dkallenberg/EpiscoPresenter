@@ -300,6 +300,21 @@ impl ServerHandle {
     }
 }
 
+impl SyncHub {
+    /// Whether a client that gave `token` may connect. Capitals don't
+    /// matter: the code is often typed on a tablet.
+    fn admits(&self, token: Option<&str>) -> bool {
+        match &self.config.access_token {
+            None => true,
+            Some(expected) => token.is_some_and(|t| t.trim().eq_ignore_ascii_case(expected.trim())),
+        }
+    }
+}
+
+/// How long a wrong access code waits for its answer, so that codes can't be
+/// tried one after another quickly.
+const WRONG_CODE_DELAY: std::time::Duration = std::time::Duration::from_millis(700);
+
 async fn health_handler(State(hub): State<Arc<SyncHub>>) -> impl IntoResponse {
     let state = hub.state();
     Json(serde_json::json!({
@@ -318,10 +333,9 @@ async fn deck_handler(
     axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
 ) -> Response {
     use axum::http::{header, StatusCode};
-    if let Some(expected) = &hub.config.access_token {
-        if query.get("token") != Some(expected) {
-            return StatusCode::FORBIDDEN.into_response();
-        }
+    if !hub.admits(query.get("token").map(String::as_str)) {
+        tokio::time::sleep(WRONG_CODE_DELAY).await;
+        return StatusCode::FORBIDDEN.into_response();
     }
     let Some(bytes) = hub.deck_pdf() else { return StatusCode::NOT_FOUND.into_response() };
     // The remote asks now and then whether the deck was downloaded again.
@@ -372,10 +386,10 @@ async fn connection(mut socket: WebSocket, hub: Arc<SyncHub>) -> Result<(), Stri
         )
         .await;
     }
-    if let Some(expected) = &hub.config.access_token {
-        if token.as_deref() != Some(expected.as_str()) {
-            return refuse(socket, "invalid access token".into()).await;
-        }
+    if !hub.admits(token.as_deref()) {
+        tracing::warn!("refused {client_name:?} ({role:?}): wrong or no access code");
+        tokio::time::sleep(WRONG_CODE_DELAY).await;
+        return refuse(socket, "invalid access token".into()).await;
     }
     tracing::info!("sync client connected: {client_name} ({role:?})");
     let id = hub.next_client.fetch_add(1, Ordering::Relaxed);

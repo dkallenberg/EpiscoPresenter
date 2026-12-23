@@ -26,6 +26,9 @@ export async function openConnection() {
   let role = cfg.role;
   const master = el("input", { value: cfg.role === "slave" ? hostOf(cfg.master_url) : "", placeholder: "e.g. 192.168.1.20 or Sanctuary-Mac-mini.local" });
   const name = el("input", { value: cfg.node_name, placeholder: "e.g. Sanctuary Mac mini" });
+  // The sanctuary computer's access code (its own code is in Tablet remote…).
+  const oldCode = (cfg.role === "slave" && cfg.access_token) || "";
+  const code = el("input", { value: oldCode, autocomplete: "off", spellcheck: false, placeholder: "e.g. k7m-qx4" });
   const here = [info.host, ...info.addresses].filter(Boolean);
   const detail = el("div.conn-detail");
   const drawDetail = () => {
@@ -35,7 +38,8 @@ export async function openConnection() {
             "div",
             {},
             el("label.field", {}, el("span", {}, "The sanctuary computer's address"), master),
-            el("p.muted.small", {}, "Shown in this window on the sanctuary computer. Both computers must be on the same network."),
+            el("label.field", {}, el("span", {}, "Its access code (leave empty if it has none)"), code),
+            el("p.muted.small", {}, "The address and code are shown in this window on the sanctuary computer. Both computers must be on the same network."),
           )
         : el(
             "div",
@@ -44,6 +48,7 @@ export async function openConnection() {
             here.length
               ? el("ul.conn-addresses", {}, here.map((a) => el("li", {}, el("code", {}, a))))
               : el("p.warn-note.small", {}, "This computer is not on a network."),
+            role === "master" && cfg.role !== "slave" && cfg.access_token ? el("p", {}, "and this access code: ", el("code", {}, cfg.access_token)) : null,
             el("p.muted.small", {}, "The first time, macOS may ask whether EpiscoPresenter may accept incoming network connections: choose Allow. On a managed Mac, IT may need to allow it."),
           ),
     );
@@ -64,12 +69,12 @@ export async function openConnection() {
   const status = link.role === "slave" ? (link.online ? `Following ${link.peer ?? "the sanctuary computer"}` : `Not connected${link.error ? `: ${link.error}` : ""}`) : link.peer ? `Connected: ${link.peer}` : "";
   const close = () => overlay.remove();
   const save = async () => {
-    const same = role === cfg.role && name.value.trim() === cfg.node_name && (role !== "slave" || hostOf(cfg.master_url) === master.value.trim());
+    const same = role === cfg.role && name.value.trim() === cfg.node_name && (role !== "slave" || (hostOf(cfg.master_url) === master.value.trim() && code.value.trim() === oldCode));
     if (same) return close();
     if (role === "slave" && !master.value.trim()) return toast("Type the sanctuary computer's address.", "warn");
     const ok = await call("confirm", { title: "Restart EpiscoPresenter", message: "The app restarts to change how it connects.", okLabel: "Save and restart" });
     if (!ok) return;
-    await call("node_settings_save", { role, master: master.value.trim() || null, name: name.value.trim() || null });
+    await call("node_settings_save", { role, master: master.value.trim() || null, name: name.value.trim() || null, code: code.value.trim() || null });
   };
   const overlay = el(
     "div.modal-overlay",
