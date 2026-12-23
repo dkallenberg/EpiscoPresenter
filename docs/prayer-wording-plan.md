@@ -103,7 +103,7 @@ a parish chooses.
    places)`, which rebuilds the services using the form.
 3. **Screen** (`ui/js/control/prayerwording.js`): the Wording screen and
    its links; the *How names are read* settings in Parish details.
-4. **Docs**: `docs/planner.md`, the wiki's *Bulletin and Script* page,
+4. **Docs**: `docs/bulletin.md`, the wiki's *Bulletin and Script* page,
    `docs/ewm-format.md` (the wording file).
 
 ## Decisions

@@ -92,6 +92,6 @@ mod tests {
         assert!(!rename(&exe, |_| panic!("nothing to open")));
         assert!(exe.is_file());
         std::fs::remove_dir_all(dir).unwrap();
-        assert!(!rename(Path::new("/target/debug/episco-planner"), |_| panic!("nothing to open")));
+        assert!(!rename(Path::new("/target/debug/EpiscoBulletin"), |_| panic!("nothing to open")));
     }
 }
