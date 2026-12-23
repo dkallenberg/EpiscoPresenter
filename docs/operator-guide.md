@@ -23,8 +23,8 @@ The control window has three panes: the **service timeline** (left), the
 | | Slide layouts… | Where text, titles and music go on each kind of slide, their fonts, and how much text a slide holds. See [layouts.md](layouts.md). |
 | | Connection to the other computer… | The sanctuary and live-stream computers (below). |
 | Parish | Parish library folder… | The shared parish library folder. Marked ⚠ (and the ⚙ button too) when it cannot be found. |
-| | Parish details… | (EpiscoPlanner) Name, regular services, staff and preachers, and bulletin options. |
-| This computer | Day / Night colours | (EpiscoPlanner) Light or dark screens. |
+| | Parish details… | (EpiscoBulletin) Name, regular services, staff and preachers, and bulletin options. |
+| This computer | Day / Night colours | (EpiscoBulletin) Light or dark screens. |
 
 The **status pill** at the right end (EpiscoPresenter) shows the connection
 in plain words: **One computer**, **Live stream connected ✓** / **Waiting
@@ -43,7 +43,7 @@ message, when one is active, is shown beside it on every computer.
 Until it is done (or hidden), the Services screen shows **Getting started**:
 choose the parish library folder, then in EpiscoPresenter choose the screens
 and, if there are two computers, connect them (or **One computer is
-enough**); in EpiscoPlanner add the parish's details and plan the coming
+enough**); in EpiscoBulletin add the parish's details and plan the coming
 Sundays. Each step has a **Do it…** button and is ticked when done.
 
 When something goes wrong, the message says what to try next (for example,

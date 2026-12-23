@@ -14,7 +14,7 @@ over the LAN, and builds everything from one plain-text liturgy format
 | 2. Operator control interface | **Done**: service timeline, slide grid, interactive block editor, live previews, quick actions ([operator guide](docs/operator-guide.md)) |
 | 3. Output engine | **Mostly done**: per-cue backgrounds and layouts on both outputs, built-in stained-glass designs, lower thirds on a key colour, text fitted to its area ([backgrounds](docs/backgrounds.md)) |
 | 4. Google Slides | **Done**: the deck is downloaded as a PDF and shown as slide pictures (pdf.js): Pre-Service loop, single-pass stepping in any order, loop mode ([operator guide](docs/operator-guide.md#announcements-google-slides)) |
-| 5. Scripts and bulletins | **Planner app** (EpiscoPlanner) with a shared parish library folder: bulletin and officiant script previews, exported to Word (book fold) ([planner](docs/planner.md)) |
+| 5. Scripts and bulletins | **EpiscoBulletin**, the bulletin maker, with a shared parish library folder: bulletin and officiant script previews, exported to Word (book fold) ([EpiscoBulletin](docs/planner.md)) |
 | 6. Tablet remote | **Done**: a web page served by the sanctuary computer (`http://<it>:7878/`, QR code in ⚙ Settings → Tablet remote…): Next/Back, the slide on screen and the next as text (the announcements as their slides), the whole service, Blackout, stage messages, view-only mode ([tablet remote](wiki/Tablet-Remote.md)) |
 | Services & autosave | Services screen at start-up, scheduling about a month of Sundays ahead with church-year names and the day's propers, Rite I or Rite II, autosave ([services](docs/services.md)) |
 | Library & propers | Built-in Rite I and Rite II texts, your saved items, a media library (images, videos); the lectionary (Years A–C, Tracks 1 & 2, holy days) with BCP collects (both rites), Psalter and canticles; NRSV/NRSVue reading texts pasted from a licensed source ([library](docs/library.md)) |
@@ -52,7 +52,7 @@ Run the presentation app:
 cargo run -p episco-presenter
 ```
 
-Run **EpiscoPlanner**, the planning tool (no output screens or live controls;
+Run **EpiscoBulletin**, the bulletin maker and planning tool (no output screens or live controls;
 services and the library in a shared folder; see [docs/planner.md](docs/planner.md)):
 
 ```bash
@@ -74,7 +74,7 @@ cargo install tauri-cli --version "^2"
 cargo tauri build
 ```
 
-and for the planner's own installer (its own name and app identity):
+and for EpiscoBulletin's own installer (its own name and app identity):
 
 ```bash
 cargo tauri build --config src-tauri/planner/bundle.json
@@ -122,7 +122,7 @@ interrupts a service.
 
 Updates come from the GitHub releases and are signed with the parish's own
 key, which the apps check before installing. Each computer chooses in
-**⚙ Settings → Updates…** whether it takes betas: EpiscoPlanner does unless
+**⚙ Settings → Updates…** whether it takes betas: EpiscoBulletin does unless
 told not to, EpiscoPresenter takes only full releases unless told to. The
 workflow writes `presenter.json` and `planner.json` (the newest, betas
 included) to the `updates` release, and for a full release also
@@ -167,7 +167,7 @@ Applications, run once in Terminal:
 xattr -dr com.apple.quarantine /Applications/EpiscoPresenter.app
 ```
 
-(and `/Applications/EpiscoPlanner.app` for the planner). Builds sign the app
+(and `/Applications/EpiscoBulletin.app` for EpiscoBulletin). Builds sign the app
 ad hoc (`signingIdentity: "-"`), so with a new build macOS may instead say it
 is from an unidentified developer: open it once with Control-click → Open,
 or System Settings → Privacy & Security → **Open Anyway**.

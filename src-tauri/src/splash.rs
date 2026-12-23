@@ -84,7 +84,7 @@ pub fn file(name: &str) {
 
 /// The start-up round, apart from the window: brings the library up to
 /// date, starts the background syncs, then looks for a newer version.
-/// `planner`: EpiscoPlanner (no hand-off of Ready services).
+/// `planner`: EpiscoBulletin (no hand-off of Ready services).
 pub fn start(app: AppHandle, planner: bool) {
     let _ = APP.set(app.clone());
     ACTIVE.store(true, Ordering::Relaxed);

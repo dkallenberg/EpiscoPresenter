@@ -7,7 +7,7 @@
 * [Parish library on GitHub](Parish-Library-on-GitHub)
 * [A week at a glance](A-Week-at-a-Glance)
 
-**Planning (EpiscoPlanner)**
+**Planning (EpiscoBulletin)**
 * [Planning services](Planning-Services)
 * [Editing items](Editing-Items)
 * [Bulletin and script](Bulletin-and-Script)

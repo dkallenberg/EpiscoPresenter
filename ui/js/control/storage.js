@@ -1,5 +1,5 @@
 // The parish library folder (shared, e.g. in Google Drive) and the name of
-// the person at this computer. In EpiscoPlanner the top bar shows the
+// the person at this computer. In EpiscoBulletin the top bar shows the
 // folder in use; the first run asks for both.
 
 import { listen } from "/js/bridge.js";
@@ -68,8 +68,8 @@ function render() {
     b.title = info.missing
       ? `The parish library ${info.folder} cannot be found. Is Google Drive running? Services already copied to this computer still work.`
       : shared
-        ? `Services marked Ready in EpiscoPlanner are copied from ${info.folder} to this computer, which works from its own copy.`
-        : "Choose the parish library folder to receive services marked Ready in EpiscoPlanner.";
+        ? `Services marked Ready in EpiscoBulletin are copied from ${info.folder} to this computer, which works from its own copy.`
+        : "Choose the parish library folder to receive services marked Ready in EpiscoBulletin.";
     return;
   }
   if (info.github) {
@@ -302,7 +302,7 @@ export function openLibrarySettings(welcome = false) {
         "p.muted.small",
         {},
         presenter
-          ? "The same folder EpiscoPlanner uses, e.g. the shared Google Drive folder. It is checked every minute."
+          ? "The same folder EpiscoBulletin uses, e.g. the shared Google Drive folder. It is checked every minute."
           : "A folder everyone can reach, e.g. a shared Google Drive folder synced with Google Drive for desktop. An empty folder is set up for you.",
       ),
     );
@@ -360,12 +360,12 @@ export function openLibrarySettings(welcome = false) {
       el(
         "div.modal",
         {},
-        el("h3", {}, welcome ? "Welcome to EpiscoPlanner" : "Parish library", helpLink("First-Time-Setup#1-choose-the-parish-library-folder")),
+        el("h3", {}, welcome ? "Welcome to EpiscoBulletin" : "Parish library", helpLink("First-Time-Setup#1-choose-the-parish-library-folder")),
         presenter
           ? el(
               "p.small",
               {},
-              "EpiscoPresenter does not work from the shared folder. Services marked Ready in EpiscoPlanner are copied to this computer (with their pictures and the slide layouts) and run from that copy, so Google Drive cannot affect a service in progress.",
+              "EpiscoPresenter does not work from the shared folder. Services marked Ready in EpiscoBulletin are copied to this computer (with their pictures and the slide layouts) and run from that copy, so Google Drive cannot affect a service in progress.",
             )
           : null,
         welcome

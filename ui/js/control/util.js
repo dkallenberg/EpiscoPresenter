@@ -77,7 +77,7 @@ const ADVICE = [
   [/could not (reach google slides|download the deck)/i, "Check the internet connection, and that the presentation is shared as “Anyone with the link can view”."],
   [/^could not (save|create|write|replace|copy|delete)/i, "Check that the folder can be reached (is Google Drive running?) and that the disk is not full, then try again."],
   [/^could not (read|open)/i, "The file may have been moved, renamed or deleted. Choose it again."],
-  [/not a bible json file/i, "Choose the Bible file prepared for EpiscoPlanner (Library → Reading texts explains it)."],
+  [/not a bible json file/i, "Choose the Bible file prepared for EpiscoBulletin (Library → Reading texts explains it)."],
   [/^invalid service plan/i, "The service file is damaged or from a newer version. Open another service, or make a new one."],
   [/sync server could not listen/i, "Another copy of EpiscoPresenter may be running on this computer. Quit it and start again."],
 ];
@@ -123,7 +123,7 @@ export const app = {
   snap: null,
   vocab: null,
   readonly: false,
-  /** "presenter" or "planner" (EpiscoPlanner). */
+  /** "presenter" or "planner" (EpiscoBulletin). */
   mode: "presenter",
   selectedId: null, // cue shown in the slide grid / editor
   listeners: new Set(),

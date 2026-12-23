@@ -110,11 +110,11 @@ pub fn root() -> Option<PathBuf> {
 
 /// Where this computer keeps the parish library (items, hymns, media,
 /// backgrounds, the Bible file, layouts, parish details): EpiscoPresenter's
-/// own data folder; for EpiscoPlanner with a shared folder chosen, a copy in
+/// own data folder; for EpiscoBulletin with a shared folder chosen, a copy in
 /// its local data folder, kept in step with the shared folder (sync.rs);
 /// else the app's data folder.
 ///
-/// Until EpiscoPlanner's copy has been made the first time (which can take a
+/// Until EpiscoBulletin's copy has been made the first time (which can take a
 /// while from Google Drive), it keeps working from the shared folder.
 pub fn local_root(app: &AppHandle) -> CmdResult<PathBuf> {
     let copy = copy_root(app)?;
@@ -245,7 +245,7 @@ pub fn apply(app: &AppHandle, engine: &Engine, new: StorageSettings) -> CmdResul
     let app = app.clone();
     let old = settings();
     if old.folder != new.folder && !is_presenter() {
-        // EpiscoPlanner's copy belongs to the old folder: send it any changes
+        // EpiscoBulletin's copy belongs to the old folder: send it any changes
         // not yet sent, then start a new copy for the new folder.
         let _ = crate::sync::run(&app);
         if let Ok(copy) = copy_root(&app) {

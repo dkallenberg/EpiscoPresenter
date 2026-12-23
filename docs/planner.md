@@ -1,12 +1,22 @@
-# EpiscoPlanner
+# EpiscoBulletin
 
-EpiscoPlanner is the planning tool: the rector, administrator, musician and
+EpiscoBulletin makes the parish's bulletins, and plans the services they are
+made from. It was called EpiscoPlanner before 0.3.2. Only the name people see
+changed: the app's identity (`org.episcopresenter.planner`, which holds its
+settings and library copy), its program (`episco-planner`), its update files
+(`planner.json`) and the code's `planner` mode keep the old word, so
+installed copies update and keep their data. On Windows the first
+EpiscoBulletin installer removes EpiscoPlanner
+(`src-tauri/planner/installer-hooks.nsh`; the `.msi` keeps EpiscoPlanner's
+upgrade code).
+
+The rector, administrator, musician and
 technician plan services on their own computers (Mac or Windows) while the
 presentation computer runs them. It is built from the same code as the
 presentation app, so it has the same Services screen, timeline, editor,
 library, propers, templates and slide layouts, but no output screens, live
 controls or network sync. Its main work is the **bulletin** and the
-**officiant's script** (the **Documents** tab); the slides are a tab away.
+**officiant's script** (the large tabs at the left); the slides are a tab away.
 
 The cue sheet on the left is the order of service: the items, their type,
 and the unsaved-changes dot. The slide planning (background thumbnails,
@@ -14,7 +24,7 @@ slide counts, the pre-service deck loop) is left to the presentation app.
 
 ## The parish library folder
 
-On first run the planner asks for the **parish library folder** and **your
+On first run EpiscoBulletin asks for the **parish library folder** and **your
 name** (shown to the others as who changed what). Use a folder everyone can
 reach, for example a shared Google Drive folder synced to each computer with
 Google Drive for desktop. Everything is kept there:
@@ -48,7 +58,7 @@ your name at any time in **⚙ Settings → Parish library folder…** (the gear
 at the right end of the top bar); **This computer only** keeps everything in
 the app's own folder instead. If the shared folder cannot be found (for
 example Google Drive is not running), the gear and that menu item turn gold
-and the planner works from this computer's folder until it is back.
+and EpiscoBulletin works from this computer's folder until it is back.
 
 On the presentation computer, set the shared folder to **Available offline**
 in Google Drive, so services are on the computer before Sunday.
@@ -89,7 +99,7 @@ the shared folder cannot be reached.
 same hymn number, or the same kind and title) is marked **×2** in the list.
 Select it to see the others and click **Keep this one** to remove the rest:
 services keep their own words, so nothing else changes.
-Until EpiscoPlanner's first copy is made it works from the shared folder.
+Until EpiscoBulletin's first copy is made it works from the shared folder.
 Services and templates are not copied: they stay in the shared folder
 (EpiscoPresenter takes its own copy of a service when it is Ready). The
 copy is in the app's local data folder (on macOS
@@ -112,9 +122,10 @@ folder (on macOS `~/Library/Application Support/org.episcopresenter.planner/`).
 
 ## Bulletin and script
 
-The planner opens on the **Documents** tab, which holds the **Bulletin**,
-the **Script** and the **Website** bulletin: the switch at the right of the
-tabs chooses which, and Documents opens on the one used last. The
+EpiscoBulletin opens on the **Bulletin** tab, and so does every service
+opened or made. **Script** and **Website** are beside it; the **Editor**,
+**Library** and **Slides** are at the right. **Edit item…**, in the bar over
+the selected item, opens it in the Editor. The
 **Bulletin** is a live preview of the printed
 bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
@@ -248,7 +259,7 @@ do ✓" when it is ready.
   chooser filtered to #CoverArt (Import… there tags new pictures #CoverArt)
   and puts the chosen PNG or JPEG in place of the logo (`cover_image` in
   the plan, copied into the library's `media` folder if it is outside it).
-* **Day and night**: **⚙ Settings → Day colours / Night colours** switches the planner's colours
+* **Day and night**: **⚙ Settings → Day colours / Night colours** switches EpiscoBulletin's colours
   (at first it follows the computer's setting). EpiscoPresenter is always
   dark.
 * **Parish details…**: its **Parish** tab has the name, place, address,
@@ -304,7 +315,7 @@ module), so they always match.
 ### Names in the Prayers of the People
 
 The **prayer list** holds the names read in the Prayers of the People:
-**Prayer list…** in the Documents bar. It has two parts:
+**Prayer list…** in the bar above the page. It has two parts:
 
 * **Changes rarely** (first, folded; its heading lists the names in it):
   *Archbishop*, *Our Presiding Bishop*, *Our
@@ -388,7 +399,7 @@ and script* page for the steps in Squarespace.
 
 ## Ready for Sunday: sending services to the presentation computer
 
-EpiscoPresenter never works from the shared folder. In the planner's
+EpiscoPresenter never works from the shared folder. In EpiscoBulletin's
 Services screen, **Mark Ready** on a service when it is ready to go to the
 presentation computer (the button turns green: *✓ Ready*). On the
 presentation computer:
@@ -399,11 +410,11 @@ presentation computer:
    the pictures and videos it uses, and the slide layouts. It is listed in
    the Services screen's usual list, its card marked *✓ On this computer*,
    and runs from that copy.
-3. Changes made in the planner afterwards are copied over automatically,
+3. Changes made in EpiscoBulletin afterwards are copied over automatically,
    unless the service is open on the presentation computer or was changed
-   there. Then it shows **Updated in the planner** (or **Changed in both**),
-   and **⟳ Updated in the planner** appears in the top bar while it is open:
-   click it (or **Refresh**) when it is safe to take the planner's version.
+   there. Then it shows **Updated in EpiscoBulletin** (or **Changed in both**),
+   and **⟳ Updated in EpiscoBulletin** appears in the top bar while it is open:
+   click it (or **Refresh**) when it is safe to take EpiscoBulletin's version.
    Any file added, removed or changed counts, even one that reaches the
    shared folder late with the earlier date it was saved on.
 4. A service whose plan names texts that have not reached the shared folder
@@ -415,7 +426,7 @@ presentation computer:
    in case someone forgot. It is copied only when **Download** is clicked,
    and later changes are not copied by themselves (use **Refresh**).
 
-A Drive outage, a sync conflict or a late edit in the planner cannot change
+A Drive outage, a sync conflict or a late edit in EpiscoBulletin cannot change
 what is on the screens during a service. Taking a service back (click
 *✓ Ready* again) stops further updates; the copy already on the presentation
 computer stays.
@@ -424,7 +435,7 @@ computer stays.
 
 * Development: `cargo run -p episco-presenter --bin episco-planner`.
 * Installer: `cargo tauri build --config src-tauri/planner/bundle.json`
-  (builds "EpiscoPlanner" with its own app identity, so it installs beside
+  (builds "EpiscoBulletin" with its own app identity, so it installs beside
   the presentation app).
 
 ## Open on another computer

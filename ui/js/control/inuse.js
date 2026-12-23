@@ -1,4 +1,4 @@
-// EpiscoPlanner: "Open on another computer". When someone else has the open
+// EpiscoBulletin: "Open on another computer". When someone else has the open
 // service, it is view only here, with "Take over" in the top bar; when
 // someone takes over ours, it turns view only and says who (inuse.rs).
 

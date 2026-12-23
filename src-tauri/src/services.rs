@@ -68,10 +68,10 @@ pub struct ServiceSummary {
     cues: usize,
     /// No reading or Gospel yet: the propers still need importing.
     needs_propers: bool,
-    /// Marked Ready for the presentation computer (EpiscoPlanner).
+    /// Marked Ready for the presentation computer (EpiscoBulletin).
     #[serde(skip_serializing_if = "Option::is_none")]
     ready: Option<crate::handoff::ReadyMark>,
-    /// Open on another computer (EpiscoPlanner).
+    /// Open on another computer (EpiscoBulletin).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     in_use: Option<crate::inuse::Mark>,
     /// The service could not be read (most often a text that has not

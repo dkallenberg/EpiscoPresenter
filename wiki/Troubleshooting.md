@@ -46,7 +46,7 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 
 ### The service didn't arrive on the presentation computer
 
-* In the planner, check the service is marked **✓ Ready**. A service for
+* In EpiscoBulletin, check the service is marked **✓ Ready**. A service for
   this weekend that isn't shows on the presentation computer with
   **⚠ Not marked Ready**: click **Download** to copy it there anyway.
 * On the presentation computer, click **⚙ Settings → Parish library…** and
@@ -58,12 +58,12 @@ The item only has its place's name (*Entrance Hymn*). Fill in **Hymn #** or
 * **⇣ Still arriving** on its card in the services list means the plan is
   there but some of its texts aren't yet. The presentation computer waits
   for them (and keeps any copy it already has) rather than take half a
-  service. On the planner's computer: keep it on and online until its
+  service. On the EpiscoBulletin computer: keep it on and online until its
   **Parish library** status says it is in step (with Google Drive for
   desktop, until Drive's icon says it's up to date). Changes made on a
   computer that was then shut down, or went to sleep, go up only once it
   is back on.
-* **⟳ Updated in the planner** on the open service: click it to take the
+* **⟳ Updated in EpiscoBulletin** on the open service: click it to take the
   newer version (a service open on the screens is never replaced by
   itself).
 * Still stuck after 10 minutes, or the service is missing from the
@@ -81,7 +81,7 @@ library folder → `services` → the service's folder (its date and name) →
 `liturgies`, and look for the file the badge names.
 
 * **It isn't there:** the computer the service was last changed on never
-  sent it. Turn that computer on, open EpiscoPlanner, and wait until
+  sent it. Turn that computer on, open EpiscoBulletin, and wait until
   **⚙ Settings → Parish library…** says **✓ In step with Google
   Drive** (with Google Drive for desktop, until Drive's icon says it's up
   to date). If it shows ⚠, the message says why (often a sign-in to renew).
@@ -91,7 +91,7 @@ library folder → `services` → the service's folder (its date and name) →
 to Google Drive itself; with Google Drive for desktop, quit and reopen
 Google Drive instead).
 
-1. Quit EpiscoPlanner or EpiscoPresenter on this computer.
+1. Quit EpiscoBulletin or EpiscoPresenter on this computer.
 2. Open the app's Google Drive folder:
    * **Mac:** in Finder, **Go → Go to Folder…** and paste
      `~/Library/Application Support/org.episcopresenter.planner/google-drive`
@@ -120,14 +120,14 @@ mv ~/Library/"Application Support"/org.episcopresenter.planner/google-drive/*.st
 
 **3. On the presentation computer**, once the service shows **✓ On this
 computer** on its card in the services list, open it (or click **⟳ Updated in
-the planner** if it was already open).
+EpiscoBulletin** if it was already open).
 
 For Sunday morning, print the [Sunday desk checklist](Sunday-Desk-Checklist).
 
 ### ⚠ or a gold ⚙ gear, or "the folder can't be found"
 
 The parish library folder can't be reached. Click **⚙ Settings →
-Parish library…** to see why (in EpiscoPlanner, hovering over it shows the
+Parish library…** to see why (in EpiscoBulletin, hovering over it shows the
 same). With the app connected to Google Drive itself, it's usually no
 internet, or the sign-in has lapsed: open **Parish library…** and
 **Sign in with Google…** again. With Google

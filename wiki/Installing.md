@@ -1,7 +1,7 @@
 # Installing
 
-There are two apps. Install **EpiscoPlanner** on the computers used for
-planning, and **EpiscoPresenter** on the computer (or two computers) that
+There are two apps. Install **EpiscoBulletin** on the computers used for
+planning and making bulletins, and **EpiscoPresenter** on the computer (or two computers) that
 run the screens on Sunday. They can be installed side by side on the same
 computer.
 
@@ -11,10 +11,10 @@ Download the installers from the project's
 [Releases page](https://github.com/dkallenberg/EpiscoPresenter/releases).
 Open the newest release and choose, under **Assets**:
 
-| | EpiscoPlanner | EpiscoPresenter |
+| | EpiscoBulletin | EpiscoPresenter |
 | --- | --- | --- |
-| **Mac** (Apple silicon and Intel) | `EpiscoPlanner_…_universal.dmg` | `EpiscoPresenter_…_universal.dmg` |
-| **Windows** | `EpiscoPlanner_…_x64-setup.exe` | `EpiscoPresenter_…_x64-setup.exe` |
+| **Mac** (Apple silicon and Intel) | `EpiscoBulletin_…_universal.dmg` | `EpiscoPresenter_…_universal.dmg` |
+| **Windows** | `EpiscoBulletin_…_x64-setup.exe` | `EpiscoPresenter_…_x64-setup.exe` |
 
 A release marked **Pre-release** is a beta: its number ends in
 `-beta.1`, `-beta.2` and so on (`0.3.2-beta.1`), and the full release that
@@ -36,10 +36,10 @@ email or a cloud drive. It isn't damaged. Open **Terminal** and run, once:
 xattr -dr com.apple.quarantine /Applications/EpiscoPresenter.app
 ```
 
-and for the planner:
+and for EpiscoBulletin:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/EpiscoPlanner.app
+xattr -dr com.apple.quarantine /Applications/EpiscoBulletin.app
 ```
 
 If instead macOS says the app is from an **unidentified developer**,
@@ -53,6 +53,20 @@ Anyway**. Ask whoever manages the Mac to allow the app (or to run the
 command above with an administrator account). EpiscoPresenter also asks for
 **local network** access the first time it connects two computers; IT may
 need to allow that too.
+
+## If you have EpiscoPlanner
+
+EpiscoBulletin is the new name of EpiscoPlanner. It opens the same services,
+library and settings; there is nothing to move.
+
+* **Windows:** the update (or the new `-setup.exe`) puts EpiscoBulletin in
+  the Start menu and removes EpiscoPlanner. A taskbar pin has to be made
+  again. If EpiscoPlanner was installed from the `.msi`, install the new
+  `.msi`, which replaces it.
+* **Mac:** an app that updates itself keeps its old file name,
+  `EpiscoPlanner.app`, in Applications, though it is EpiscoBulletin once
+  open. Quit it and rename it in Finder if you like. If you install from the
+  `.dmg` instead, move the old EpiscoPlanner to the Trash.
 
 ## On Windows
 
@@ -95,7 +109,7 @@ installed and sets what this computer takes:
 * **Full releases only:** tested versions. EpiscoPresenter starts this way,
   because it runs Sunday's services.
 * **Include betas:** new features to try before they're finished.
-  EpiscoPlanner starts this way.
+  EpiscoBulletin starts this way.
 
 A computer on a beta is offered the next beta of the same version
 (0.3.2-beta.1, then 0.3.2-beta.2) and then its full release (0.3.2).

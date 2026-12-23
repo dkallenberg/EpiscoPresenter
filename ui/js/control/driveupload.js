@@ -27,7 +27,7 @@ export function driveNote(saving) {
   if (d.error) return ["⚠ Not uploaded to Drive", "error", `Google Drive: ${d.error}\nChanges stay on this computer until it can be reached; they upload by themselves then. Click for the library settings.`];
   if (!d.ready) return ["Copying from Drive…", "pending", "Making this computer's copy of the parish folder in Google Drive."];
   if (saving || d.busy || d.dirty || d.last?.unsent > 0) {
-    return ["Uploading to Drive…", "pending", "Saved on this computer; on its way to Google Drive. Leave EpiscoPlanner open until it says Uploaded."];
+    return ["Uploading to Drive…", "pending", "Saved on this computer; on its way to Google Drive. Leave EpiscoBulletin open until it says Uploaded."];
   }
   const at = d.at ? ` (checked ${new Date(d.at * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})` : "";
   return ["Uploaded to Drive ✓", "ok", `Everything saved here is in Google Drive${at}. The other computers get it from there.`];
@@ -37,7 +37,7 @@ export function driveNote(saving) {
 
 let dialog = null; // the open question, if any
 
-const appName = () => (window.__EPISCO_MODE__ === "planner" ? "EpiscoPlanner" : "EpiscoPresenter");
+const appName = () => (window.__EPISCO_MODE__ === "planner" ? "EpiscoBulletin" : "EpiscoPresenter");
 const words = (n) => (n === 1 ? "1 change" : `${n} changes`);
 
 function ask(pending) {
