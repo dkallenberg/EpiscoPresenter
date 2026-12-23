@@ -603,7 +603,7 @@ body.reordering, body.reordering * { cursor: grabbing !important; user-select: n
 .deck-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .slide-group.pre-group .group-head { cursor: pointer; }
 
-/* ---------------- EpiscoPlanner ---------------- */
+/* ---------------- EpiscoBulletin ---------------- */
 .planner-only { display: none; }
 body.planner .planner-only { display: inline-block; }
 #btn-library-folder.warn { border-color: var(--accent); color: var(--accent); }
@@ -627,7 +627,7 @@ body.planner .slide-card.on-air { outline: none; box-shadow: none; }
 .lib-path { text-transform: none; letter-spacing: normal; color: var(--text); }
 body.planner .home { right: 0; }
 
-/* EpiscoPlanner's cue sheet: the order of service, without the slide
+/* EpiscoBulletin's cue sheet: the order of service, without the slide
    planning (thumbnails, slide counts, the pre-service deck loop). */
 body.planner .cue { grid-template-columns: 24px minmax(0, 1fr) auto; }
 body.planner .cue.pre-service,
@@ -713,9 +713,12 @@ body.planner .settings-menu .planner-only { display: block; }
 body.planner .settings-menu .menu-group.planner-only { display: flex; }
 
 /* The Source tab (the raw .ewm file) is reached from Editor → More… */
-/* EpiscoPlanner: which document, beside the tabs while Documents is open. */
-body.planner .doc-seg { display: inline-flex; }
-body.planner:not(.docs-tab) .doc-seg { display: none; }
+/* EpiscoBulletin: the bulletin, script and website first and larger, then,
+   past a gap, the item editor and Library, and the slides last. */
+.tabs .doc-tab { font-size: 15px; font-weight: 600; padding-inline: 16px; }
+body.planner .tabs button.doc-tab.active { background: var(--accent); border-color: var(--accent); color: #111; }
+.tabs .tabs-gap { flex: 1; }
+body.planner .tabs button[data-tab="slides"] { order: 1; }
 .tabs .advanced-tab { display: none; }
 .tabs .advanced-tab.active { display: inline-block; }
 .meta-more { margin-top: 8px; }
@@ -771,7 +774,7 @@ body.planner:not(.docs-tab) .doc-seg { display: none; }
 .ed-locked #blocks .divider, .ed-locked #blocks .brow-tools { display: none; }
 .ed-locked #blocks { opacity: 0.92; }
 
-/* Open on another computer (EpiscoPlanner). */
+/* Open on another computer (EpiscoBulletin). */
 .badge.in-use { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); border: 1px solid var(--accent); }
 
 /* A second row of service choices (Eucharistic Prayer) under the first. */

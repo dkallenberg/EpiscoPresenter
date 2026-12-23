@@ -1,6 +1,6 @@
 # The parish library in Google Drive (without Google Drive for desktop)
 
-EpiscoPlanner and EpiscoPresenter can reach the shared parish folder in
+EpiscoBulletin and EpiscoPresenter can reach the shared parish folder in
 Google Drive themselves. Each person signs in with their own Google account
 (a personal Gmail account works), picks the shared folder, and the app keeps
 a full copy of it on the computer, in step with Drive every few seconds.
@@ -68,7 +68,7 @@ presentation computer signs in with an account that has the folder too.
 
 1. Open **⚙ Settings** (the gear at the right end of the top bar) →
    **Parish library folder…**, and choose the **Google Drive** tab. (On
-   EpiscoPlanner's first run this dialog opens by itself.)
+   EpiscoBulletin's first run this dialog opens by itself.)
 2. **Add the client file…** and choose the JSON file from step 7.
 3. **Sign in with Google…** The browser opens Google's sign-in. Because the
    app is not verified by Google, it says **"Google hasn't verified this
@@ -79,7 +79,7 @@ presentation computer signs in with an account that has the folder too.
 4. **Choose the folder…**: your folders and those shared with you are
    listed, newest first; search by name if it is not there. Click the
    parish folder.
-5. Enter your name (EpiscoPlanner) and click **Save**.
+5. Enter your name (EpiscoBulletin) and click **Save**.
 
 The first copy of the folder can take a few minutes (pictures and videos
 included). **⚙ Settings → Parish library** says *Copying…* (hover over it)
@@ -92,7 +92,7 @@ until it is done, then the Services screen and the Library fill in. From then on
 * the Parish library dialog shows **✓ In step with Google Drive** and when
   it last checked, or **⚠** and what went wrong (for example a sign-in that
   needs renewing: sign in again there).
-* in EpiscoPlanner the top bar shows, next to **Saved ✓**, whether the
+* in EpiscoBulletin the top bar shows, next to **Saved ✓**, whether the
   open service has reached Drive: **Uploading to Drive…**, then
   **Uploaded to Drive ✓**, or **⚠ Not uploaded to Drive** (hover for why;
   click for the library settings). *Saved* alone means saved on this

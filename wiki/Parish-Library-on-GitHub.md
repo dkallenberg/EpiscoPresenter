@@ -1,6 +1,6 @@
 # The parish library on GitHub
 
-Instead of a shared Google Drive folder, EpiscoPlanner and EpiscoPresenter
+Instead of a shared Google Drive folder, EpiscoBulletin and EpiscoPresenter
 can keep the parish library in a private **GitHub repository**. The apps
 talk to GitHub themselves: nobody needs Git, a command line or GitHub
 Desktop. This way is newer than Google Drive and still being tried.
@@ -69,14 +69,14 @@ Anyone with the key can change the library.
 
 ## Connecting each computer
 
-1. The **GitHub** tab: in EpiscoPlanner's **Welcome** window, which opens
+1. The **GitHub** tab: in EpiscoBulletin's **Welcome** window, which opens
    by itself the first time, or later from **⚙ Settings → Parish library
    folder…** (or **Parish library: Google Drive…**).
 2. **Repository:** the name, for example `stjames/stjames-library`, or the
    repository's github.com address.
 3. **Key:** paste it. It's kept on this computer, readable only by your
    user account.
-4. In EpiscoPlanner, **your name**: it names your saves for the others.
+4. In EpiscoBulletin, **your name**: it names your saves for the others.
 5. **Start** in the Welcome window, or **Save** from ⚙ Settings.
 
 The app checks the key by making a real change to the repository, and
@@ -116,7 +116,7 @@ What's different:
   planner sooner asks first: **Close when uploaded**, **Close anyway**, or
   **Keep open**.
 * **⚙ Settings → Parish library…** says **✓ In step with GitHub · checked
-  10:42**, *⇡ 3 changes not sent yet*, or what is wrong. In EpiscoPlanner,
+  10:42**, *⇡ 3 changes not sent yet*, or what is wrong. In EpiscoBulletin,
   hovering over it shows the same.
 * **"Open on another computer"** marks go through GitHub at most every 90
   seconds, so another computer may take up to two minutes to see that a
@@ -186,7 +186,7 @@ if the badge still won't go.
 
 ### The service didn't arrive on the presentation computer
 
-1. On the planner's computer: the service is **✓ Ready**, has no
+1. On the EpiscoBulletin computer: the service is **✓ Ready**, has no
    **⇡ Not sent yet**, and Parish library says **✓ In step with GitHub**.
 2. On the presentation computer: Parish library says **✓ In step with
    GitHub**, with the same repository.

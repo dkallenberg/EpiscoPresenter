@@ -30,7 +30,7 @@ def signed(name: str):
 
 
 wrote = []
-for app, product in (("presenter", "EpiscoPresenter"), ("planner", "EpiscoPlanner")):
+for app, product in (("presenter", "EpiscoPresenter"), ("planner", "EpiscoBulletin")):
     platforms = {}
     mac = signed(f"{product}.app.tar.gz")
     if mac:

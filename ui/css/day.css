@@ -1,4 +1,4 @@
-/* EpiscoPlanner's day mode (body.planner.day). The presentation app is
+/* EpiscoBulletin's day mode (body.planner.day). The presentation app is
    always dark: these rules apply only in the planner. Slide previews and
    thumbnails stay black, as on the screens. */
 
@@ -27,6 +27,7 @@ body.planner.day .menu button:hover { background: #ece9e1; }
 body.planner.day .topbar { background: #ebe8e0; border-color: var(--line); }
 body.planner.day .tabs { background: var(--bg); }
 body.planner.day .tabs button.active { border-color: var(--accent); color: var(--accent); }
+body.planner.day .tabs button.doc-tab.active { background: #c9a646; border-color: #b08f30; color: #1b1b1b; }
 body.planner.day .seg button.active { background: var(--accent); color: #fff; }
 
 body.planner.day .cue.selected { border-color: #b9b4a6; background: #ebe7dc; }

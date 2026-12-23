@@ -224,7 +224,7 @@ function render(list) {
 }
 
 /** EpiscoPresenter shows a small picture of each item's slides on its row
- *  (EpiscoPlanner's list is plain). */
+ *  (EpiscoBulletin's list is plain). */
 const pictures = () => app.mode === "presenter";
 
 /** A thumbnail of the deck: slide `n`; for a loop, the slide it shows now

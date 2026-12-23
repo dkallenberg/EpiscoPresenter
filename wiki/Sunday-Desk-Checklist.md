@@ -19,14 +19,14 @@ Print this and keep it at the presentation desk. The details are in
       says **✓ On this computer**.
 - [ ] **⚠ Not marked Ready**: click **Download** to copy it here (and
       ask the planner to mark it Ready next time).
-- [ ] **⟳ Updated in the planner**: click it (or **Refresh**) to take the
+- [ ] **⟳ Updated in EpiscoBulletin**: click it (or **Refresh**) to take the
       newer version.
 - [ ] Open the service and step through it as far as the readings.
 
 ## If the service is missing, or shows ⇣ Still arriving or ⚠ Can't be read
 
 **With the library on GitHub:** a service never arrives in part. Turn on
-the planning computer, open EpiscoPlanner and wait until the service has no
+the planning computer, open EpiscoBulletin and wait until the service has no
 **⇡ Not sent yet**. Then wait a minute here. Still not right: step 5.
 
 **With Google Drive:**
@@ -34,7 +34,7 @@ the planning computer, open EpiscoPlanner and wait until the service has no
 1. Hover over the badge: it names the file that hasn't arrived.
 2. At **drive.google.com**, open the parish folder → `services` → today's
    folder → `liturgies`. Is the file there?
-3. **Not there:** turn on the planning computer, open EpiscoPlanner and
+3. **Not there:** turn on the planning computer, open EpiscoBulletin and
    wait for **✓ In step with Google Drive**. Then wait a minute here.
 4. **There:** this computer missed it.
    1. Quit EpiscoPresenter.

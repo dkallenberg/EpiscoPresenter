@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "EpiscoPlanner",
+  "productName": "EpiscoBulletin",
   "version": "0.3.2",
   "identifier": "org.episcopresenter.planner",
   "build": {
@@ -12,7 +12,7 @@
     "windows": [
       {
         "label": "control",
-        "title": "EpiscoPlanner",
+        "title": "EpiscoBulletin",
         "url": "index.html",
         "width": 1600,
         "height": 1000,
@@ -63,18 +63,18 @@
     "targets": "all",
     "category": "Productivity",
     "icon": [
-      "icons/planner/32x32.png",
-      "icons/planner/128x128.png",
-      "icons/planner/128x128@2x.png",
-      "icons/planner/icon.icns",
-      "icons/planner/icon.ico"
+      "icons/bulletin/32x32.png",
+      "icons/bulletin/128x128.png",
+      "icons/bulletin/128x128@2x.png",
+      "icons/bulletin/icon.icns",
+      "icons/bulletin/icon.ico"
     ],
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-"
     }
   },
-  "mainBinaryName": "episco-planner",
+  "mainBinaryName": "EpiscoBulletin",
   "plugins": {
     "updater": {
       "pubkey": "",

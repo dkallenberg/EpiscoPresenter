@@ -272,7 +272,7 @@ impl Engine {
                 hub.load_service(service);
                 // Another service: nothing to undo yet.
                 crate::undo::clear();
-                // Mark it open here (EpiscoPlanner, shared folder).
+                // Mark it open here (EpiscoBulletin, shared folder).
                 crate::inuse::opened(plan.as_deref());
                 Ok(())
             }

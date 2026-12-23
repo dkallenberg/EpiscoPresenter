@@ -4,7 +4,7 @@
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, parishTexts } from "/js/control/parish-texts.js";
 import { invoke, listen } from "/js/bridge.js";
 import { app, call, el, helpLink, openHelp, reportWarnings, toast } from "/js/control/util.js";
-import { openParish } from "/js/control/bulletin.js";
+import { openParish, showBulletin } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
 import { githubStatus, openLibrarySettings, storageInfo } from "/js/control/storage.js";
@@ -144,7 +144,7 @@ function setupCard() {
   const steps = [
     [
       "Choose the parish library folder",
-      presenter ? "Where EpiscoPlanner puts the services (e.g. in Google Drive)." : "A shared folder (e.g. in Google Drive) for services, the library and pictures.",
+      presenter ? "Where EpiscoBulletin puts the services (e.g. in Google Drive)." : "A shared folder (e.g. in Google Drive) for services, the library and pictures.",
       Boolean(lib?.folder) && !lib?.missing,
       () => openLibrarySettings(false),
     ],
@@ -218,6 +218,12 @@ function openLibrary() {
 
 export function hideHome() {
   document.getElementById("home").hidden = true;
+}
+
+/** A service has just been opened: EpiscoBulletin shows its bulletin. */
+function showOpened() {
+  hideHome();
+  if (app.mode === "planner") showBulletin();
 }
 
 /** "Start from": by season, the standard order, a template, or a copy. */
@@ -325,7 +331,7 @@ async function deleteTemplate(t) {
 
 async function openTemplate(t) {
   if ((await call("template_open", { path: t.path })) !== undefined) {
-    hideHome();
+    showOpened();
     toast(`Editing the template “${t.name}”. Changes save automatically.`);
   }
 }
@@ -602,7 +608,7 @@ function render() {
         ? el(
             "p.muted.small.ready-hint",
             {},
-            "Services marked Ready in EpiscoPlanner are copied here, with their pictures and the slide layouts, and run from this computer's copy. Choose the parish library folder with 📁 in the top bar.",
+            "Services marked Ready in EpiscoBulletin are copied here, with their pictures and the slide layouts, and run from this computer's copy. Choose the parish library folder with 📁 in the top bar.",
           )
         : null,
       upcoming.length
@@ -775,7 +781,7 @@ export function openScheduler(mode = lastMode()) {
     });
     if (plan) {
       close();
-      hideHome();
+      showOpened();
       toast("Service created. It saves automatically as you work.");
     }
   };
@@ -895,7 +901,7 @@ function row(s) {
             "span.badge.needs",
             {
               title:
-                "This weekend's service is not marked Ready in EpiscoPlanner, so it is not copied here by itself. Ask the planner to mark it Ready, or download it now.",
+                "This weekend's service is not marked Ready in EpiscoBulletin, so it is not copied here by itself. Ask whoever plans it to mark it Ready, or download it now.",
             },
             "⚠ Not marked Ready",
           )
@@ -905,7 +911,7 @@ function row(s) {
         ? el(
             "button.small",
             {
-              title: "Copy the planner's version again (replaces this computer's copy)",
+              title: "Copy the EpiscoBulletin version again (replaces this computer's copy)",
               onclick: (e) => {
                 e.stopPropagation();
                 refreshReady(r);
@@ -949,7 +955,7 @@ function row(s) {
 const when = (secs) =>
   new Date(secs * 1000).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
-/** EpiscoPlanner: mark a service Ready for the presentation computer. */
+/** EpiscoBulletin: mark a service Ready for the presentation computer. */
 function readyToggle(s) {
   const on = Boolean(s.ready);
   return el(
@@ -973,10 +979,10 @@ function readyToggle(s) {
 
 const READY_STATE = {
   new: ["Copying…", "Waiting to be copied to this computer"],
-  copied: ["✓ On this computer", "The same as in the planner"],
-  updated: ["Updated in the planner", "Changed in the planner since it was copied. It is copied again automatically unless it is open here."],
+  copied: ["✓ On this computer", "The same as in EpiscoBulletin"],
+  updated: ["Updated in EpiscoBulletin", "Changed in EpiscoBulletin since it was copied. It is copied again automatically unless it is open here."],
   changed_here: ["Changed here", "Edited on this computer since it was copied"],
-  conflict: ["Changed in both", "Changed in the planner and on this computer. Refresh takes the planner's version."],
+  conflict: ["Changed in both", "Changed in EpiscoBulletin and on this computer. Refresh takes the EpiscoBulletin version."],
 };
 
 /** With the library on GitHub: "⇡ Not sent yet" on a service with changes
@@ -997,7 +1003,7 @@ function plannerBadge(r) {
   const [label, tip] = r.missing?.length
     ? [
         "⇣ Still arriving",
-        `Not all of it has reached the shared folder yet (${r.missing.join(", ")}). It is copied once it has. On the planner's computer, check that it is online and that Google Drive has finished.`,
+        `Not all of it has reached the shared folder yet (${r.missing.join(", ")}). It is copied once it has. On the EpiscoBulletin computer, check that it is online and that Google Drive has finished.`,
       ]
     : (READY_STATE[r.state] ?? [r.state, ""]);
   return el(`span.badge.ready-${r.missing?.length ? "arriving" : r.state}`, { title: tip }, label);
@@ -1006,14 +1012,14 @@ function plannerBadge(r) {
 async function refreshReady(r) {
   if (r.state === "conflict" || r.state === "changed_here") {
     const ok = await call("confirm", {
-      title: "Refresh from the planner",
-      message: `“${r.title}” was changed on this computer. Replace this computer's copy with the planner's version?`,
+      title: "Refresh from EpiscoBulletin",
+      message: `“${r.title}” was changed on this computer. Replace this computer's copy with the EpiscoBulletin version?`,
       okLabel: "Replace",
     });
     if (!ok) return;
   }
   const plan = await call("handoff_refresh", { folder: r.folder });
-  if (plan) toast(`“${r.title}” refreshed from the planner`);
+  if (plan) toast(`“${r.title}” refreshed from EpiscoBulletin`);
 }
 
 /** A service for this weekend not marked Ready: copy it here now. */
@@ -1040,7 +1046,7 @@ export function initHandoff() {
   app.on((what) => what === "service" && handoffNotice());
 }
 
-/** "Updated in the planner — Refresh" for the open service. */
+/** "Updated in EpiscoBulletin — Refresh" for the open service. */
 function handoffNotice() {
   const btn = document.getElementById("handoff-note");
   if (!btn) return;
@@ -1048,7 +1054,7 @@ function handoffNotice() {
   const r = open ? ready.find((x) => x.local === open && ["updated", "conflict"].includes(x.state)) : null;
   btn.hidden = !r;
   if (!r) return;
-  btn.textContent = r.state === "conflict" ? "⟳ Changed in the planner and here" : "⟳ Updated in the planner";
+  btn.textContent = r.state === "conflict" ? "⟳ Changed in EpiscoBulletin and here" : "⟳ Updated in EpiscoBulletin";
   btn.onclick = () => refreshReady(r);
 }
 
@@ -1057,7 +1063,7 @@ async function open(s) {
   const r = await call("open_service", { path: s.path });
   if (r?.opened) {
     reportWarnings(r.warnings);
-    hideHome();
+    showOpened();
   }
 }
 
@@ -1065,7 +1071,7 @@ async function openFile() {
   const r = await call("open_service", { path: null });
   if (r?.opened) {
     reportWarnings(r.warnings);
-    hideHome();
+    showOpened();
   }
 }
 
@@ -1073,7 +1079,7 @@ async function openExample() {
   const w = await call("load_example_service");
   if (w) {
     reportWarnings(w);
-    hideHome();
+    showOpened();
   }
 }
 

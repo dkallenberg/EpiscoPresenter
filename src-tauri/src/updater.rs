@@ -36,7 +36,7 @@ pub const PUBKEY: &str = match option_env!("EPISCO_UPDATE_PUBKEY") {
 const UPDATES: &str = "https://github.com/dkallenberg/EpiscoPresenter/releases/download/updates";
 
 /// This computer's choice of updates (`updates.json` in the app's settings
-/// folder). Unset: EpiscoPlanner takes betas, EpiscoPresenter, the computer
+/// folder). Unset: EpiscoBulletin takes betas, EpiscoPresenter, the computer
 /// that runs Sunday, only full releases.
 #[derive(Debug, Default, Clone, Serialize, serde::Deserialize)]
 struct UpdateSettings {

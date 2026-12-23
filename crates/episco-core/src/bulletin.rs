@@ -1001,7 +1001,13 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
             // The music sung before the Gospel: its own heading and, unless
             // the slide has a rubric of its own, how it is sung.
             Block::Heading { text, .. } if text == crate::propers::GOSPEL_MUSIC => {
-                out.push(Piece::Line { title: text.clone(), detail: None, incipit: None, reference: None, position: None });
+                out.push(Piece::Line {
+                    title: text.clone(),
+                    detail: None,
+                    incipit: None,
+                    reference: None,
+                    position: None,
+                });
                 let slide = doc.blocks[i + 1..].iter().take_while(|b| !matches!(b, Block::SlideBreak));
                 let (mut rubric, mut music) = (false, String::new());
                 for b in slide {
@@ -1165,43 +1171,109 @@ fn words(p: &Piece) -> usize {
 }
 
 /// Only what the people say, each with the leader's line before it when that
-/// line ("The Lord be with you."), or the end of it when it is long ("…
+/// line ("The Lord be with you."), or the end of it when it is long (". . .
 /// Therefore we proclaim the mystery of faith:"), so the people know when
-/// to answer. A call and response said after every petition of a litany is
-/// printed once, after "At the end of each petition,".
+/// to answer. A response said after every petition of a litany is printed
+/// once, after "At the end of each petition.", with the words every petition
+/// ends in (". . . let us pray to the Lord."). When the people have no words
+/// (Form II of the Prayers of the People), the rubrics that tell them what to
+/// do are printed instead.
 fn responses(pieces: Vec<Piece>) -> Vec<Piece> {
     let mut pairs: Vec<(Option<Piece>, Piece)> = Vec::new();
+    let mut directions: Vec<Piece> = Vec::new();
     let mut prev: Option<Piece> = None;
     for p in pieces {
         if is_people(&p) {
-            pairs.push((prev.take().and_then(lead_in), p));
+            pairs.push((prev.take(), p));
         } else if matches!(p, Piece::Speech { .. }) {
             prev = Some(p);
-        } else if !matches!(p, Piece::Rubric { .. } | Piece::Image { .. }) {
+        } else if let Piece::Rubric { text, .. } = &p {
             // A rubric between the leader and the people ("The people
             // stand") doesn't part them; anything else does.
+            if text.contains("People") || text.contains("congregation") {
+                directions.push(p);
+            }
+        } else if !matches!(p, Piece::Image { .. }) {
             prev = None;
         }
+    }
+    if pairs.is_empty() {
+        // Only where they answer each bidding: not how a Passion is read.
+        let bidden = directions.iter().any(|d| matches!(d, Piece::Rubric { text, .. } if text.contains("bidding")));
+        return if bidden { directions } else { Vec::new() };
     }
     let mut out: Vec<Piece> = Vec::new();
     let mut i = 0;
     while i < pairs.len() {
-        let run = pairs[i..].iter().take_while(|q| same_pair(q, &pairs[i])).count();
-        // Only a response with its call is collapsed; a bare response (each
-        // collect's "Amen.") is kept for every time it is said.
-        let collapse = run > 1 && pairs[i].0.is_some();
-        if collapse {
-            out.push(Piece::Rubric { text: EACH_PETITION_RUBRIC.into(), src: None });
-        }
-        let (cue, people) = pairs[i].clone();
-        out.extend(cue);
-        out.push(people);
-        i += if collapse { run } else { 1 };
+        let (run, call) = match petitions(&pairs[i..]) {
+            Some((run, call)) => {
+                out.push(Piece::Rubric { text: EACH_PETITION_RUBRIC.into(), src: None });
+                (run, Some(call))
+            }
+            None => (1, pairs[i].0.clone().and_then(lead_in)),
+        };
+        out.extend(call);
+        out.push(pairs[i].1.clone());
+        i += run;
     }
     out
 }
 
-const EACH_PETITION_RUBRIC: &str = "At the end of each petition,";
+const EACH_PETITION_RUBRIC: &str = "At the end of each petition.";
+
+/// Before the end of a leader's line whose beginning is left out (kept
+/// together on one line by no-break spaces).
+const LEFT_OUT: &str = ".\u{a0}.\u{a0}.\u{a0}";
+
+/// The fewest words petitions must all end in to be taken for a litany's.
+const CALL_WORDS: usize = 3;
+
+/// How many of the responses from the first on are the same one, said after
+/// petitions that are the same or end in the same words, and the call to
+/// print before it; `None` when the first stands alone. An "Amen." is never a
+/// litany's: collects end alike too.
+fn petitions(pairs: &[(Option<Piece>, Piece)]) -> Option<(usize, Piece)> {
+    let (Some(first), people) = &pairs[0] else { return None };
+    let alike = |same: &dyn Fn(&Piece) -> bool| {
+        pairs.iter().take_while(|(l, p)| said(p) == said(people) && l.as_ref().is_some_and(same)).count()
+    };
+    let same = alike(&|l| said(l) == said(first));
+    if said_words(people).trim_end_matches(['.', '!']).eq_ignore_ascii_case("amen") {
+        return (same > 1).then(|| lead_in(first.clone())).flatten().map(|call| (same, call));
+    }
+    let Piece::Speech { label, .. } = first else { return None };
+    let text = last_paragraph(first);
+    let all: Vec<&str> = text.split_whitespace().collect();
+    // Where the words the petitions so far share begin, in the first one.
+    let mut from = 0;
+    let mut run = 1;
+    for (leader, response) in &pairs[1..] {
+        let Some(leader @ Piece::Speech { label: l, .. }) = leader else { break };
+        if l != label || said(response) != said(people) {
+            break;
+        }
+        let other = last_paragraph(leader);
+        let shared = all[from..].iter().rev().zip(other.split_whitespace().rev()).take_while(|(a, b)| *a == b).count();
+        let start = all.len() - shared;
+        // From a clause, when one begins in the shared words.
+        let start = (start..all.len()).find(|&i| i == 0 || ends(all[i - 1], CLAUSE)).unwrap_or(start);
+        if start > 0 && all.len() - start < CALL_WORDS {
+            break;
+        }
+        from = start;
+        run += 1;
+    }
+    if same > 1 && same >= run {
+        return lead_in(first.clone()).map(|call| (same, call));
+    }
+    let call = match all.len() - from {
+        _ if run == 1 => return None,
+        n if n > CUE_WORDS => lead_in(first.clone())?,
+        _ if from == 0 => plain_speech(label.clone(), all.join(" ")),
+        _ => plain_speech(label.clone(), format!("{LEFT_OUT}{}", all[from..].join(" "))),
+    };
+    Some((run, call))
+}
 
 /// The most of a leader's line printed before the people's response.
 const CUE_WORDS: usize = 16;
@@ -1231,54 +1303,71 @@ fn split_acclamation(pieces: Vec<Piece>) -> (Vec<Piece>, Vec<Piece>) {
 }
 
 /// The leader's line before a response: all of it when short, else, after
-/// "…", its last sentence, or as much of that as fits in [`CUE_WORDS`] from
-/// a clause ("…, who for ever sing this hymn to proclaim the glory of your
+/// ". . .", its last sentence, or as much of that as fits in [`CUE_WORDS`] from
+/// a clause (". . . who for ever sing this hymn to proclaim the glory of your
 /// Name:").
 fn lead_in(p: Piece) -> Option<Piece> {
     if words(&p) <= CUE_WORDS {
         return Some(p);
     }
-    let Piece::Speech { label, lines, joins, .. } = p else { return None };
-    // The last paragraph: its first line is the last one not run on.
-    let start = (0..lines.len()).rev().find(|i| !joins.contains(i)).unwrap_or(0);
-    let text: String = lines[start..]
-        .iter()
-        .map(|l| l.iter().map(|r| r.text.as_str()).collect::<String>())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let text = last_paragraph(&p);
+    let Piece::Speech { label, .. } = p else { return None };
     let all: Vec<&str> = text.split_whitespace().collect();
-    // After a word ending a sentence (. ! ?) or a clause (also ; : ,), a
-    // closing quote or bracket allowed after it.
-    let ends = |i: usize, marks: &[char]| all[i - 1].trim_end_matches(['"', '\'', '”', '’', ')']).ends_with(marks);
-    let sentence = (1..all.len()).rev().find(|&i| ends(i, &['.', '!', '?'])).unwrap_or(0);
+    let sentence = (1..all.len()).rev().find(|&i| ends(all[i - 1], SENTENCE)).unwrap_or(0);
     let fits = |i: usize| all.len() - i <= CUE_WORDS;
     // The last sentence if it fits, else the most of it from a clause.
     let from = if fits(sentence) {
         sentence
     } else {
         (sentence + 1..all.len())
-            .find(|&i| fits(i) && ends(i, &['.', '!', '?', ';', ':', ',']))
+            .find(|&i| fits(i) && ends(all[i - 1], CLAUSE))
             .unwrap_or(all.len() - CUE_WORDS * 3 / 4)
     };
-    let cue = format!("… {}", all[from..].join(" "));
-    Some(Piece::Speech {
-        label,
-        lines: vec![vec![Run { text: cue, bold: false, italic: false, color: None, src: None }]],
-        joins: Vec::new(),
-        indents: Vec::new(),
-    })
+    Some(plain_speech(label, format!("{LEFT_OUT}{}", all[from..].join(" "))))
 }
 
-/// The same words said by the same people, wherever they stand in the item.
-fn same_pair(a: &(Option<Piece>, Piece), b: &(Option<Piece>, Piece)) -> bool {
-    // Speaker, then each run's text and weight; `None` for anything but speech.
-    fn said(p: &Piece) -> Option<String> {
-        let Piece::Speech { label, lines, .. } = p else { return None };
-        let runs =
-            lines.iter().flatten().map(|r| format!("{}{}{}", u8::from(r.bold), u8::from(r.italic), r.text.trim()));
-        Some(std::iter::once(label.clone().unwrap_or_default()).chain(runs).collect::<Vec<_>>().join("\n"))
+const SENTENCE: &[char] = &['.', '!', '?'];
+const CLAUSE: &[char] = &['.', '!', '?', ';', ':', ','];
+
+/// Whether a word ends a sentence or clause, a closing quote or bracket
+/// allowed after the mark.
+fn ends(word: &str, marks: &[char]) -> bool {
+    word.trim_end_matches(['"', '\'', '”', '’', ')']).ends_with(marks)
+}
+
+/// The words of a speech's last paragraph: from its last line not run on.
+fn last_paragraph(p: &Piece) -> String {
+    let Piece::Speech { lines, joins, .. } = p else { return String::new() };
+    let start = (0..lines.len()).rev().find(|i| !joins.contains(i)).unwrap_or(0);
+    join_lines(&lines[start..])
+}
+
+fn said_words(p: &Piece) -> String {
+    match p {
+        Piece::Speech { lines, .. } => join_lines(lines).trim().to_string(),
+        _ => String::new(),
     }
-    a.0.as_ref().map(said) == b.0.as_ref().map(said) && said(&a.1) == said(&b.1)
+}
+
+fn join_lines(lines: &[Vec<Run>]) -> String {
+    lines.iter().map(|l| l.iter().map(|r| r.text.as_str()).collect::<String>()).collect::<Vec<_>>().join(" ")
+}
+
+fn plain_speech(label: Option<String>, text: String) -> Piece {
+    Piece::Speech {
+        label,
+        lines: vec![vec![Run { text, bold: false, italic: false, color: None, src: None }]],
+        joins: Vec::new(),
+        indents: Vec::new(),
+    }
+}
+
+/// Speaker, then each run's text and weight, to compare what is said wherever
+/// it stands in the item; `None` for anything but speech.
+fn said(p: &Piece) -> Option<String> {
+    let Piece::Speech { label, lines, .. } = p else { return None };
+    let runs = lines.iter().flatten().map(|r| format!("{}{}{}", u8::from(r.bold), u8::from(r.italic), r.text.trim()));
+    Some(std::iter::once(label.clone().unwrap_or_default()).chain(runs).collect::<Vec<_>>().join("\n"))
 }
 
 fn title_line(cue: &Cue, style: BulletinStyle) -> Piece {
@@ -2119,11 +2208,15 @@ mod tests {
         // Each response comes after the end of the Celebrant's line before it.
         assert_eq!(
             said[at("Holy, Holy, Holy") - 1],
-            "Celebrant: … who for ever sing this hymn to proclaim the glory of your Name:"
+            "Celebrant: .\u{a0}.\u{a0}.\u{a0}who for ever sing this hymn to proclaim the glory of your Name:"
         );
-        assert_eq!(said[at("Christ has died") - 1], "Celebrant: … Therefore we proclaim the mystery of faith:");
+        assert_eq!(
+            said[at("Christ has died") - 1],
+            "Celebrant: .\u{a0}.\u{a0}.\u{a0}Therefore we proclaim the mystery of faith:"
+        );
         assert!(
-            said[at("AMEN") - 1].starts_with("Celebrant: … ") && said[at("AMEN") - 1].ends_with("now and for ever.")
+            said[at("AMEN") - 1].starts_with("Celebrant: .\u{a0}.\u{a0}.\u{a0}")
+                && said[at("AMEN") - 1].ends_with("now and for ever.")
         );
     }
 
@@ -2202,7 +2295,57 @@ mod tests {
                 other => format!("{other:?}"),
             })
             .collect();
-        assert_eq!(said, ["At the end of each petition,", "Lord, in your mercy", "Hear our prayer."]);
+        assert_eq!(said, ["At the end of each petition.", "Lord, in your mercy", "Hear our prayer."]);
+    }
+
+    #[test]
+    fn responses_only_of_the_prayers_of_the_people() {
+        let said = |file: &str| -> Vec<String> {
+            let path = format!("{}/../../library/{file}.ewm", env!("CARGO_MANIFEST_DIR"));
+            let r = entry(&cue(&std::fs::read_to_string(path).unwrap()), BulletinStyle::Responses, false, None);
+            r.pieces[1..]
+                .iter()
+                .map(|p| match p {
+                    Piece::Speech { label, .. } => {
+                        format!("{}: {}", label.as_deref().unwrap_or("-"), said_words(p).replace('\u{a0}', " "))
+                    }
+                    Piece::Rubric { text, .. } => text.clone(),
+                    other => format!("{other:?}"),
+                })
+                .collect()
+        };
+        assert_eq!(
+            said("prayers-of-the-people-1"),
+            [
+                "At the end of each petition.",
+                "Deacon: . . . let us pray to the Lord.",
+                "People: Lord, have mercy.",
+                "Deacon: . . . let us commend ourselves, and one another, and all our life, to Christ our God.",
+                "People: To thee, O Lord our God.",
+            ]
+        );
+        // The people have no words of their own in Form II: what they do.
+        assert_eq!(
+            said("prayers-of-the-people-2"),
+            [
+                "In the course of the silence after each bidding, the People offer their own prayers, either silently or aloud.",
+                "Members of the congregation may ask the prayers or the thanksgivings of those present",
+            ]
+        );
+        assert_eq!(
+            said("prayers-of-the-people-4"),
+            ["At the end of each petition.", "Deacon: Lord, in your mercy", "People: Hear our prayer."]
+        );
+        assert!(said("occasions/passion-announcement").is_empty());
+        // Each response its own: nothing is collapsed.
+        assert!(!said("prayers-of-the-people-3").contains(&EACH_PETITION_RUBRIC.to_string()));
+    }
+
+    #[test]
+    fn responses_only_keeps_each_collects_amen() {
+        let collects = cue("---\ntitle: Collects\ntype: prayer\n---\n[Priest] Grant us peace; through Jesus Christ our Lord.\n[People] **Amen.**\n[Priest] Grant us hope; through Jesus Christ our Lord.\n[People] **Amen.**\n");
+        let r = entry(&collects, BulletinStyle::Responses, false, None);
+        assert_eq!(r.pieces.iter().filter(|p| is_people(p)).count(), 2, "{:?}", r.pieces);
     }
 
     #[test]
@@ -2244,7 +2387,7 @@ mod tests {
         let r = entry(&collect, BulletinStyle::Responses, false, None);
         assert_eq!(r.pieces.len(), 3);
         assert!(
-            matches!(&r.pieces[1], Piece::Speech { lines, .. } if lines[0][0].text == "… Give us grace so to follow your blessed saints."),
+            matches!(&r.pieces[1], Piece::Speech { lines, .. } if lines[0][0].text == ".\u{a0}.\u{a0}.\u{a0}Give us grace so to follow your blessed saints."),
             "{:?}",
             r.pieces[1]
         );

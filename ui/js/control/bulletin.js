@@ -1,4 +1,4 @@
-// EpiscoPlanner's Bulletin, Script and Website tabs: a live preview of the
+// EpiscoBulletin's Bulletin, Script and Website tabs: a live preview of the
 // printed bulletin (half-letter pages), the officiant's script and the
 // bulletin for the parish website, built by the app from the open service,
 // with Export to Word (Copy for Squarespace for the website). Clicking an
@@ -41,6 +41,11 @@ const COVER_LAYOUTS = [
   ["title_page", "Title page: picture at the left"],
   ["title_page_top", "Title page: picture above"],
 ];
+
+/** EpiscoBulletin: brings the Bulletin, the app's main screen, to the front. */
+export function showBulletin() {
+  document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+}
 
 const views = {};
 let styles = new Map(); // cue id → {style, default}
@@ -714,8 +719,13 @@ function renderItemIn(v) {
       ),
     ),
   );
+  const edit = el(
+    "button.doc-item-edit",
+    { title: "Open this item in the Editor: all its words, pictures and music", onclick: () => document.querySelector('.tabs button[data-tab="editor"]')?.click() },
+    "Edit item…",
+  );
   const where = k.where;
-  v.item.replaceChildren(el("span.doc-item-name", { title: cue.title }, leftOut ? `“${cue.title}” is left out:` : where), seg);
+  v.item.replaceChildren(el("span.doc-item-name", { title: cue.title }, leftOut ? `“${cue.title}” is left out:` : where), seg, edit);
   if (v.item.parentNode !== v.page) v.page.append(v.item);
   // Just above the item, at its right; a left-out item's at the top of the
   // view. Above the first item, the prelude's line makes room for it.

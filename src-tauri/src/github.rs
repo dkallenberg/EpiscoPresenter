@@ -340,7 +340,7 @@ impl Remote for Http {
     }
 
     fn first_commit(&self) -> Result<(), String> {
-        let text = "The parish library for EpiscoPlanner and EpiscoPresenter.\n\nKept in step by the apps: please do not edit these files here.\n";
+        let text = "The parish library for EpiscoBulletin and EpiscoPresenter.\n\nKept in step by the apps: please do not edit these files here.\n";
         let body = serde_json::json!({
             "message": "Parish library",
             "content": base64::engine::general_purpose::STANDARD.encode(text),
@@ -688,7 +688,7 @@ fn message(who: &str, entries: &[(String, Option<String>)]) -> String {
     if units.len() > 3 {
         what.push("…");
     }
-    let who = if who.trim().is_empty() { "EpiscoPlanner" } else { who.trim() };
+    let who = if who.trim().is_empty() { "EpiscoBulletin" } else { who.trim() };
     let n = entries.len();
     format!("{who}: {} ({n} file{})", what.join(", "), if n == 1 { "" } else { "s" })
 }

@@ -1,15 +1,17 @@
 # Bulletin and script
 
-EpiscoPlanner opens on the **Documents** tab. A switch at its right
-chooses which: **Bulletin**, a live preview of the printed bulletin,
-updated as the service changes; **Script**, the officiant's copy; or
-**Website**, the bulletin for the parish website. Documents opens on the
-one you used last. The **Slides** tab shows every slide in two columns:
+The bulletin is EpiscoBulletin's main screen: every service opens on it.
+The large tabs at the left are the three documents: **Bulletin**, the
+printed bulletin, updated as the service changes, where you can click any
+text to edit it; **Script**, the officiant's copy; and **Website**, the
+bulletin for the parish website. At the right are the **Editor** (all of
+one item's words, pictures and music), the **Library** and the **Slides**.
+The **Slides** tab shows every slide in two columns:
 the sanctuary on the left and the live stream on the right, each slide next
 to its live-stream version. A slide marked *holds* is a step where that
 screen keeps the slide before while the other moves on.
 
-![The Documents tab showing the Bulletin: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do list on the right](images/bulletin.png)
+![The Bulletin: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do list on the right](images/bulletin.png)
 
 ## To do
 
@@ -71,7 +73,7 @@ It reads **Nothing left to do ✓** when the service is ready.
 ## How each item is printed
 
 Click an item in the preview (or in the service list) and choose how it
-appears in the bar above it:
+appears in the bar above it (**Edit item…** there opens it in the Editor):
 
 | Choice | Prints |
 | --- | --- |
@@ -81,9 +83,17 @@ appears in the bar above it:
 | **Title only** | Just the title |
 | **Left out** | Nothing |
 
-In **Responses only**, a long cue is shortened to its end (*… Therefore we
+In **Responses only**, a long cue is shortened to its end (*. . . Therefore we
 proclaim the mystery of faith:*). A litany's response, said after every
-petition, is printed once, after *At the end of each petition,*.
+petition, is printed once. Form I of the Prayers of the People begins:
+
+> *At the end of each petition.*<br>
+> Deacon: . . . let us pray to the Lord.<br>
+> People: **Lord, have mercy.**
+
+Any different response, such as the one that closes Form I, follows with its
+own cue. Form II gives the people no words, so the rubrics telling them what
+to do are printed instead.
 
 The usual choice for each kind of item is underlined: Prayer Book texts as
 reference lines, hymns as title and number, the sermon and announcements as
@@ -214,7 +224,7 @@ beyond what the parish's use of the translation allows.
   from libreoffice.org); one of them is needed. On a Mac, Word works in a
   **Word PDF** folder in the library's `bulletins` folder (its two files
   are written over each time). The first time, the Mac may ask to let
-  EpiscoPlanner control Word, and Word may ask to **Grant File Access**:
+  EpiscoBulletin control Word, and Word may ask to **Grant File Access**:
   allow both, choosing the **Word PDF** folder if Word asks for one, and
   it won't ask again. The script's **PDF** has a page to each page.
 

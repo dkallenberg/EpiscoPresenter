@@ -262,7 +262,7 @@ async function showPreview(rowId) {
   if (!cue || lib.selected !== rowId) return;
   const slides = cue.content.slides.length ? cue.content.slides : [null];
   const grid = el("div.lib-slides");
-  // EpiscoPlanner shows an item as the bulletin and the script print it
+  // EpiscoBulletin shows an item as the bulletin and the script print it
   // (the bulletin first); the slides are a click away.
   const planner = app.mode === "planner";
   const as = planner ? lib.previewAs ?? "bulletin" : "slides";

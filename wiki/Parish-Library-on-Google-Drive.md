@@ -1,6 +1,6 @@
 # The parish library in Google Drive
 
-EpiscoPlanner and EpiscoPresenter can reach the parish's shared folder in
+EpiscoBulletin and EpiscoPresenter can reach the parish's shared folder in
 Google Drive themselves, without Google Drive for desktop. Each computer
 keeps a full copy of the folder and keeps it in step with Drive, so the
 apps start quickly and the presentation computer never waits on the
@@ -60,7 +60,7 @@ account the presentation computer will sign in with.
 
 With the client file from whoever set it up:
 
-1. The **Google Drive** tab: in EpiscoPlanner's **Welcome** window, which
+1. The **Google Drive** tab: in EpiscoBulletin's **Welcome** window, which
    opens by itself the first time, or later from **⚙ Settings → Parish
    library folder…**.
 2. **Add the client file…** and choose the JSON file.
@@ -72,7 +72,7 @@ With the client file from whoever set it up:
 4. **Choose the folder…**: your folders and those shared with you are
    listed, newest first. Search by name if it isn't there, and click the
    parish folder.
-5. Your name (EpiscoPlanner), then **Start** (or **Save**, from ⚙ Settings).
+5. Your name (EpiscoBulletin), then **Start** (or **Save**, from ⚙ Settings).
 
 The first copy takes a few minutes, pictures and videos included:
 *Copying…* until it's done, then the Services screen and the Library fill
@@ -89,7 +89,7 @@ computer.
 
 * Changes made here go to Drive within a few seconds; changes made
   elsewhere arrive within about 10 seconds.
-* In EpiscoPlanner the top bar shows, beside **Saved ✓**, whether the open
+* In EpiscoBulletin the top bar shows, beside **Saved ✓**, whether the open
   service has reached Drive: **Uploading to Drive…**, then **Uploaded to
   Drive ✓**. Wait for *Uploaded* before shutting the computer down.
 * Closing the planner before everything has gone asks first: **Close when

@@ -8,7 +8,7 @@ fn main() {
 /// Packs the app's pages (`ui/`) and icons into this package's `OUT_DIR`
 /// once, here, before any program is built.
 ///
-/// Both programs (`episco-presenter` and `episco-planner`) embed the pages
+/// Both programs (`episco-presenter` and `EpiscoBulletin`) embed the pages
 /// with `tauri::generate_context!`, which compresses each file into the
 /// package's one `OUT_DIR` unless a copy is already there. Cargo builds the
 /// two programs at the same time, so one could find a copy the other had
@@ -22,7 +22,7 @@ fn pack_pages() {
     // here too, not by the two programs at once.
     println!("cargo:rerun-if-changed=../ui");
     println!("cargo:rerun-if-changed=icons");
-    for config in ["tauri.conf.json", "planner/tauri.conf.json"] {
+    for config in ["tauri.conf.json", "bulletin/tauri.conf.json"] {
         if let Err(e) = pack(Path::new(config)) {
             // The programs still pack anything missing themselves.
             println!("cargo:warning=couldn't pack the pages for {config} ahead of the build: {e}");

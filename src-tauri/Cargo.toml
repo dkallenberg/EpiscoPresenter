@@ -4,7 +4,8 @@ description = "Episcopal worship presentation engine: sanctuary display, stream 
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-# `cargo run` starts the presentation app; `cargo run --bin episco-planner` the planner.
+# `cargo presenter` (or `cargo run`) starts EpiscoPresenter; `cargo bulletin`
+# (.cargo/config.toml) EpiscoBulletin.
 default-run = "episco-presenter"
 
 [lib]
@@ -13,6 +14,18 @@ default-run = "episco-presenter"
 # Android and cost ~1 GB of disk per debug build.
 name = "episco_presenter_lib"
 crate-type = ["rlib"]
+
+# EpiscoBulletin run from the source. Named as people see it: the Mac's Dock
+# shows a program's file name. The installers don't use it (they build the main
+# program as EpiscoBulletin, the same name: see `start` in lib.rs), so it is
+# only built when asked for.
+[[bin]]
+name = "EpiscoBulletin"
+path = "src/bin/episco-bulletin.rs"
+required-features = ["bulletin"]
+
+[features]
+bulletin = []
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

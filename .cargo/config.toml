@@ -1,0 +1,4 @@
+[alias]
+# Run each app from the source.
+presenter = "run -p episco-presenter --bin episco-presenter"
+bulletin = "run -p episco-presenter --features bulletin --bin EpiscoBulletin"

@@ -1,0 +1,22 @@
+{
+  "productName": "EpiscoBulletin",
+  "identifier": "org.episcopresenter.planner",
+  "mainBinaryName": "EpiscoBulletin",
+  "bundle": {
+    "icon": [
+      "icons/bulletin/32x32.png",
+      "icons/bulletin/128x128.png",
+      "icons/bulletin/128x128@2x.png",
+      "icons/bulletin/icon.icns",
+      "icons/bulletin/icon.ico"
+    ],
+    "windows": {
+      "wix": {
+        "upgradeCode": "12cb2e3e-f1f3-5617-a85c-f17b0031ecee"
+      },
+      "nsis": {
+        "installerHooks": "bulletin/installer-hooks.nsh"
+      }
+    }
+  }
+}

@@ -10,10 +10,10 @@
   </head>
   <body>
     <script>
-      // EpiscoPlanner says so before the page is drawn (see run_planner).
+      // EpiscoBulletin says so before the page is drawn (see run_planner).
       if (window.__EPISCO_MODE__ === "planner") {
         document.body.classList.add("planner");
-        document.title = "EpiscoPlanner";
+        document.title = "EpiscoBulletin";
         // Day or night: as chosen last, else as the computer is set.
         let theme = null;
         try { theme = localStorage.getItem("planner.theme"); } catch (e) {}
@@ -35,14 +35,14 @@
     </div>
     <script>
       if (window.__EPISCO_MODE__ === "planner") {
-        document.querySelector(".splash-brand").textContent = "EpiscoPlanner";
-        document.querySelector(".splash-picture").src = "/images/splash-planner.svg";
+        document.querySelector(".splash-brand").textContent = "EpiscoBulletin";
+        document.querySelector(".splash-picture").src = "/images/splash-bulletin.svg";
       }
     </script>
     <header class="topbar">
       <strong class="brand">EpiscoPresenter</strong>
       <script>
-        if (window.__EPISCO_MODE__ === "planner") document.querySelector(".brand").textContent = "EpiscoPlanner";
+        if (window.__EPISCO_MODE__ === "planner") document.querySelector(".brand").textContent = "EpiscoBulletin";
       </script>
       <div class="file-actions">
         <button id="btn-services" title="Upcoming services, scheduling, open, example">☰ Services</button>
@@ -56,7 +56,7 @@
         <button id="lib-edit-done" class="small" title="Back to the Library">Done</button>
       </span>
       <button id="inuse-note" class="small warn-btn" hidden></button>
-      <button id="handoff-note" class="small warn-btn" hidden title="This service was changed in EpiscoPlanner after it was copied here. Click to refresh it.">⟳ Updated in the planner</button>
+      <button id="handoff-note" class="small warn-btn" hidden title="This service was changed in EpiscoBulletin after it was copied here. Click to refresh it.">⟳ Updated in EpiscoBulletin</button>
       <span class="spacer"></span>
       <span id="update-note" class="update-note" hidden></span>
       <span id="stage-banner" class="stage-banner" hidden></span>
@@ -128,16 +128,15 @@
       <!-- Center: slide grid + block editor -->
       <section class="pane center">
         <nav class="tabs">
-          <button id="btn-docs" class="planner-only" title="The bulletin, the officiant's script and the bulletin for the website">Documents</button>
+          <!-- EpiscoBulletin's own work, first; the slides come last there (control.css). -->
+          <button data-tab="bulletin" class="planner-only doc-tab" title="The printed bulletin: click any text to edit it">Bulletin</button>
+          <button data-tab="script" class="planner-only doc-tab" title="The officiant's script">Script</button>
+          <button data-tab="web" class="planner-only doc-tab" title="The bulletin for the parish website (Squarespace)">Website</button>
+          <span class="planner-only tabs-gap" aria-hidden="true"></span>
           <button data-tab="slides" class="active">Slides</button>
           <button data-tab="editor">Editor</button>
           <button data-tab="source" class="advanced-tab">Source</button>
           <button data-tab="library">Library</button>
-          <div class="seg planner-only doc-seg" id="doc-seg" title="Which document">
-            <button data-tab="bulletin">Bulletin</button>
-            <button data-tab="script" title="The officiant's script">Script</button>
-            <button data-tab="web" title="The bulletin for the parish website (Squarespace)">Website</button>
-          </div>
           <div class="seg" id="thumb-toggle" title="Which output the slide thumbnails show">
             <button data-thumbs="sanctuary" class="active">Sanctuary</button>
             <button data-thumbs="stream">Live Stream</button>
