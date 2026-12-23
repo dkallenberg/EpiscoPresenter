@@ -131,7 +131,7 @@ current library text, character for character.
 
 ### 7. Documentation
 
-`docs/planner.md`, the wiki's *Bulletin and Script* and *Planning Services*
+`docs/bulletin.md`, the wiki's *Bulletin and Script* and *Planning Services*
 pages, and the format spec.
 
 ## As built

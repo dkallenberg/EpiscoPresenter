@@ -4,18 +4,18 @@
   "mainBinaryName": "EpiscoBulletin",
   "bundle": {
     "icon": [
-      "icons/planner/32x32.png",
-      "icons/planner/128x128.png",
-      "icons/planner/128x128@2x.png",
-      "icons/planner/icon.icns",
-      "icons/planner/icon.ico"
+      "icons/bulletin/32x32.png",
+      "icons/bulletin/128x128.png",
+      "icons/bulletin/128x128@2x.png",
+      "icons/bulletin/icon.icns",
+      "icons/bulletin/icon.ico"
     ],
     "windows": {
       "wix": {
         "upgradeCode": "12cb2e3e-f1f3-5617-a85c-f17b0031ecee"
       },
       "nsis": {
-        "installerHooks": "planner/installer-hooks.nsh"
+        "installerHooks": "bulletin/installer-hooks.nsh"
       }
     }
   }

@@ -56,6 +56,8 @@ jobs:
       - name: Libraries for the desktop app
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
       - run: cargo test --workspace
+      # EpiscoBulletin run from the source (`cargo bulletin`).
+      - run: cargo check -p episco-presenter --features bulletin --bin EpiscoBulletin
 
   windows:
     name: Windows
@@ -100,7 +102,7 @@ jobs:
       - name: Build EpiscoBulletin
         shell: bash
         run: |
-          npx --yes @tauri-apps/cli@2 build --config src-tauri/planner/bundle.json $VERSION $UPDATER
+          npx --yes @tauri-apps/cli@2 build --config src-tauri/bulletin/bundle.json $VERSION $UPDATER
           cp target/release/bundle/msi/EpiscoBulletin*.msi target/release/bundle/nsis/EpiscoBulletin*.exe installers/
           cp target/release/bundle/nsis/EpiscoBulletin*.sig installers/ 2>/dev/null || true
           ls -l installers
@@ -134,19 +136,6 @@ jobs:
           if [ -f release-version.json ]; then
             echo "VERSION=--config release-version.json" >> "$GITHUB_ENV"
           fi
-      # A universal build joins only the main program for both kinds of Mac;
-      # the app also carries the episco-planner program, joined here first.
-      - name: Join episco-planner for both kinds of Mac
-        run: |
-          # The CLI hands its --config to the build as TAURI_CONFIG; this
-          # build is not the CLI's, so it is passed here.
-          if [ -f release-version.json ]; then export TAURI_CONFIG="$(cat release-version.json)"; fi
-          cargo build --release --bin episco-planner --target aarch64-apple-darwin
-          cargo build --release --bin episco-planner --target x86_64-apple-darwin
-          mkdir -p target/universal-apple-darwin/release
-          lipo -create -output target/universal-apple-darwin/release/episco-planner \
-            target/aarch64-apple-darwin/release/episco-planner \
-            target/x86_64-apple-darwin/release/episco-planner
       # Each build clears the bundle folder: keep each app's .dmg as soon as
       # it is made.
       # With the signing key, also the signed update files (.app.tar.gz, .sig).
@@ -168,7 +157,7 @@ jobs:
           cp target/universal-apple-darwin/release/bundle/macos/*.tar.gz* installers/ 2>/dev/null || true
       - name: Build EpiscoBulletin
         run: |
-          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES --config src-tauri/planner/bundle.json $VERSION $UPDATER
+          npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles $BUNDLES --config src-tauri/bulletin/bundle.json $VERSION $UPDATER
           cp target/universal-apple-darwin/release/bundle/dmg/*.dmg installers/
           cp target/universal-apple-darwin/release/bundle/macos/EpiscoBulletin*.tar.gz* installers/ 2>/dev/null || true
           ls -l installers

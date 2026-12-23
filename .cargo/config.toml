@@ -1,0 +1,3 @@
+[alias]
+# Runs EpiscoBulletin (`cargo run` runs EpiscoPresenter).
+bulletin = "run -p episco-presenter --features bulletin --bin EpiscoBulletin"

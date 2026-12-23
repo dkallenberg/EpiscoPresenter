@@ -1,13 +1,13 @@
 # EpiscoBulletin
 
 EpiscoBulletin makes the parish's bulletins, and plans the services they are
-made from. It was called EpiscoPlanner before 0.3.2. Only the name people see
-changed: the app's identity (`org.episcopresenter.planner`, which holds its
-settings and library copy), its program (`episco-planner`), its update files
-(`planner.json`) and the code's `planner` mode keep the old word, so
+made from. It was called EpiscoPlanner before 0.3.2. The names of the app and
+its files changed, but the app's identity (`org.episcopresenter.planner`, with its
+settings and library copy), its update files (`planner.json`) and the code's
+`planner` mode keep the old word, so
 installed copies update and keep their data. On Windows the first
 EpiscoBulletin installer removes EpiscoPlanner
-(`src-tauri/planner/installer-hooks.nsh`; the `.msi` keeps EpiscoPlanner's
+(`src-tauri/bulletin/installer-hooks.nsh`; the `.msi` keeps EpiscoPlanner's
 upgrade code). On a Mac an update keeps the file name, so the app renames
 itself the first time it opens (`src-tauri/src/rename.rs`).
 
@@ -434,8 +434,8 @@ computer stays.
 
 ## Running and installing
 
-* Development: `cargo run -p episco-presenter --bin episco-planner`.
-* Installer: `cargo tauri build --config src-tauri/planner/bundle.json`
+* Development: `cargo bulletin`.
+* Installer: `cargo tauri build --config src-tauri/bulletin/bundle.json`
   (builds "EpiscoBulletin" with its own app identity, so it installs beside
   the presentation app).
 

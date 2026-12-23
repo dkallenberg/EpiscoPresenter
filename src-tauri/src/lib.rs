@@ -74,7 +74,7 @@ fn init_tracing() {
 /// EpiscoBulletin: plan services, keep the parish library in a shared
 /// folder, and (later) make scripts and bulletins.
 ///
-/// `context` is `tauri::generate_context!("planner/tauri.conf.json")`, made in
+/// `context` is `tauri::generate_context!("bulletin/tauri.conf.json")`, made in
 /// the planner's own binary: each app's context must live in its own binary
 /// (on macOS it embeds an Info.plist under a fixed symbol name).
 pub fn run_planner(context: tauri::Context<tauri::Wry>) {
@@ -131,14 +131,14 @@ pub fn run_planner(context: tauri::Context<tauri::Wry>) {
         });
 }
 
-/// EpiscoBulletin's app identity (`src-tauri/planner/bundle.json`).
+/// EpiscoBulletin's app identity (`src-tauri/bulletin/bundle.json`).
 pub const PLANNER_IDENTIFIER: &str = "org.episcopresenter.planner";
 
 /// Starts the app the program was built as: EpiscoBulletin when its config
 /// carries the planner's identity, else EpiscoPresenter.
 ///
-/// `cargo tauri build --config src-tauri/planner/bundle.json` does not
-/// install the `episco-planner` program: it builds the main program with
+/// `cargo tauri build --config src-tauri/bulletin/bundle.json` does not
+/// install the `EpiscoBulletin` program: it builds the main program with
 /// the planner's identity merged into its config and renames it. So the
 /// main program has to tell from its config which app it is.
 pub fn start(context: tauri::Context<tauri::Wry>) {
