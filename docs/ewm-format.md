@@ -259,7 +259,8 @@ citation large beneath it; on the stream it shows as a lower-third title.
 [People] **Thanks be to God.**
 ```
 
-Other empty slides are dropped.
+Other empty slides are dropped, and so is a slide with nothing on it but
+rubrics that the screens don't show (unless the item has no other slides).
 
 These are the sanctuary's slides. The live stream runs them together where
 they fit and splits ones too long for its boxes (see
