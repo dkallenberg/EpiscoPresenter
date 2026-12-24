@@ -172,7 +172,7 @@ Eucharistic Prayers of *Enriching Our Worship*, for example):
 A Eucharistic Prayer in the library, and a prayer marked as **Prayers of
 the People**, are offered beside the Prayer Book's when services are made
 (**Schedule services**, under *The parish's own*) and in **⚙ Settings →
-Service settings** for the open service, for services in its rite.
+Service settings → Texts** for the open service, for services in its rite.
 
 * To mark a prayer already in the library, select it and tick **Prayers of
   the People** under its name.

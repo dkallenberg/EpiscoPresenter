@@ -394,7 +394,7 @@ prayer's own text is not changed), in the prayer's rite:
   Sundays only; Good Friday and Holy Saturday have none.
 * Holy Baptism and Confirmation use the Baptism preface, ordinations the
   Apostles and Ordinations preface, and the Easter Vigil the Easter preface.
-* **⚙ Settings → Service settings → Proper Preface** chooses another (for
+* **⚙ Settings → Service settings → Texts → Proper Preface** chooses another (for
   example the Lord's Day "Of God the Son"), or **None**.
 
 Selecting the prayer in the Editor says which preface is used. The texts

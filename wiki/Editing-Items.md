@@ -267,7 +267,7 @@ Eucharistic Prayers A and B (and Rite I's Prayers I and II) include the
 Proper Preface appointed for the day, where the Prayer Book's rubric says,
 on the slides and in the bulletin and script. Select the prayer in the
 Editor to see which one. To use another (or none), choose it in **⚙
-Settings → Service settings → Proper Preface**. Baptisms, confirmations,
+Settings → Service settings → Texts → Proper Preface**. Baptisms, confirmations,
 ordinations and the Easter Vigil get their own automatically.
 
 ## The Sanctus

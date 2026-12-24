@@ -16,6 +16,13 @@ export function invoke(cmd, args) {
   return T.core.invoke(cmd, args);
 }
 
+/** Writes an error in this page to the app's log file (logs.rs). */
+export function logError(message) {
+  if (T) T.core.invoke("log_page_error", { message: String(message) }).catch(() => {});
+}
+window.addEventListener("error", (e) => logError(e.error?.stack ? `${e.message} ${e.error.stack}` : `${e.message} (${e.filename}:${e.lineno})`));
+window.addEventListener("unhandledrejection", (e) => logError(`unhandled: ${e.reason?.message ?? e.reason} ${e.reason?.stack ?? ""}`));
+
 export function listen(event, cb) {
   if (!T) return Promise.resolve(() => {});
   return T.event.listen(event, (e) => cb(e.payload));

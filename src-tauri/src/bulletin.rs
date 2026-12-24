@@ -130,10 +130,10 @@ pub async fn parish_pick_logo(app: AppHandle) -> Option<PathBuf> {
         .ok()
 }
 
-fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
+pub(crate) fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
     let service = engine.service().ok_or("no service is open")?;
     let parish = parish_resolved(app);
-    Ok(match kind {
+    let mut doc = match kind {
         DocKind::Bulletin => bulletin::bulletin(&service, &parish),
         DocKind::Script => bulletin::script(&service, &parish),
         // The names of the sick may be left off the website.
@@ -141,7 +141,12 @@ fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
             Some(without) => bulletin::web(&without, &parish),
             None => bulletin::web(&service, &parish),
         },
-    })
+    };
+    // Lines of music may go on different pages; the website has none.
+    if kind != DocKind::Web {
+        crate::musiclines::split(&mut doc);
+    }
+    Ok(doc)
 }
 
 /// The bulletin or script of the open service, as HTML for the preview.
@@ -176,7 +181,7 @@ fn build_script(app: &AppHandle, engine: &Engine, kind: DocKind, prayers: bool) 
 }
 
 /// "2025-11-09 0800 Bulletin".
-fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
+pub(crate) fn file_stem(service: &episco_core::Service, kind: DocKind) -> String {
     let mut parts = vec![file_stem_date(service)];
     parts.retain(|p| !p.is_empty());
     parts.push(match kind {
@@ -199,7 +204,7 @@ fn file_stem_date(service: &episco_core::Service) -> String {
     parts.join(" ")
 }
 
-fn open_file(path: &Path) {
+pub(crate) fn open_file(path: &Path) {
     let r = if cfg!(target_os = "macos") {
         std::process::Command::new("open").arg(path).spawn()
     } else if cfg!(target_os = "windows") {
@@ -412,7 +417,7 @@ pub fn set_service_cover_caption(engine: State<'_, Engine>, caption: Option<Stri
 
 /// A picked picture inside the parish library folder: one outside it is
 /// copied into its `media` folder, so every computer can find it.
-fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
+pub(crate) fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
     if file.starts_with(root) {
         return Ok(file.to_path_buf());
     }

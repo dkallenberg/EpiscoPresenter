@@ -84,6 +84,40 @@ pub fn service_set_ready(path: PathBuf, ready: bool) -> CmdResult<Option<ReadyMa
     Ok(Some(mark))
 }
 
+/// What stands in the way of a service on the presentation computer.
+#[derive(Debug, Default, Serialize)]
+pub struct ServiceCheck {
+    /// Files it uses that are missing, or that only this computer has.
+    files: Vec<episco_core::package::ServiceFile>,
+    /// Why it can't be opened at all (a text missing or damaged).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unreadable: Option<String>,
+}
+
+fn check_service(plan: &Path, root: Option<&Path>) -> ServiceCheck {
+    let folder = plan.parent().unwrap_or(Path::new(""));
+    match episco_core::Service::load_plan(plan) {
+        Ok(loaded) => {
+            let mut files = episco_core::package::files(&loaded.service, folder, root);
+            files.retain(|f| f.problem.is_some());
+            ServiceCheck { files, unreadable: None }
+        }
+        Err(e) => ServiceCheck { files: Vec::new(), unreadable: Some(e.to_string()) },
+    }
+}
+
+/// EpiscoBulletin: looks for missing files before a service is marked Ready.
+/// Apart from the window, as a shared folder can be slow.
+#[tauri::command]
+pub async fn service_check(app: AppHandle, path: PathBuf) -> CmdResult<ServiceCheck> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = crate::storage::local_root(&app).ok();
+        check_service(&path, root.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// What was copied, kept beside the local copy.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Source {
@@ -212,6 +246,14 @@ pub struct ReadyService {
     /// Texts the plan names that have not reached the shared folder yet.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     missing: Vec<String>,
+    /// Saved by a newer version of EpiscoBulletin than this app can read.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    newer: bool,
+}
+
+/// Whether a plan was saved in a newer form than this version reads.
+fn is_newer(plan: &Path) -> bool {
+    std::fs::read_to_string(plan).is_ok_and(|t| episco_core::service::newer_format(&t).is_some())
 }
 
 fn local_services(app: &AppHandle) -> CmdResult<PathBuf> {
@@ -287,6 +329,7 @@ fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) ->
         };
         let local_plan = here.join(PLAN_FILE);
         let missing = missing_files(&plan);
+        let newer = is_newer(&plan);
         out.push(ReadyService {
             folder,
             title,
@@ -296,6 +339,7 @@ fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) ->
             state,
             local: local_plan.is_file().then_some(local_plan),
             missing,
+            newer,
         });
     }
     out.sort_by(|a, b| a.date.cmp(&b.date).then(a.title.cmp(&b.title)));
@@ -395,6 +439,12 @@ fn copy_between(shared: &Path, local_root: &Path, folder: &str, library: bool) -
     if !from.join(PLAN_FILE).is_file() {
         return Err(format!("{folder} is not in the parish library"));
     }
+    // One this version can't read would not open: keep the copy here (if any).
+    if is_newer(&from.join(PLAN_FILE)) {
+        return Err("This service was saved by a newer version of EpiscoBulletin than this computer can read. \
+                    Update EpiscoPresenter here: ⚙ Settings → Updates…"
+            .into());
+    }
     // A plan whose texts are still on their way would not open: keep the
     // copy here (if any) until they arrive.
     let missing = missing_files(&from.join(PLAN_FILE));
@@ -453,6 +503,7 @@ pub fn check(app: &AppHandle) {
         // A service not marked Ready is only ever copied when asked.
         let copy_now = s.ready.is_some()
             && s.missing.is_empty()
+            && !s.newer
             && match s.state {
                 HandoffState::New => true,
                 HandoffState::Updated => !is_open,
@@ -527,6 +578,26 @@ mod tests {
         assert_eq!(paths, ["backgrounds/glass.jpg", "media/Psalm 23.mp4", "media/antiphon.png", "media/talk.pdf"]);
         assert!(newest(&dir) > 0);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_service_is_checked_before_it_is_ready() {
+        let base = std::env::temp_dir().join(format!("episco-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let svc = base.join("services/one");
+        std::fs::create_dir_all(svc.join("liturgies")).unwrap();
+        std::fs::create_dir_all(base.join("media")).unwrap();
+        let plan = svc.join(PLAN_FILE);
+        std::fs::write(&plan, "title = \"T\"\n\n[[cue]]\nfile = \"liturgies/a.ewm\"\n").unwrap();
+        // A text is missing: it can't be opened.
+        assert!(check_service(&plan, Some(&base)).unreadable.unwrap().contains("a.ewm"));
+        std::fs::write(svc.join("liturgies/a.ewm"), "---\ntitle: A\n---\n![P](library:media/p.png)\n").unwrap();
+        let c = check_service(&plan, Some(&base));
+        assert!(c.unreadable.is_none());
+        assert_eq!(c.files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["library:media/p.png"]);
+        std::fs::write(base.join("media/p.png"), "x").unwrap();
+        assert!(check_service(&plan, Some(&base)).files.is_empty());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
@@ -615,6 +686,15 @@ mod tests {
         assert!(plan.is_file(), "the copy here is kept");
         std::fs::write(svc.join("liturgies/gospel.ewm"), "---\ntitle: Gospel\n---\n").unwrap();
         assert!(first(&local).missing.is_empty());
+
+        // A later save in a form this version can't read: the copy stays.
+        let good = std::fs::read_to_string(svc.join(PLAN_FILE)).unwrap();
+        std::fs::write(svc.join(PLAN_FILE), format!("format = 99\n{good}")).unwrap();
+        assert!(first(&local).newer);
+        assert!(copy_between(&shared, &local, "2026-11-15-proper-28", true).unwrap_err().contains("newer version"));
+        assert!(episco_core::Service::load_plan(&plan).is_ok(), "the copy here still opens");
+        std::fs::write(svc.join(PLAN_FILE), good).unwrap();
+        assert!(!first(&local).newer);
 
         // Unmarking stops it being offered (the copy here stays).
         service_set_ready(svc.join(PLAN_FILE), false).unwrap();

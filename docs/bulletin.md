@@ -132,7 +132,7 @@ bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded
 into 5½ × 8½ pages; also in Parish details),
-**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice).
+**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice), and **Print pages (trial)**: the bulletin on its real pages in a window of its own (`ui/print.html`, `ui/js/print/`), with a booklet PDF made of those pages by the app's own web view (`src-tauri/src/print.rs`), or a Word file laid out the same (`docx.rs`, `to_docx_fitted`). With a choice under **Fit to pages…**, the Word document and the PDF are those pages.
 
 **To do**, beside the page, lists what the service still needs: the
 parish's name and details, the service time, the announcements' Google
@@ -217,7 +217,7 @@ do ✓" when it is ready.
   the first line of the bulletin (*Add the title and composer* until it is
   filled in; that reminder is not printed). Click either for its title and
   composer (with any arranger: *Johann Sebastian Bach, arr. by Homer
-  Whitfield*); they are also in **⚙ Settings → Service settings**. It heads
+  Whitfield*); they are also in **⚙ Settings → Service settings → Music**. It heads
   the bulletin and script (*Prelude — Adagio — Johann Sebastian Bach…*) and
   shows on the live stream's welcome before the service.
 * **The postlude**: the last row of the service list, **♪ Postlude**, and
@@ -248,15 +248,17 @@ do ✓" when it is ready.
   offers them for one service and makes each one that is ticked for the
   weeks ahead; every service card shows its time. The Bulletin tab's
   **Paper** is this service's (the parish's is the usual one).
-* **Cover** (Bulletin tab): the logo above the title, beside it (as tall
+* **Header image and cover** (point at the header in the Bulletin tab, then
+  **Edit header image and cover…**, or **⚙ Settings → Service settings →
+  Bulletin**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
-  above** the titles, **Size** Small, Medium (at first) or Large. Either
+  above** the titles, **Picture size** Small, Medium (at first) or Large. Either
   title page can have a **Caption** in italics under the picture
   (`cover_caption`). Saved in
   the plan as `cover_layout` (and `cover_size`) when it is not the parish's
-  usual way (Parish details). **Cover picture…** opens the media
+  usual way (Parish details). **Choose…** opens the media
   chooser filtered to #CoverArt (Import… there tags new pictures #CoverArt)
   and puts the chosen PNG or JPEG in place of the logo (`cover_image` in
   the plan, copied into the library's `media` folder if it is outside it).
@@ -267,8 +269,8 @@ do ✓" when it is ready.
   phone, website, email and logo (PNG or JPEG); its **Bulletin** tab the
   cover title, cover logo, paper, speaker labels, the back page from a Word
   file, the welcome for visitors and the music licence notice. A service
-  can use its own Word back page, or none, in **Service settings → Bulletin
-  back page**. Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
+  can use its own Word back page, or none, in **Service settings → Bulletin**, under
+  **Bulletin back page** (with **Edit in Word**). Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
   clergy, staff and regular preachers (title, name, position), each with a
   **Preaches** tick for those offered as a sermon's preacher; an older
   parish file's Rector, Assistant and Bishop are carried into it. They print on the cover and back page and are kept in
@@ -308,6 +310,13 @@ saved in the service plan (`script = "reference"` on the cue).
 bulletin and the script print the picture of the music and not the words
 again; the sanctuary shows the words, the stream both. See
 [Library: music with its words](library.md#music-with-its-words).
+
+**Music longer than the page**: a PNG or JPEG picture with several lines of
+music can go on over a page, so it leaves no large gap at the foot of the one
+before. The app finds the blank paper between the lines (`musiclines.rs`),
+keeping each line's words, and staves joined by a barline or brace, together.
+The picture's file is not changed. One it cannot be sure of (a crooked scan,
+chant on four lines) stays whole, as do all pictures on the website.
 
 The preview and the Word files are built from one description of the
 document (`episco-core`'s `bulletin` module, written out by its `docx`
@@ -357,7 +366,7 @@ computers like the parish details.
   service: this week's names (the four weekly groups), one to a line, beside its petition and the
   list's names with their weeks (a name in its last week is marked).
   **Use the prayer list** takes the list's names as they are now;
-  **Checked ✓** saves. **⚙ Settings → Service settings → Names…** opens the
+  **Checked ✓** saves. **⚙ Settings → Service settings → Texts → Names…** opens the
   same window.
 * **Parish details → Prayer list**: one list for every service (the
   usual) or a list for each regular service; the weekly names kept until
@@ -402,8 +411,19 @@ and script* page for the steps in Squarespace.
 
 EpiscoPresenter never works from the shared folder. In EpiscoBulletin's
 Services screen, **Mark Ready** on a service when it is ready to go to the
-presentation computer (the button turns green: *✓ Ready*). On the
-presentation computer:
+presentation computer (the button turns green: *✓ Ready*).
+
+First the service is checked for files that can't be found, or that are only
+on this computer (outside the parish library): its backgrounds, pictures,
+videos, music images and PDFs, and the bulletin's cover and back page. Any
+are listed with the items that use them, to put right or to **Mark Ready
+anyway**. The check reads only; it runs when the button is clicked, not after
+later changes. The list is made in `crates/episco-core/src/package.rs`, the
+first part of a *service package*: a service and everything it uses as one
+checked list. Layouts, background sets chosen by colour or season, parish
+details and Google Slides decks are not in it yet.
+
+On the presentation computer:
 
 1. In EpiscoPresenter, open **⚙ Settings → Parish library folder…** once and choose the same parish
    library folder (set it to *Available offline* in Google Drive).

@@ -864,7 +864,7 @@ function prefaceNote() {
     "p.muted.small.preface-note",
     {},
     used ? `Proper Preface: ${used}${app.service?.preface ? "" : " (as appointed for the day)"}. It is said after the rubric below, on the slides and in the bulletin and script. ` : "No Proper Preface for this service. ",
-    el("button.link", { onclick: () => openServiceSettings() }, "Change it in Service settings"),
+    el("button.link", { onclick: () => openServiceSettings("texts") }, "Change it in Service settings"),
   );
 }
 
@@ -1910,7 +1910,7 @@ function announcementsPanel(c) {
       "p.muted",
       {},
       !deck
-        ? "No announcements deck is set for this service. Add its Google Slides link in ⚙ Settings → Service settings."
+        ? "No announcements deck is set for this service. Add its Google Slides link in ⚙ Settings → Service settings → Screens."
         : c.content.mode === "loop"
           ? "The deck loops on its own, a slide every 9 seconds, until you move on."
           : (c.content.slides ?? 1) > 1

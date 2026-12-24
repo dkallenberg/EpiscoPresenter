@@ -276,7 +276,7 @@ function preServiceRow(service, active) {
     {
       title: deck
         ? `The announcements (Google Slides), repeating every 9 seconds${pages ? `, ${pages} slides` : ""}, until the service starts.\nDouble-click to go back to them.`
-        : "Before the service. No announcements deck yet: add its Google Slides link in ⚙ Settings → Service settings.",
+        : "Before the service. No announcements deck yet: add its Google Slides link in ⚙ Settings → Service settings → Screens.",
       ondblclick: () => send({ type: "reset" }),
     },
     el("span.cue-num", {}, "–"),

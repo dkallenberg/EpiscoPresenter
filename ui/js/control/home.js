@@ -4,6 +4,7 @@
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, parishTexts } from "/js/control/parish-texts.js";
 import { invoke, listen } from "/js/bridge.js";
 import { app, call, el, helpLink, openHelp, reportWarnings, toast } from "/js/control/util.js";
+import { missingWords } from "/js/control/ready.js";
 import { openParish, showBulletin } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
@@ -906,8 +907,8 @@ function row(s) {
             "⚠ Not marked Ready",
           )
         : null,
-      r && (r.ready || r.local || r.missing?.length) ? plannerBadge(r) : null,
-      r && ["updated", "conflict", "changed_here"].includes(r.state)
+      r && (r.ready || r.local || r.missing?.length || r.newer) ? plannerBadge(r) : null,
+      r && !r.newer && ["updated", "conflict", "changed_here"].includes(r.state)
         ? el(
             "button.small",
             {
@@ -925,7 +926,7 @@ function row(s) {
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
     ),
     s.fromPlanner
-      ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length
+      ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length && !s.fromPlanner.newer
         ? el(
             "button.small.primary",
             {
@@ -955,6 +956,13 @@ function row(s) {
 const when = (secs) =>
   new Date(secs * 1000).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** Looks for files the service uses that won't reach the presentation
+ *  computer; asks whether to mark it Ready all the same. */
+async function checkedForReady(s) {
+  const message = missingWords(s.title, await call("service_check", { path: s.path }));
+  return !message || Boolean(await call("confirm", { title: "Before this service is Ready", message, okLabel: "Mark Ready anyway" }));
+}
+
 /** EpiscoBulletin: mark a service Ready for the presentation computer. */
 function readyToggle(s) {
   const on = Boolean(s.ready);
@@ -966,6 +974,7 @@ function readyToggle(s) {
         : "Mark Ready: the presentation computer copies this service (with its pictures) within a minute.",
       onclick: async (e) => {
         e.stopPropagation();
+        if (!on && !(await checkedForReady(s))) return;
         const mark = await call("service_set_ready", { path: s.path, ready: !on });
         if (mark === undefined) return;
         s.ready = mark;
@@ -1000,6 +1009,10 @@ function unsentBadge(s) {
 
 /** EpiscoPresenter: how a Ready service compares with the planner's. */
 function plannerBadge(r) {
+  if (r.newer) {
+    const tip = `Saved by a newer version of EpiscoBulletin than this computer can read. Update EpiscoPresenter here: ⚙ Settings → Updates…${r.local ? " The copy made earlier is still here." : ""}`;
+    return el("span.badge.needs", { title: tip }, "⚠ Update this app to open it");
+  }
   const [label, tip] = r.missing?.length
     ? [
         "⇣ Still arriving",
@@ -1051,7 +1064,7 @@ function handoffNotice() {
   const btn = document.getElementById("handoff-note");
   if (!btn) return;
   const open = app.service?.plan_path;
-  const r = open ? ready.find((x) => x.local === open && ["updated", "conflict"].includes(x.state)) : null;
+  const r = open ? ready.find((x) => x.local === open && !x.newer && ["updated", "conflict"].includes(x.state)) : null;
   btn.hidden = !r;
   if (!r) return;
   btn.textContent = r.state === "conflict" ? "⟳ Changed in EpiscoBulletin and here" : "⟳ Updated in EpiscoBulletin";

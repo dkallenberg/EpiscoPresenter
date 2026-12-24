@@ -167,34 +167,8 @@ beyond what the parish's use of the translation allows.
   the parish's usual one.
 * The service starts on the first page, under the title, in Garamond 12 pt
   with half-inch margins (unless the cover is a title page, below).
-* **Cover** sets where the cover's picture goes for this service:
-  * **Logo above the title** (the usual).
-  * **Logo beside the title**: at the left, as tall as the title, day and
-    date, which are centred beside it.
-  * **Title page: picture at the left**: the first page to itself, the
-    picture the page's full height at the left and the title, day and date
-    centred in the rest. The service starts on the next page.
-  * **Title page: picture above**: the first page to itself, the picture
-    above the title, day and date, all in the middle of the page. **Size**
-    (Small, Medium or Large; Medium at first) sets how large the picture is.
-
-  On either title page, **Caption** puts a line or two in italics under the
-  picture (e.g. *May angels lead you into paradise.*); leave it empty for
-  none. A caption that would take more than two lines is set smaller (down
-  to the text's size) to keep it to two.
-
-  Parish details holds the parish's usual way; a service set otherwise keeps
-  its own. The script's cover never has a page to itself.
-* **Cover picture…** uses a different picture on this service's cover in
-  place of the parish logo (PNG or JPEG). It opens the media library,
-  showing the pictures tagged **#CoverArt** (click the chip to see them
-  all); **Import…** there adds PNG or JPEG pictures to the library
-  already tagged #CoverArt.
-  **✕ Parish logo** goes back to the logo. The back page keeps the parish
-  logo.
-* **Edit back page in Word** (shown when the back page comes from a Word
-  file) opens it in Word to change; the preview shows the change once it
-  is saved there.
+* **The header image and cover** and **the back page** are in **⚙ Settings →
+  Service settings → Bulletin**: both are below.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -227,6 +201,72 @@ beyond what the parish's use of the translation allows.
   EpiscoBulletin control Word, and Word may ask to **Grant File Access**:
   allow both, choosing the **Word PDF** folder if Word asks for one, and
   it won't ask again. The script's **PDF** has a page to each page.
+* **Print pages (trial)** (in the same menu) opens a window with the bulletin
+  on its real pages, side by side as the folded bulletin opens, with any
+  blank pages where they fall. **Save PDF for printing…** saves those same
+  pages as a booklet, made by the app itself: neither Word nor LibreOffice is
+  needed. It is in EB Garamond, which comes with the app, so its lines and
+  pages can differ a little from Word's. The window follows changes made in
+  the Bulletin tab; the text is not edited there.
+  * **Page breaks** are chosen for the whole bulletin at once: a title stays
+    with its text, a short item is kept whole, the people's answer stays with
+    what it answers, and no item leaves only a line or two on a page.
+  * **Fit to pages…** says how many pages the text fills and how many are
+    left over on the last sheet, and gives the choices: leave it as it is, or
+    condense it to 12 pages, 8 and so on, each with what would change.
+    Where pages break badly, it also offers the same number of pages with
+    better breaks. One
+    page left over suits a picture; for three, condensing is suggested; two
+    can go either way. **Use this** keeps the choice with the service (save
+    the service as usual).
+  * To condense, only as far as needed: two lines of a hymn or prayer go on
+    one line where both fit (a stroke between a hymn's); then a little less
+    space; then hymns and prayers as paragraphs; then less space again; then
+    smaller text (not under 11 pt). Clear a box in the dialog to leave one of
+    these out. The psalms keep their lines.
+  * **Add a picture…** (PNG or JPEG) puts art on a page left over, before the
+    back page. A picture never adds a sheet: if the text grows into its page,
+    the picture is left out and the window says so.
+  * **Save Word file…** saves the same pages as a Word file: the same page
+    breaks, joined lines, spacing, pictures and blank pages. Word's own
+    Garamond is not quite the app's, so lines can end elsewhere: check the
+    number of pages in Word before printing. The slides are not changed.
+  * Once a service has a choice under **Fit to pages…**, the Bulletin tab's
+    **Word document (.docx)** and **PDF for printing** save those pages too.
+    Until then they are made as before. **Fit to pages…** is in that menu as
+    well.
+
+### The header image and cover
+
+Point at the header at the top of the bulletin (the picture, title, day and
+date) and click **Edit header image and cover…**. The window that opens is
+for this service only; **Save** puts its choices on the bulletin. The
+same choices are in **⚙ Settings → Service settings → Bulletin**.
+
+* **Header image**: **Choose…** uses a different picture in place of the parish
+  logo (PNG or JPEG). It opens the media library, showing the pictures
+  tagged **#CoverArt** (click the chip to see them all); **Import…** there
+  adds PNG or JPEG pictures to the library already tagged #CoverArt.
+  **✕ Parish logo** goes back to the logo. The back page keeps the parish
+  logo.
+* **Where it goes**:
+  * **Logo above the title** (the usual).
+  * **Logo beside the title**: at the left, as tall as the title, day and
+    date, which are centred beside it.
+  * **Title page: picture at the left**: the first page to itself, the
+    picture the page's full height at the left and the title, day and date
+    centred in the rest. The service starts on the next page.
+  * **Title page: picture above**: the first page to itself, the picture
+    above the title, day and date, all in the middle of the page.
+    **Picture size** (Small, Medium or Large; Medium at first) sets how
+    large the picture is.
+* **Caption**, on either title page, puts a line or two in italics under the
+  picture (e.g. *May angels lead you into paradise.*); leave it empty for
+  none. A caption that would take more than two lines is set smaller (down
+  to the text's size) to keep it to two.
+
+Parish details holds the parish's usual way; a service set otherwise keeps
+its own. The script's cover never has a page to itself.
 
 ## The script
 
@@ -304,7 +344,8 @@ page. Its tabs:
 The bulletin's last page is the parish's back page from Word, if Parish
 details → Bulletin has one (**Back page from a Word file**); without one,
 the welcome and contact details made from Parish details. Each service can
-change this in **⚙ Settings → Service settings → Bulletin back page**:
+change this in **⚙ Settings → Service settings → Bulletin**, under
+**Bulletin back page**:
 
 * **The parish's** (the usual).
 * **A Word file for this service…**: a page laid out in Word
@@ -315,6 +356,5 @@ change this in **⚙ Settings → Service settings → Bulletin back page**:
   details, even if the parish has a Word file.
 
 A Word page keeps its own fonts, styles, columns, lists, tables and
-pictures, on the bulletin's page size. **Edit in Word** (there, and in the
-Bulletin tab) opens the one in use to change; the preview shows the change
-once it is saved there. Keep it to one page: more carries on over the next.
+pictures, on the bulletin's page size. **Edit in Word**, beside the choice, opens the one
+in use to change; the preview shows the change once it is saved there. Keep it to one page: more carries on over the next.

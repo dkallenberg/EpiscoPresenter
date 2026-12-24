@@ -10,14 +10,15 @@
 // edit is written back to the item, so the slides change with it.
 
 import { assetUrl, listen } from "/js/bridge.js";
-import { HONORIFICS, app, call, debounce, el, toast, helpLink } from "/js/control/util.js";
+import { HONORIFICS, app, call, debounce, el, tabbed, toast, helpLink } from "/js/control/util.js";
 import { editMusic, musicStyle, musicText, needsNaming } from "/js/control/prelude.js";
 import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
 import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 import { paginate } from "/js/control/pages.js";
-import { pickMedia } from "/js/control/media.js";
+import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
+import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -33,14 +34,6 @@ const KINDS = {
   script: { style: "script", usual: "script_default", set: "set_cue_script", where: "In the script:", out: "Not in the script" },
   web: { style: "web", usual: "web_default", set: "set_cue_web", where: "On the website:", out: "Not on the website" },
 };
-
-/** Where the bulletin cover's picture goes (bulletin.rs CoverLayout). */
-const COVER_LAYOUTS = [
-  ["above", "Logo above the title"],
-  ["beside", "Logo beside the title"],
-  ["title_page", "Title page: picture at the left"],
-  ["title_page_top", "Title page: picture above"],
-];
 
 /** EpiscoBulletin: brings the Bulletin, the app's main screen, to the front. */
 export function showBulletin() {
@@ -81,66 +74,10 @@ function makeView(kind) {
           [["tabloid", "11 × 17"], ["legal", "8½ × 14"], ["letter", "8½ × 11"]].map(([v, l]) => el("option", { value: v }, l)),
         )
       : null;
-  // The cover: where its picture goes, and this service's own picture.
-  const cover =
-    kind === "bulletin"
-      ? el(
-          "select.doc-cover",
-          {
-            title: "Where the cover's picture goes for this service (the parish's usual way is in Parish details)",
-            onchange: async () => {
-              const info = await call("parish_get");
-              await call("set_service_cover", { layout: cover.value === (info?.cover_layout ?? "above") ? null : cover.value });
-            },
-          },
-          COVER_LAYOUTS.map(([v, l]) => el("option", { value: v }, l)),
-        )
-      : null;
-  // The size of the picture above the title on a title page.
-  const coverSize =
-    kind === "bulletin"
-      ? el(
-          "select.doc-cover-size",
-          { title: "How large the picture above the title is", onchange: () => call("set_service_cover_size", { size: coverSize.value === "medium" ? null : coverSize.value }) },
-          [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v }, l)),
-        )
-      : null;
-  const coverSizeField = coverSize ? el("label.field.inline", { hidden: true }, el("span", {}, "Size"), coverSize) : null;
-  // A caption under the picture on a title page.
-  const coverCaption =
-    kind === "bulletin"
-      ? el("input.doc-cover-caption", {
-          type: "text",
-          placeholder: "e.g. May angels lead you into paradise.",
-          title: "A line under the picture on the title page (leave empty for none)",
-          onchange: () => call("set_service_cover_caption", { caption: coverCaption.value.trim() || null }),
-        })
-      : null;
-  const coverCaptionField = coverCaption ? el("label.field.inline", { hidden: true }, el("span", {}, "Caption"), coverCaption) : null;
-  const coverPic =
-    kind === "bulletin"
-      ? el("button.doc-cover-pic", { onclick: pickCover, title: "Choose a picture for this service's cover, in place of the parish logo" }, "Cover picture…")
-      : null;
-  const coverReset =
-    kind === "bulletin"
-      ? el("button.doc-cover-reset", { hidden: true, onclick: () => call("clear_service_cover_image"), title: "Use the parish logo on the cover again" }, "✕ Parish logo")
-      : null;
-  // The back page's own choice is in Service settings; here, to change
-  // its Word file.
-  const backEdit =
-    kind === "bulletin"
-      ? el("button.doc-back-edit", { hidden: true, onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved. Which Word file (or none) is chosen in Service settings." }, "Edit back page in Word")
-      : null;
   const toolbar = el(
     "div.doc-toolbar",
     {},
     el("label.field.inline", {}, el("span", {}, "Service time"), time),
-    cover ? el("label.field.inline", {}, el("span", {}, "Cover"), cover) : null,
-    coverSizeField,
-    coverCaptionField,
-    coverPic,
-    coverReset,
-    backEdit,
     paper
       ? el("label.field.inline", {}, el("span", {}, "Paper"), paper)
       : el(
@@ -178,7 +115,7 @@ function makeView(kind) {
     if (missing && entry) openReadings(entry.dataset.cue);
   });
   host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, cover, coverSize, coverSizeField, coverCaption, coverCaptionField, coverPic, coverReset, backEdit, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  const v = { kind, host, time, paper, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -187,57 +124,6 @@ function makeView(kind) {
   page.addEventListener("load", () => v.repage(), true);
   views[kind] = v;
   return v;
-}
-
-/** The service's cover picture, from the media library's #CoverArt. */
-async function pickCover() {
-  const path = await pickMedia({
-    kind: "image",
-    tag: "CoverArt",
-    exts: ["png", "jpg", "jpeg"],
-    otherFile: false,
-    title: "Choose a picture for this service's cover",
-  });
-  if (path) await call("set_service_cover_image", { path });
-}
-
-/** A picture beside the cover's title is as tall as the title, day and
- *  date (bulletin.rs guesses; here it is measured, again as the picture's
- *  width narrows the title's column). */
-function fitCoverPicture(page) {
-  const c = page.querySelector(".cover.beside");
-  const pic = c?.querySelector(".cover-pic");
-  const titles = c?.querySelector(".titles");
-  if (!pic || !titles) return;
-  const fit = () => {
-    for (let i = 0; i < 3; i++) {
-      const h = `${titles.offsetHeight}px`;
-      if (pic.style.height === h) break;
-      pic.style.height = h;
-    }
-  };
-  fit();
-  pic.querySelector("img")?.addEventListener("load", fit, { once: true });
-}
-
-/** A title page's caption: smaller as needed (from 1.4 times the text's
- *  size down to its size) to keep it to two lines, or to the lines as
- *  typed. Again once the picture, which sets its width, has loaded. */
-function fitCoverCaption(page) {
-  const cap = page.querySelector(".cover-caption");
-  if (!cap) return;
-  const most = Math.max(2, cap.querySelectorAll("br").length + 1);
-  const fit = () => {
-    for (let em = 1.4; em >= 1; em = Math.round((em - 0.05) * 100) / 100) {
-      cap.style.fontSize = `${em}em`;
-      const line = parseFloat(getComputedStyle(cap).lineHeight);
-      if (cap.offsetHeight <= line * most + 1) break;
-    }
-    // The picture beside it has the rest of the page's height.
-    fitCoverPicture(page);
-  };
-  fit();
-  page.querySelector(".cover.title-page img")?.addEventListener("load", fit, { once: true });
 }
 
 const visible = (v) => document.getElementById(`tab-${v.kind}`)?.classList.contains("active");
@@ -299,6 +185,7 @@ async function refresh(v) {
     if (post) entries[entries.length - 1].after(post);
   }
   if (!app.readonly) {
+    if (v.kind === "bulletin") addCoverButton(v.page);
     for (const n of v.page.querySelectorAll(".ed, .entry[data-cue] .ed-title")) {
       // The Prelude (no item of its own) is set in Service settings.
       if (!n.closest("[data-cue]")) continue;
@@ -325,20 +212,6 @@ async function renderTodo(v) {
   if (!s) return v.todo.replaceChildren();
   const parish = (await call("parish_get")) ?? {};
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
-  if (v.cover && document.activeElement !== v.cover) v.cover.value = s.cover_layout ?? parish.cover_layout ?? "above";
-  if (v.coverSize) {
-    const layout = s.cover_layout ?? parish.cover_layout ?? "above";
-    v.coverSizeField.hidden = layout !== "title_page_top";
-    v.coverCaptionField.hidden = !layout.startsWith("title_page");
-    if (document.activeElement !== v.coverCaption) v.coverCaption.value = s.cover_caption ?? "";
-    if (document.activeElement !== v.coverSize) v.coverSize.value = s.cover_size ?? "medium";
-  }
-  if (v.coverReset) {
-    v.coverReset.hidden = !s.cover_image;
-    const name = s.cover_image?.split("/").pop();
-    v.coverPic.textContent = name ? `Cover: ${name}` : "Cover picture…";
-  }
-  if (v.backEdit) v.backEdit.hidden = s.no_back_page || (!s.back_page && !parish.back_page);
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
   if (!parish.name) items.push(["Add the parish's name, logo and details", () => todoParish()]);
@@ -839,15 +712,23 @@ function downloadMenu(kind) {
       el("span.download-label", {}, label),
       el("span.download-note", {}, note),
     );
+  // Fitted to a number of pages, or with art on them: laid out there.
+  const fitted = () => bulletin && Boolean(app.service?.bulletin_fit);
   const menu = el(
     "div.settings-menu.download-menu",
     { hidden: true, role: "menu" },
-    item("Word document (.docx)", bulletin ? "Book fold, to change or print in Word" : "To change or print in Word", () => exportDoc(kind)),
+    item("Word document (.docx)", bulletin ? "Book fold, to change or print in Word" : "To change or print in Word", () => (fitted() ? openPages("word") : exportDoc(kind))),
     item(
       bulletin ? "PDF for printing" : "PDF",
       bulletin ? "A booklet: two pages to each side, print on both sides and fold" : "A page to each page",
-      () => exportPdf(kind),
+      () => (fitted() ? openPages("pdf") : exportPdf(kind)),
     ),
+    bulletin
+      ? item("Fit to pages…", "Choose how many pages it has, in the Word file and the PDF", () => openPages("fit"))
+      : null,
+    bulletin
+      ? item("Print pages (trial)", "The real pages, and a PDF of them made by this app, without Word", () => openPages())
+      : null,
     // The script's Prayers of the People alone, for the intercessor.
     bulletin
       ? null
@@ -881,6 +762,13 @@ function downloadMenu(kind) {
   return wrap;
 }
 
+/** Opens "Print pages", to save its pages (`"word"`, `"pdf"`) or to choose how
+ *  many there are (`"fit"`). */
+function openPages(openFor = null) {
+  if (!app.service) return toast("Open a service first.", "warn");
+  call("print_open", { openFor });
+}
+
 /** Saves the bulletin (as a booklet) or the script as a PDF to print. */
 async function exportPdf(kind, prayersOnly = false) {
   if (!app.service) return toast("Open a service first.", "warn");
@@ -892,7 +780,7 @@ async function exportPdf(kind, prayersOnly = false) {
   toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
 }
 
-/** Service settings → Back page: the parish's Word file (Parish details),
+/** Service settings → Bulletin → back page: the parish's Word file (Parish details),
  *  a Word file for this service only, or none (made from the parish
  *  details). Each choice is kept at once. */
 export function backPageSetting() {
@@ -910,7 +798,7 @@ export function backPageSetting() {
       }
     },
   });
-  const edit = el("button.small", { onclick: () => call("open_back_page"), title: "Open the back page in Word to change it" }, "Edit in Word");
+  const edit = el("button.small", { onclick: () => call("open_back_page"), title: "Open the back page in Word to change it; the preview shows the change once it is saved" }, "Edit in Word");
   const refresh = () => {
     const s = app.service;
     if (!s) return;
@@ -1017,17 +905,10 @@ export async function openParish(pane = "main") {
   };
   renderStaff();
   // Tabs: the parish, its bulletin, its services, the people.
-  const tabs = el("div.seg.parish-tabs");
+  const tabs = el("div");
   const PANES = [["main", "Parish"], ["bulletin", "Bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
   // The prayer list's settings (prayerlist.js).
   const prayerPane = await prayerSettingsPane(info.prayer_list);
-  const showPane = (k) => {
-    tabs.replaceChildren(...PANES.map(([key, label]) => el(`button${key === k ? ".active" : ""}`, { onclick: () => showPane(key) }, label)));
-    for (const [key] of PANES) {
-      const pane = overlay.querySelector(`.parish-${key}`);
-      if (pane) pane.hidden = key !== k;
-    }
-  };
   const overlay = el(
     "div.modal-overlay",
     { onmousedown: (e) => e.target === overlay && overlay.remove() },
@@ -1076,7 +957,7 @@ export async function openParish(pane = "main") {
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
-          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings." },
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Bulletin." },
           el("span", {}, "Back page from a Word file (.docx)"),
           el(
             "div.parish-logo-row",
@@ -1146,7 +1027,7 @@ export async function openParish(pane = "main") {
   showLogo();
   showBack();
   document.body.append(overlay);
-  showPane(pane);
+  tabs.replaceWith(tabbed(PANES.map(([key, label]) => [key, label, overlay.querySelector(`.parish-${key}`)]), pane).bar);
   if (pane === "main") f.name.focus();
 }
 

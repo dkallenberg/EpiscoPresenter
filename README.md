@@ -30,6 +30,7 @@ src-tauri            desktop app (Tauri 2)
 ui/                  HTML/CSS/JS front-end (no build step)
 examples/            sample .ewm liturgies and a service plan
 docs/                format spec and architecture notes
+tests/ui/            tests of the front-end
 ```
 
 ## Building
@@ -45,6 +46,14 @@ Run the library tests (no GUI toolchain needed):
 ```bash
 cargo test
 ```
+
+and those of the pages (Node 22; nothing to install):
+
+```bash
+node --test tests/ui/*.test.mjs
+```
+
+GitHub runs both for every pull request (`.github/workflows/tests.yml`).
 
 Run **EpiscoPresenter**, the presentation app:
 
@@ -143,8 +152,9 @@ doesn't offer an update while a service is on the screens. To set it up once:
      `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if you gave it a password).
    * **Variables → New repository variable**: `TAURI_SIGNING_PUBLIC_KEY`,
      the contents of `~/.tauri/episcopresenter.key.pub`.
-3. Keep a copy of the private key somewhere safe: without it, later versions
-   cannot be signed for the apps already installed.
+3. Keep two copies of the private key somewhere safe: without it, later
+   versions cannot be signed for the apps already installed. See
+   [keeping it running](docs/keeping-it-running.md).
 
 Then for each new version: raise the version in `Cargo.toml` and both
 `tauri.conf.json` files (e.g. 0.2.1), and run **Build installers** with

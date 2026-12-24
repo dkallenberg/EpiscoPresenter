@@ -20,7 +20,7 @@
 //! which is what the operator UI renders and what the master node sends to
 //! other nodes. [`Service::to_plan_toml`] writes it back.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -132,6 +132,9 @@ pub struct Service {
     /// back page is made from the parish details.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_back_page: bool,
+    /// How the bulletin's pages are made to fit whole sheets ("Print pages").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bulletin_fit: Option<crate::bulletin::BulletinFit>,
     /// The names read in its Prayers of the People (see [`crate::names`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer_names: Option<crate::names::ServiceNames>,
@@ -156,6 +159,36 @@ pub struct Service {
     #[serde(default)]
     pub modified: bool,
     pub cues: Vec<Cue>,
+    /// Settings in the plan this version doesn't know (a newer version's):
+    /// kept as they are, and written back when the plan is saved.
+    #[serde(skip)]
+    pub unknown: UnknownSettings,
+}
+
+/// The newest form of service plan this version reads.
+///
+/// A plan's `format` says which form it needs; a plan without one is form 1,
+/// and form 1 is written without it (versions up to 0.3.2-beta.4 refuse a
+/// plan with any setting they don't know, `format` among them).
+///
+/// * **A new optional setting** needs no new form: a version that doesn't
+///   know it opens the plan without it and keeps it when saving.
+/// * **A change an older version would get wrong** (a setting that means
+///   something else, a new value for an old one, a new item type) needs one:
+///   raise this, and have [`Service::to_plan_toml`] write `format` for the
+///   plans that use it, only those. Older versions then say to update.
+pub const PLAN_FORMAT: u32 = 1;
+
+/// Settings by name, as they are in the plan.
+pub type UnknownSettings = BTreeMap<String, toml::Value>;
+
+/// The form a plan needs, when it is newer than this version reads.
+pub fn newer_format(toml_src: &str) -> Option<u32> {
+    #[derive(Deserialize)]
+    struct Head {
+        format: Option<u32>,
+    }
+    toml::from_str::<Head>(toml_src).ok()?.format.filter(|f| *f > PLAN_FORMAT)
 }
 
 /// One entry in the service timeline.
@@ -186,6 +219,10 @@ pub struct Cue {
     #[serde(default)]
     pub modified: bool,
     pub content: CueContent,
+    /// The item's settings in the plan this version doesn't know (see
+    /// [`Service::unknown`]).
+    #[serde(skip)]
+    pub unknown: UnknownSettings,
 }
 
 /// Text that begins "Holy, holy, holy" (any case or punctuation).
@@ -424,6 +461,7 @@ impl Cue {
             overrides,
             modified: false,
             content,
+            unknown: UnknownSettings::new(),
         };
         cue.rebuild(&BuildContext::default());
         cue
@@ -961,8 +999,19 @@ impl Service {
         toml_src: &str,
         mut read: impl FnMut(&Path) -> Result<(String, Option<PathBuf>), String>,
     ) -> Result<Loaded, ServiceError> {
+        if let Some(format) = newer_format(toml_src) {
+            return Err(ServiceError::Newer { format });
+        }
         let plan: ServicePlan = toml::from_str(toml_src).map_err(|e| ServiceError::Plan(e.message().to_string()))?;
         let mut warnings = Vec::new();
+        let unknown: BTreeSet<&str> =
+            plan.unknown.keys().chain(plan.cues.iter().flat_map(|c| c.unknown.keys())).map(String::as_str).collect();
+        if !unknown.is_empty() {
+            warnings.push(format!(
+                "This service has settings this version doesn't know ({}). They are kept, but not used here.",
+                unknown.into_iter().collect::<Vec<_>>().join(", ")
+            ));
+        }
 
         let season = plan.season.as_deref().map(str::parse::<Season>).transpose().map_err(ServiceError::Plan)?;
         let color = plan
@@ -999,8 +1048,10 @@ impl Service {
             cover_size: plan.cover_size,
             cover_caption: plan.cover_caption.filter(|c| !c.trim().is_empty()),
             cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
+            bulletin_fit: plan.bulletin_fit,
             back_page: plan.back_page.filter(|p| !p.trim().is_empty()),
             no_back_page: plan.no_back_page,
+            unknown: plan.unknown,
             ..Default::default()
         };
 
@@ -1022,7 +1073,7 @@ impl Service {
                 sanctus_sung: pc.sanctus_sung,
                 verses: pc.verses,
             };
-            let cue = match (&pc.file, pc.announcements) {
+            let mut cue = match (&pc.file, pc.announcements) {
                 (Some(_), Some(_)) => return Err(cue_err("a cue may have `file` or `announcements`, not both".into())),
                 (None, None) => return Err(cue_err("a cue needs `file` or `announcements`".into())),
                 (None, Some(mode)) => Cue::announcements(service.unique_id("announcements"), mode, overrides),
@@ -1057,6 +1108,7 @@ impl Service {
                     cue
                 }
             };
+            cue.unknown = pc.unknown;
             service.cues.push(cue);
         }
         service.rebuild_all();
@@ -1157,11 +1209,13 @@ impl Service {
                     verses: cue.overrides.verses.clone(),
                     sanctuary: cue.overrides.looks.sanctuary.clone(),
                     stream: cue.overrides.looks.stream.clone(),
+                    unknown: cue.unknown.clone(),
                 })
             })
             .collect::<Result<Vec<_>, _>>()?;
 
         let plan = ServicePlan {
+            format: None,
             title: self.title.clone(),
             date: self.date.clone(),
             time: self.time.clone(),
@@ -1187,10 +1241,12 @@ impl Service {
             cover_size: self.cover_size,
             cover_caption: self.cover_caption.clone(),
             cover_image: self.cover_image.clone(),
+            bulletin_fit: self.bulletin_fit.clone(),
             back_page: self.back_page.clone(),
             no_back_page: self.no_back_page,
             looks: self.looks.clone(),
             cues,
+            unknown: self.unknown.clone(),
         };
         toml::to_string(&plan).map_err(|e| ServiceError::Plan(e.to_string()))
     }
@@ -1209,6 +1265,11 @@ pub enum ServiceError {
     Io { path: String, message: String },
     #[error("invalid service plan: {0}")]
     Plan(String),
+    #[error(
+        "this service was saved by a newer version of the apps (form {format}; this version reads up to {PLAN_FORMAT}). \
+         Update this computer: ⚙ Settings → Updates…"
+    )]
+    Newer { format: u32 },
     #[error("cue {cue}: {message}")]
     Cue { cue: usize, message: String },
     #[error("{0}")]
@@ -1217,8 +1278,10 @@ pub enum ServiceError {
 
 /// On-disk TOML plan.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct ServicePlan {
+    /// See [`PLAN_FORMAT`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    format: Option<u32>,
     #[serde(default)]
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1277,6 +1340,8 @@ struct ServicePlan {
     no_back_page: bool,
     // Tables must follow plain values in TOML.
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    bulletin_fit: Option<crate::bulletin::BulletinFit>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     prelude: Option<crate::music::Music>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     postlude: Option<crate::music::Music>,
@@ -1286,6 +1351,8 @@ struct ServicePlan {
     looks: BTreeMap<ElementCategory, CueLooks>,
     #[serde(default, rename = "cue")]
     cues: Vec<PlanCue>,
+    #[serde(flatten)]
+    unknown: UnknownSettings,
 }
 
 /// A cue's `file` from a plan, with `\` read as a folder separator: plans
@@ -1299,7 +1366,6 @@ fn plan_file_path(file: &Path) -> PathBuf {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
 struct PlanCue {
     #[serde(skip_serializing_if = "Option::is_none")]
     file: Option<PathBuf>,
@@ -1330,6 +1396,8 @@ struct PlanCue {
     sanctuary: Look,
     #[serde(default, skip_serializing_if = "Look::is_empty")]
     stream: Look,
+    #[serde(flatten)]
+    unknown: UnknownSettings,
 }
 
 fn slug(s: &str) -> String {
@@ -1955,8 +2023,47 @@ mod tests {
         assert!(matches!(err, ServiceError::Cue { cue: 1, .. }), "{err}");
         let err = Service::from_plan_str("[[cue]]\ntitle = \"x\"\n", &dir).unwrap_err();
         assert!(matches!(err, ServiceError::Cue { cue: 1, .. }));
-        let err = Service::from_plan_str("bogus = 1\n", &dir).unwrap_err();
+        let err = Service::from_plan_str("title = 1\n", &dir).unwrap_err();
         assert!(matches!(err, ServiceError::Plan(_)));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_newer_versions_settings_are_kept() {
+        let dir = tempdir("unknown");
+        std::fs::write(dir.join("a.ewm"), "---\ntitle: A\n---\nText\n").unwrap();
+        let plan = dir.join("service.toml");
+        std::fs::write(
+            &plan,
+            "title = \"T\"\nincense = true\n\n[thurible]\nswings = 3\n\n[[cue]]\nfile = \"a.ewm\"\nbells = \"three\"\n",
+        )
+        .unwrap();
+        let mut loaded = Service::load_plan(&plan).unwrap();
+        assert_eq!(loaded.warnings.len(), 1);
+        assert!(loaded.warnings[0].contains("bells, incense, thurible"), "{:?}", loaded.warnings);
+        loaded.service.title = "Changed here".into();
+        loaded.service.save_to(&plan).unwrap();
+        let v: toml::Value = toml::from_str(&std::fs::read_to_string(&plan).unwrap()).unwrap();
+        assert_eq!(v["title"].as_str(), Some("Changed here"));
+        assert_eq!(v["incense"].as_bool(), Some(true));
+        assert_eq!(v["thurible"]["swings"].as_integer(), Some(3));
+        assert_eq!(v["cue"][0]["bells"].as_str(), Some("three"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_newer_form_of_plan_says_to_update() {
+        let dir = tempdir("format");
+        let newer = format!("format = {}\ntitle = \"T\"\nrite = 7\n", PLAN_FORMAT + 1);
+        assert_eq!(newer_format(&newer), Some(PLAN_FORMAT + 1));
+        let err = Service::from_plan_str(&newer, &dir).unwrap_err();
+        assert!(matches!(err, ServiceError::Newer { .. }));
+        assert!(err.to_string().contains("Update this computer"), "{err}");
+        assert!(Service::from_plan_str("format = 1\ntitle = \"T\"\n", &dir).unwrap().warnings.is_empty());
+        // Form 1 is written without it: versions up to 0.3.2-beta.4 refuse
+        // any setting they don't know.
+        let toml = Service::default().to_plan_toml(&dir.join("service.toml")).unwrap();
+        assert!(!toml.contains("format"), "{toml}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

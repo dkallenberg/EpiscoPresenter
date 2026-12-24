@@ -85,7 +85,7 @@ Christmas set), a colour, or a special day (a patronal festival).
 
 Sets are kept in the parish library folder, so every computer has them.
 
-**One service only:** in **⚙ Settings → Service settings**, choose the set
+**One service only:** in **⚙ Settings → Service settings → Screens**, choose the set
 under **Background set**. *Automatic* goes back to choosing by colour and
 season.
 

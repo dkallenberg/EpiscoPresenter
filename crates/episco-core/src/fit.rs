@@ -444,6 +444,13 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
     }
     g.flush();
     let mut out = g.out;
+    // Rubrics are not drawn on the screens, so a slide of nothing else is
+    // blank: left out (one that opens a section still shows its heading, and
+    // an item that is only rubrics keeps its slides, for its title).
+    let blank = |d: &Draft| !d.section_start && !d.parts.is_empty() && d.parts.iter().all(|p| hidden_rubric(&p.block));
+    if !out.iter().all(blank) {
+        out.retain(|d| !blank(d));
+    }
     if let Some(first) = out.first_mut() {
         if first.begins != Begins::Heading {
             first.begins = Begins::Start;
@@ -456,6 +463,11 @@ fn gather(doc: &LiturgyDocument, output: Output, keep: &dyn Fn(&Block) -> bool) 
 
 fn is_rubric(b: &Block) -> bool {
     matches!(b, Block::Paragraph { role: Some(r), .. } if r.is_rubric())
+}
+
+/// A rubric that did not choose its places: for the bulletin and the script.
+fn hidden_rubric(b: &Block) -> bool {
+    is_rubric(b) && matches!(b, Block::Paragraph { on: None, .. })
 }
 
 fn is_response(b: &Block) -> bool {
@@ -759,6 +771,24 @@ mod tests {
         assert_eq!(f.stream.len(), 1);
         assert_eq!(texts(&f.stream[0]), ["", "Blessed be God.", "And blessed be his kingdom."]);
         assert!(matches!(f.stream[0].blocks[0], Block::Image { .. }));
+    }
+
+    #[test]
+    fn a_slide_of_hidden_rubrics_alone_is_left_out() {
+        let (a, b) = real("sanctuary.psalm", "stream.bottom_bar");
+        let slides = |text: &str| fit(&doc(text), a, b, &|_| true).steps;
+        // Above the first heading.
+        let s = slides("[Rubric: bulletin, script] *One.*\n[Rubric] *Two.*\n\n# Psalm 96\n\n[1] Sing to the Lord.\n");
+        assert_eq!(s.len(), 1);
+        assert_eq!(texts(&s[0]), ["Sing to the Lord."]);
+        // Between two breaks.
+        let s = slides("[People] One.\n\n---\n\n[Rubric] *Stand.*\n\n---\n\n[People] Two.\n");
+        assert!(s.iter().all(|s| texts(s) != ["Stand."]));
+        // One that chose the screen stays, and so does a section's heading.
+        assert_eq!(slides("[Rubric: sanctuary, stream] *Stand.*\n\n# A\n\n[1] One.\n").len(), 2);
+        assert_eq!(slides("# A\n\n[Rubric] *Stand.*\n\n# B\n\n[1] One.\n").len(), 2);
+        // An item that is only a rubric keeps its slide (its title is shown).
+        assert_eq!(slides("[Rubric] *Silence is kept.*\n").len(), 1);
     }
 
     /// The real capacities of an item's two slide types.

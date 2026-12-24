@@ -163,7 +163,9 @@ pub fn list_services(app: &AppHandle) -> CmdResult<Vec<ServiceSummary>> {
         if !plan.is_file() {
             continue;
         }
-        let stamp = crate::cache::folder_stamp(&folder);
+        // Read again after an update too: one saved by a newer version may
+        // open now.
+        let stamp = format!("{} {}", app.package_info().version, crate::cache::folder_stamp(&folder));
         let read = || match Service::load_plan(&plan) {
             Ok(Loaded { service, .. }) => Some(summary(plan.clone(), &service)),
             Err(e) => {

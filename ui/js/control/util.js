@@ -1,6 +1,6 @@
 // Small DOM and app-state helpers shared by the control-window modules.
 
-import { invoke } from "/js/bridge.js";
+import { invoke, logError } from "/js/bridge.js";
 
 /** el("div#id.cls1.cls2", {attrs / on* handlers / dataset}, ...children) */
 export function el(spec, props = {}, ...children) {
@@ -64,6 +64,7 @@ export async function call(cmd, args) {
   try {
     return await invoke(cmd, args);
   } catch (e) {
+    logError(`${cmd}: ${e}`);
     toast(friendly(String(e)), "error");
     return undefined;
   }
@@ -78,7 +79,7 @@ const ADVICE = [
   [/^could not (save|create|write|replace|copy|delete)/i, "Check that the folder can be reached (is Google Drive running?) and that the disk is not full, then try again."],
   [/^could not (read|open)/i, "The file may have been moved, renamed or deleted. Choose it again."],
   [/not a bible json file/i, "Choose the Bible file prepared for EpiscoBulletin (Library → Reading texts explains it)."],
-  [/^invalid service plan/i, "The service file is damaged or from a newer version. Open another service, or make a new one."],
+  [/^invalid service plan/i, "The service file is damaged. Open another service, or make a new one."],
   [/sync server could not listen/i, "Another copy of EpiscoPresenter may be running on this computer. Quit it and start again."],
 ];
 
@@ -116,6 +117,45 @@ export function slideSummary(slide) {
     if (b.kind === "image") return `♪ ${b.alt || b.src}`;
   }
   return "";
+}
+
+/**
+ * Tabs for a dialog box: `list` is [[key, label, pane]], one pane showing
+ * at a time (the others hidden, keeping what was typed in them). The arrow
+ * keys move between the tabs. Returns the row of tabs and `show(key)`.
+ */
+export function tabbed(list, start = list[0][0]) {
+  const show = (key) => {
+    list.forEach(([k, , pane], i) => {
+      const on = k === key;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", String(on));
+      buttons[i].tabIndex = on ? 0 : -1;
+      pane.hidden = !on;
+    });
+  };
+  const buttons = list.map(([key, label, pane]) => {
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-label", label);
+    return el("button", { type: "button", role: "tab", onclick: () => show(key) }, label);
+  });
+  const bar = el(
+    "div.seg.dialog-tabs",
+    {
+      role: "tablist",
+      onkeydown: (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const i = (buttons.indexOf(e.target) + step + list.length) % list.length;
+        show(list[i][0]);
+        buttons[i].focus();
+      },
+    },
+    buttons,
+  );
+  show(list.some(([k]) => k === start) ? start : list[0][0]);
+  return { bar, show };
 }
 
 // ---------- tiny pub/sub app context ----------

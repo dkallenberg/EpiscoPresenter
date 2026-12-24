@@ -23,12 +23,16 @@ mod help;
 mod inuse;
 mod library;
 mod library_edit;
+mod logs;
 mod made;
 mod media;
+mod musiclines;
 mod occasions;
 mod office;
 mod pdf;
 mod prayer_list;
+mod print;
+mod rename;
 mod scripture;
 mod services;
 mod splash;
@@ -37,7 +41,6 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
-mod rename;
 mod webimage;
 mod windows;
 
@@ -45,7 +48,6 @@ use std::path::{Path, PathBuf};
 
 use episco_sync::{NodeConfig, NodeRole};
 use tauri::Manager;
-use tracing_subscriber::EnvFilter;
 
 use crate::engine::Engine;
 
@@ -65,12 +67,6 @@ fn app_mode(mode: tauri::State<'_, AppMode>) -> AppMode {
     *mode
 }
 
-fn init_tracing() {
-    tracing_subscriber::fmt()
-        .with_env_filter(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
-        .init();
-}
-
 /// EpiscoBulletin: plan services, keep the parish library in a shared
 /// folder, and (later) make scripts and bulletins.
 ///
@@ -78,7 +74,7 @@ fn init_tracing() {
 /// the planner's own binary: each app's context must live in its own binary
 /// (on macOS it embeds an Info.plist under a fixed symbol name).
 pub fn run_planner(context: tauri::Context<tauri::Wry>) {
-    init_tracing();
+    logs::init(&context.config().identifier, "EpiscoBulletin", &context.package_info().version.to_string());
     // Still EpiscoPlanner.app after an update: renamed, and opened again.
     if rename::to_new_name() {
         return;
@@ -152,7 +148,7 @@ pub fn start(context: tauri::Context<tauri::Wry>) {
 /// The presentation app. `context` is `tauri::generate_context!()`, made in
 /// the app's binary (see [`run_planner`]).
 pub fn run(context: tauri::Context<tauri::Wry>) {
-    init_tracing();
+    logs::init(&context.config().identifier, "EpiscoPresenter", &context.package_info().version.to_string());
     builder()
         .setup(|app| {
             let config = load_config(app.handle());
@@ -222,6 +218,12 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::bulletin_html,
             bulletin::bulletin_export,
             bulletin::bulletin_pdf,
+            print::print_open,
+            print::print_pick,
+            print::print_pick_art,
+            print::print_set_fit,
+            print::print_save,
+            print::print_word,
             bulletin::pick_service_back_page,
             bulletin::set_service_back_page,
             bulletin::open_back_page,
@@ -248,6 +250,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             occasions::set_service_deacon,
             occasions::service_add_baptismal,
             handoff::service_set_ready,
+            handoff::service_check,
             handoff::handoff_status,
             handoff::handoff_refresh,
             storage::storage_get,
@@ -256,6 +259,9 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             commands::get_node_config,
             commands::node_info,
             commands::node_settings_save,
+            commands::access_code_save,
+            logs::logs_open,
+            logs::log_page_error,
             windows::outputs_status,
             deck::deck_fetch,
             deck::deck_local,
@@ -425,7 +431,9 @@ fn load_config(app: &tauri::AppHandle) -> NodeConfig {
     let mut config = match &path {
         Some(p) if p.exists() => read_config(p),
         Some(p) => {
-            let config = NodeConfig::default();
+            // A new installation: tablets need an access code from the start.
+            // (One made before 0.3.2-beta.5 keeps what its file says.)
+            let config = NodeConfig { access_token: Some(commands::new_access_code()), ..Default::default() };
             write_default(p, &config);
             config
         }
@@ -459,7 +467,8 @@ fn read_config(path: &Path) -> NodeConfig {
         }
         Err(e) => {
             tracing::error!("could not read {}: {e}; using defaults", path.display());
-            NodeConfig::default()
+            // It may have asked for an access code: don't open to everyone.
+            NodeConfig { access_token: Some(commands::new_access_code()), ..Default::default() }
         }
     }
 }

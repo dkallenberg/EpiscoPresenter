@@ -235,6 +235,24 @@ impl CoverLayout {
     }
 }
 
+/// How a bulletin is made to fit whole folded sheets, chosen in "Print pages"
+/// (ui/js/print). The Word file is not changed by it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BulletinFit {
+    /// The pages it is condensed to (`None`: as it falls).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<u32>,
+    /// What may not be done to condense it (tighten.js: "pairs", "space",
+    /// "lines", "text").
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub without: Vec<String>,
+    /// Pictures for pages otherwise blank (`library:…` inside the parish
+    /// library folder).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub art: Vec<String>,
+}
+
 /// How large the picture above the title on a title page is.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -426,6 +444,24 @@ fn verse_indents(number: &str, lines: &[Vec<Span>]) -> Vec<usize> {
     lines.iter().map(|l| split_indent(l).0 + usize::from(even)).collect()
 }
 
+/// Where a picture of music (`width` × `height` pixels) can be cut between
+/// its lines: the rows, from the top.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct MusicLines {
+    pub width: u32,
+    pub height: u32,
+    pub cuts: Vec<u32>,
+}
+
+impl MusicLines {
+    /// Each line's first row and the row after its last.
+    pub fn rows(&self) -> Vec<(u32, u32)> {
+        let from = std::iter::once(0).chain(self.cuts.iter().copied());
+        let to = self.cuts.iter().copied().chain(std::iter::once(self.height));
+        from.zip(to).collect()
+    }
+}
+
 /// One printed piece of an entry.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -481,7 +517,14 @@ pub enum Piece {
     /// Running text (a reading), one paragraph.
     Prose { runs: Vec<Run> },
     /// A picture, e.g. a line of music.
-    Image { path: PathBuf, alt: String },
+    Image {
+        path: PathBuf,
+        alt: String,
+        /// Its lines of music, each of which may start a page (`None`: the
+        /// picture stays whole). Found by the app, which can read pictures.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        lines: Option<MusicLines>,
+    },
     /// Where a reading's text belongs but has not been added yet.
     MissingText { citation: String },
     /// Start a new page (script only).
@@ -879,7 +922,9 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
     let mut out = vec![Piece::Rubric { text: PSALM_ANTIPHON_RUBRIC.into(), src: None }];
     // The antiphon's music (the first in the psalm), else its words once.
     let music = doc.blocks.iter().find_map(|b| match b {
-        Block::Image { src, alt, .. } => resolve(src, cue, root).map(|path| Piece::Image { path, alt: alt.clone() }),
+        Block::Image { src, alt, .. } => {
+            resolve(src, cue, root).map(|path| Piece::Image { path, alt: alt.clone(), lines: None })
+        }
         _ => None,
     });
     match music {
@@ -900,7 +945,7 @@ fn psalm_body(cue: &Cue, doc: &LiturgyDocument, root: Option<&Path>) -> Option<V
     }
     // The setting the verses are sung to.
     if let Some(path) = doc.meta.extra("setting_image").and_then(|s| resolve(s, cue, root)) {
-        out.push(Piece::Image { path, alt: "Setting".into() });
+        out.push(Piece::Image { path, alt: "Setting".into(), lines: None });
     }
     let bold_verse = doc.blocks.iter().any(|b| {
         matches!(b, Block::Paragraph { on: _, role: Some(Role::Custom(n)), lines }
@@ -955,7 +1000,7 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
         .then(|| crate::bible::hide_verse_numbers(doc));
     let doc = numberless.as_ref().unwrap_or(doc);
     if let Some(path) = hymn_picture(cue, doc, root) {
-        return vec![Piece::Image { path, alt: doc.meta.title.clone() }];
+        return vec![Piece::Image { path, alt: doc.meta.title.clone(), lines: None }];
     }
     if cue.category == ElementCategory::Psalm {
         if let Some(p) = psalm_body(cue, doc, root) {
@@ -1024,7 +1069,7 @@ fn body(cue: &Cue, script: bool, root: Option<&Path>) -> Vec<Piece> {
             Block::Heading { .. } => {}
             Block::Image { src, alt, .. } => {
                 if let Some(path) = resolve(src, cue, root) {
-                    out.push(Piece::Image { path, alt: alt.clone() });
+                    out.push(Piece::Image { path, alt: alt.clone(), lines: None });
                 }
             }
             Block::Paragraph { on, role, lines } => match role {
@@ -1772,6 +1817,30 @@ fn html_plain_runs(rs: &[Run]) -> String {
         .collect()
 }
 
+/// A picture of music as its lines, each a window on the same picture, one
+/// close under another.
+fn music_lines_html(path: &Path, alt: &str, l: &MusicLines) -> String {
+    let rows = l.rows();
+    let last = rows.len() - 1;
+    let mut h = String::new();
+    for (i, (from, to)) in rows.into_iter().enumerate() {
+        h.push_str(&format!(
+            "<p class=\"music part{}{}\" data-part=\"{i}\"><span class=\"music-line\" style=\"width:{w}px;aspect-ratio:{w}/{tall};--shape:{:.5}\">\
+<img data-path=\"{}\" alt=\"{}\" style=\"top:{:.4}%\"></span></p>",
+            if i == 0 { " first" } else { "" },
+            if i == last { " last" } else { "" },
+            f64::from(l.width) / f64::from(l.height),
+            escape(&path.to_string_lossy()),
+            // Read out once.
+            if i == 0 { escape(alt) } else { String::new() },
+            -100.0 * f64::from(from) / f64::from(to - from),
+            w = l.width,
+            tall = to - from,
+        ));
+    }
+    h
+}
+
 /// The document as HTML (body content only; styles in ui/css/bulletin.css).
 /// Pictures carry their file path in `data-path` for the app to load.
 pub fn to_html(doc: &Doc) -> String {
@@ -1905,7 +1974,8 @@ pub fn to_html(doc: &Doc) -> String {
                     ));
                 }
                 Piece::Prose { runs } => h.push_str(&format!("<p class=\"prose\">{}</p>", html_runs(runs))),
-                Piece::Image { path, alt } => h.push_str(&format!(
+                Piece::Image { path, alt, lines: Some(l) } => h.push_str(&music_lines_html(path, alt, l)),
+                Piece::Image { path, alt, lines: None } => h.push_str(&format!(
                     "<p class=\"music\"><img data-path=\"{}\" alt=\"{}\"></p>",
                     escape(&path.to_string_lossy()),
                     escape(alt)
@@ -2904,6 +2974,11 @@ mod tests {
 
         // A picture that is not there: the parish logo.
         s.cover_image = Some("library:media/gone.png".into());
+        s.bulletin_fit = Some(BulletinFit {
+            pages: Some(8),
+            without: vec!["text".into()],
+            art: vec!["library:media/star.png".into()],
+        });
         assert_eq!(bulletin(&s, &parish).cover.logo.as_deref(), Some(logo.as_path()));
         // No picture at all: plain titles, whatever the layout.
         let html = to_html(&bulletin(&s, &ParishInfo::default()));
@@ -2922,6 +2997,7 @@ mod tests {
             (s.cover_layout, s.cover_size, s.cover_image.clone())
         );
         assert_eq!(back.cover_caption, s.cover_caption);
+        assert_eq!(back.bulletin_fit, s.bulletin_fit);
         std::fs::remove_dir_all(&dir).ok();
     }
 

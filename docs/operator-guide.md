@@ -17,7 +17,7 @@ The control window has three panes: the **service timeline** (left), the
 
 | Group | Entry | Does |
 | --- | --- | --- |
-| This service | Service settings… | Title, date, season, colour, rite (I or II), lectionary track, Bible version for reading texts, the announcements deck (Google Slides link and its number of slides) and the stream key colour. |
+| This service | Service settings… | In tabs, with one Save. **Service**: title, date, season, colour, bishop, deacon. **Texts**: rite (I or II), lectionary track, Bible version for reading texts, the Prayers of the People, Eucharistic Prayer and Proper Preface, adding a baptism or confirmation. **Music**: prelude and postlude. **Bulletin**: header image and cover, back page. **Screens**: the announcements deck (Google Slides link and its number of slides), background set and stream key colour. |
 | | Save a copy… | Writes a copy of the service elsewhere. |
 | Screens | Output screens… | Opens the output screens, which do not open by themselves: for the Sanctuary (and Live Stream), **Full screen** on a monitor (the second monitor unless you choose another), **Window** for an ordinary window, or **Close**. It shows how many are open. In an output, Esc leaves full screen; a double-click toggles it. On the Mac a full-screen output is on every desktop (Space) of its monitor and above other windows, so switching desktops (a swipe, Mission Control, Ctrl-arrow) leaves it showing. |
 | | Slide layouts… | Where text, titles and music go on each kind of slide, their fonts, and how much text a slide holds. See [layouts.md](layouts.md). |
@@ -181,7 +181,7 @@ typing a bulletin line; Esc there undoes the line.
 
 ## Announcements (Google Slides)
 
-Paste the deck's link in **⚙ Settings → Service settings → Announcements deck**: the ordinary
+Paste the deck's link in **⚙ Settings → Service settings → Screens → Announcements deck**: the ordinary
 sharing link (Share → Copy link) works. Share the deck as **Anyone with the
 link can view**.
 
@@ -203,7 +203,7 @@ as pictures:
   in any order, to show it. Set to **Repeating**, it plays like Before the
   service.
 * The number of slides is found automatically. After changing the deck in
-  Google Slides, click **↻ Refresh slides** (Service settings, or the Announcements
+  Google Slides, click **↻ Refresh slides** (Service settings → Screens, or the Announcements
   item's Editor) to download it again.
 * The slides are shown as still pictures (animations and embedded videos in
   the deck do not play). If the deck cannot be downloaded (for example a
@@ -384,8 +384,8 @@ Bluetooth clicker paired with the tablet sends Next and Back. **View only**
 (tap the name at the top) follows along without the buttons, for the
 clergy. The one-second hold between computers applies to tablets as well.
 
-If `access_token` is set in `node.json`, the remote asks for it (the QR
-code includes it). See the [wiki page](../wiki/Tablet-Remote.md) for the
+The remote asks for the access code (the QR code includes it); see and
+change it in **⚙ Settings → Tablet remote…**. See the [wiki page](../wiki/Tablet-Remote.md) for the
 operator's steps.
 
 ## Follower (live-stream) computer
