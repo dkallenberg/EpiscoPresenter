@@ -84,6 +84,40 @@ pub fn service_set_ready(path: PathBuf, ready: bool) -> CmdResult<Option<ReadyMa
     Ok(Some(mark))
 }
 
+/// What stands in the way of a service on the presentation computer.
+#[derive(Debug, Default, Serialize)]
+pub struct ServiceCheck {
+    /// Files it uses that are missing, or that only this computer has.
+    files: Vec<episco_core::package::ServiceFile>,
+    /// Why it can't be opened at all (a text missing or damaged).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    unreadable: Option<String>,
+}
+
+fn check_service(plan: &Path, root: Option<&Path>) -> ServiceCheck {
+    let folder = plan.parent().unwrap_or(Path::new(""));
+    match episco_core::Service::load_plan(plan) {
+        Ok(loaded) => {
+            let mut files = episco_core::package::files(&loaded.service, folder, root);
+            files.retain(|f| f.problem.is_some());
+            ServiceCheck { files, unreadable: None }
+        }
+        Err(e) => ServiceCheck { files: Vec::new(), unreadable: Some(e.to_string()) },
+    }
+}
+
+/// EpiscoBulletin: looks for missing files before a service is marked Ready.
+/// Apart from the window, as a shared folder can be slow.
+#[tauri::command]
+pub async fn service_check(app: AppHandle, path: PathBuf) -> CmdResult<ServiceCheck> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let root = crate::storage::local_root(&app).ok();
+        check_service(&path, root.as_deref())
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// What was copied, kept beside the local copy.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Source {
@@ -544,6 +578,26 @@ mod tests {
         assert_eq!(paths, ["backgrounds/glass.jpg", "media/Psalm 23.mp4", "media/antiphon.png", "media/talk.pdf"]);
         assert!(newest(&dir) > 0);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_service_is_checked_before_it_is_ready() {
+        let base = std::env::temp_dir().join(format!("episco-check-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let svc = base.join("services/one");
+        std::fs::create_dir_all(svc.join("liturgies")).unwrap();
+        std::fs::create_dir_all(base.join("media")).unwrap();
+        let plan = svc.join(PLAN_FILE);
+        std::fs::write(&plan, "title = \"T\"\n\n[[cue]]\nfile = \"liturgies/a.ewm\"\n").unwrap();
+        // A text is missing: it can't be opened.
+        assert!(check_service(&plan, Some(&base)).unreadable.unwrap().contains("a.ewm"));
+        std::fs::write(svc.join("liturgies/a.ewm"), "---\ntitle: A\n---\n![P](library:media/p.png)\n").unwrap();
+        let c = check_service(&plan, Some(&base));
+        assert!(c.unreadable.is_none());
+        assert_eq!(c.files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["library:media/p.png"]);
+        std::fs::write(base.join("media/p.png"), "x").unwrap();
+        assert!(check_service(&plan, Some(&base)).files.is_empty());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

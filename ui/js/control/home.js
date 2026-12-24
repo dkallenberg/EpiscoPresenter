@@ -4,6 +4,7 @@
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, parishTexts } from "/js/control/parish-texts.js";
 import { invoke, listen } from "/js/bridge.js";
 import { app, call, el, helpLink, openHelp, reportWarnings, toast } from "/js/control/util.js";
+import { missingWords } from "/js/control/ready.js";
 import { openParish, showBulletin } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
@@ -955,6 +956,13 @@ function row(s) {
 const when = (secs) =>
   new Date(secs * 1000).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** Looks for files the service uses that won't reach the presentation
+ *  computer; asks whether to mark it Ready all the same. */
+async function checkedForReady(s) {
+  const message = missingWords(s.title, await call("service_check", { path: s.path }));
+  return !message || Boolean(await call("confirm", { title: "Before this service is Ready", message, okLabel: "Mark Ready anyway" }));
+}
+
 /** EpiscoBulletin: mark a service Ready for the presentation computer. */
 function readyToggle(s) {
   const on = Boolean(s.ready);
@@ -966,6 +974,7 @@ function readyToggle(s) {
         : "Mark Ready: the presentation computer copies this service (with its pictures) within a minute.",
       onclick: async (e) => {
         e.stopPropagation();
+        if (!on && !(await checkedForReady(s))) return;
         const mark = await call("service_set_ready", { path: s.path, ready: !on });
         if (mark === undefined) return;
         s.ready = mark;
