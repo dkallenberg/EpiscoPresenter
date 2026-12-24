@@ -6,7 +6,7 @@
 // First everything is measured on one long page; breaks.js chooses where the
 // pages end, and tighten.js makes it take less room where that saves paper.
 
-import { choose, pick, places, together } from "/js/print/breaks.js";
+import { choose, folded, places, together } from "/js/print/breaks.js";
 import { stepsFor, take } from "/js/print/tighten.js";
 import { layoutColumns } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
@@ -22,7 +22,7 @@ export function pageSize(doc) {
 }
 
 /** How many blank pages make `pages` a whole number of folded sheets. */
-export const blanksFor = (pages) => Math.ceil(pages / 4) * 4 - pages;
+export const blanksFor = (pages) => folded(pages) - pages;
 
 /** The bulletin's parts, each starting a new page, as the pieces its pages are
  *  filled with, in order; `path`: the elements (an item, the back page) each
@@ -184,28 +184,30 @@ function waysFor(doc, room) {
   );
 }
 
-/** Lays the bulletin out on sheets in `host`. `make` gives it anew each time,
- *  its pictures loaded; `allowed`: what may be done to save paper
- *  (tighten.js). Returns the sheets, their size, those with more than fits,
- *  and what was done. */
-export async function layOut(make, host, allowed) {
-  const steps = stepsFor(allowed);
-  let doc = await make();
+/** Measures the bulletin at each step of tightening it (tighten.js), but for
+ *  those in `without`. `make` gives it anew each time, its pictures loaded.
+ *  Returns `{ size, steps, tries, price }`, for breaks.js. */
+export async function survey(make, host, without) {
+  const steps = stepsFor(without);
+  const doc = await make();
   const size = pageSize(doc);
-  const room = size.height - 2 * MARGIN;
-  let long = measure(doc, host, size);
+  const long = measure(doc, host, size);
   const tries = steps.map((s, step) => {
     take(doc, s);
-    return { step, ways: waysFor(doc, room) };
+    return { step, ways: waysFor(doc, size.height - 2 * MARGIN) };
   });
-  const best = pick(tries, (n) => steps[n].price);
   long.remove();
+  return { size, steps, tries, price: (n) => steps[n].price };
+}
 
-  // Again from the start, only as far as was chosen.
-  doc = await make();
-  long = measure(doc, host, size);
-  for (const s of steps.slice(0, best.step + 1)) take(doc, s);
-  const way = waysFor(doc, room).find((w) => w.pages === best.way.pages) ?? best.way;
+/** Lays the bulletin out on sheets in `host`, as was planned: `step` of
+ *  `steps`, and its `way`. Returns the sheets and those with more than fits. */
+export async function layOut(make, host, { size, steps }, { step, way: planned }) {
+  const doc = await make();
+  const room = size.height - 2 * MARGIN;
+  const long = measure(doc, host, size);
+  for (const s of steps.slice(0, step + 1)) take(doc, s);
+  const way = waysFor(doc, room).find((w) => w.pages === planned.pages) ?? planned;
   const parts = partsOf(doc);
   const sheets = [];
   let article = null;
@@ -254,7 +256,6 @@ export async function layOut(make, host, allowed) {
     });
   });
   long.remove();
-  sheets.at(-1).classList.add("last");
   const tooLong = [];
   sheets.forEach((s, i) => {
     const foot = s.getBoundingClientRect().top + MARGIN + room;
@@ -262,5 +263,5 @@ export async function layOut(make, host, allowed) {
     // (A little over is only the space after the last line.)
     if (last.bottom > foot + 12) tooLong.push(i + 1);
   });
-  return { sheets, size, tooLong, steps, step: best.step, loose: tries[0].ways[0].pages };
+  return { sheets, tooLong };
 }

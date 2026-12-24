@@ -237,14 +237,23 @@ beyond what the parish's use of the translation allows.
   * **Page breaks** are chosen for the whole bulletin at once: a title stays
     with its text, a short item is kept whole, the people's answer stays with
     what it answers, and no item leaves only a line or two on a page.
-  * **To save paper** the pages are made as few sheets as they can be. In
-    turn, and only as far as it helps: hymns' and prayers' lines run on (a
-    stroke between a hymn's lines), then a little less space, then smaller
-    text (not under 11 pt). Clear **Run lines on**, **Less space** or
-    **Smaller text** at the top to leave one out; what was done, and the
-    sheets saved, is shown beside the number of pages. The psalms keep their
-    lines. These choices are kept on this computer, and change only these
-    pages: not the Word file or the slides.
+  * **Fit to pages…** says how many pages the text fills and how many are
+    left over on the last sheet, and gives the choices: leave it as it is, or
+    condense it to 12 pages, 8 and so on, each with what would change.
+    Where pages break badly, it also offers the same number of pages with
+    better breaks. One
+    page left over suits a picture; for three, condensing is suggested; two
+    can go either way. **Use this** keeps the choice with the service (save
+    the service as usual).
+  * To condense, only as far as needed: two lines of a hymn or prayer go on
+    one line where both fit (a stroke between a hymn's); then a little less
+    space; then hymns and prayers as paragraphs; then less space again; then
+    smaller text (not under 11 pt). Clear a box in the dialog to leave one of
+    these out. The psalms keep their lines.
+  * **Add a picture…** (PNG or JPEG) puts art on a page left over, before the
+    back page. A picture never adds a sheet: if the text grows into its page,
+    the picture is left out and the window says so.
+  * All this changes only these pages: not the Word file or the slides.
 
 ## The script
 

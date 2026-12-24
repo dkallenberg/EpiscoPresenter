@@ -13,14 +13,28 @@
       <span id="warnings" class="warn"></span>
       <span id="fitted"></span>
       <span class="grow"></span>
-      <span class="fit" title="Used only where it saves a sheet of paper, or keeps an item from breaking badly between pages">To save paper:
-        <label title="The lines of hymns and prayers follow one another instead of each starting a new line"><input type="checkbox" data-fit="lines" /> Run lines on</label>
-        <label title="Less space between items and lines, and music a little smaller"><input type="checkbox" data-fit="space" /> Less space</label>
-        <label title="Down to 11 pt, from 12"><input type="checkbox" data-fit="text" /> Smaller text</label>
-      </span>
+      <button id="fit" class="plain" disabled title="Condense to fewer pages, or put pictures on blank ones">Fit to pages…</button>
       <button id="save" disabled title="A booklet: two pages to each side. Print on both sides, flipping on the short edge, and fold.">Save PDF for printing…</button>
     </div>
     <main id="sheets" class="sheets"></main>
+    <dialog id="fit-dialog" aria-labelledby="fit-title">
+      <h2 id="fit-title">Fit to pages</h2>
+      <p id="fit-now">Measuring the pages…</p>
+      <div id="fit-pages"></div>
+      <h3 id="fit-art-title"></h3>
+      <div id="fit-art"></div>
+      <h3>To condense, in this order as far as needed</h3>
+      <div class="may">
+        <label><input type="checkbox" data-fit="pairs" /> Two lines of a hymn or prayer on one, where they fit</label>
+        <label><input type="checkbox" data-fit="space" /> Less space between items and lines</label>
+        <label><input type="checkbox" data-fit="lines" /> Hymns and prayers as paragraphs</label>
+        <label><input type="checkbox" data-fit="text" /> Smaller text, down to 11 pt</label>
+      </div>
+      <div class="ends">
+        <button id="fit-cancel" type="button" class="plain">Cancel</button>
+        <button id="fit-use" type="button" autofocus>Use this</button>
+      </div>
+    </dialog>
     <script type="module" src="/js/print/main.js"></script>
   </body>
 </html>

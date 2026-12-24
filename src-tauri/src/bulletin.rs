@@ -412,7 +412,7 @@ pub fn set_service_cover_caption(engine: State<'_, Engine>, caption: Option<Stri
 
 /// A picked picture inside the parish library folder: one outside it is
 /// copied into its `media` folder, so every computer can find it.
-fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
+pub(crate) fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
     if file.starts_with(root) {
         return Ok(file.to_path_buf());
     }

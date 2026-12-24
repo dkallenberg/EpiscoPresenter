@@ -113,21 +113,60 @@ export function together(parts) {
   return all.sort((x, y) => x.pages - y.pages);
 }
 
-const sheets = (pages) => Math.ceil(pages / 4);
+/** The pages of the folded sheets that hold `pages`. */
+export const folded = (pages) => Math.ceil(pages / 4) * 4;
 
-/** The best of `tries` (one for each step of tightening, `{ step, ways }`,
- *  the loosest first): the fewest sheets of paper; then the best placed
- *  breaks, with the least tightening. Blank pages cost nothing, so breaks may
- *  use them. */
-export function pick(tries, price) {
-  const fewest = Math.min(...tries.map((t) => sheets(t.ways[0].pages)));
-  let best = null;
+/** The least costly of `tries` (one for each step of tightening,
+ *  `{ step, ways }`, the loosest first) on at most `most` pages. */
+function best(tries, price, most) {
+  let found = null;
   for (const t of tries) {
     for (const way of t.ways) {
-      if (sheets(way.pages) > fewest) continue;
       const cost = way.cost + price(t.step);
-      if (!best || cost < best.cost) best = { step: t.step, way, cost };
+      if (way.pages <= most && (!found || cost < found.cost)) found = { step: t.step, way, cost };
     }
   }
-  return best;
+  return found;
+}
+
+/** What `fit` (`{ pages, art }`: the pages to condense to, none for as it
+ *  falls, and how many pictures there are for blank pages) comes to:
+ *  `{ step, way, pages, art, spare, missed }`: the folded pages, the pictures
+ *  there is room for, the pages the text leaves for them, and whether it
+ *  can't be condensed so far (then as far as it can be). */
+export function plan(tries, price, { pages = null, art = 0 } = {}) {
+  const loose = folded(tries[0].ways[0].pages);
+  const least = folded(Math.min(...tries.map((t) => t.ways[0].pages)));
+  const missed = Boolean(pages) && least > pages;
+  const most = pages ? Math.min(loose, Math.max(pages, least)) : loose;
+  // Nothing is tightened unless it was asked for: to save a sheet, or, for as
+  // many pages as there are anyway, to break them better.
+  const from = pages && pages <= loose ? tries : tries.slice(0, 1);
+  let made = best(from, price, most);
+  const spare = most - tries.find((t) => t.step === made.step).ways[0].pages;
+  const shown = Math.min(art, spare);
+  if (shown) made = best(from, price, most - shown);
+  return { step: made.step, way: made.way, pages: most, art: shown, spare, missed };
+}
+
+/** How much better the breaks must be to offer tightening for them alone. */
+const BETTER = 40;
+
+/** The choices there are: as it falls; the same pages, tightened, where they
+ *  break much better so; then each number of pages it can be
+ *  condensed to, each `{ to, ...plan }`; `tooFew`: the next number down, which
+ *  it can't be, and `least`, the pages it needs at the smallest. `suggested`:
+ *  the choice for the pages left blank: three are condensed away and one
+ *  takes a picture; two may go either way (none suggested). */
+export function choices(tries, price) {
+  const asIs = { to: null, ...plan(tries, price) };
+  const cost = (c) => c.way.cost + price(c.step);
+  const same = { to: asIs.pages, ...plan(tries, price, { pages: asIs.pages }) };
+  const list = cost(same) < cost(asIs) - BETTER ? [asIs, same] : [asIs];
+  const least = Math.min(...tries.map((t) => t.ways[0].pages));
+  let to = asIs.pages - 4;
+  for (; to >= least; to -= 4) list.push({ to, ...plan(tries, price, { pages: to }) });
+  const fewer = list.find((c) => c.pages < asIs.pages);
+  const suggested = asIs.spare === 2 && fewer ? null : asIs.spare === 3 && fewer ? fewer : asIs;
+  return { list, tooFew: to > 0 ? to : null, least, suggested };
 }

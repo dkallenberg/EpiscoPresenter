@@ -16,7 +16,9 @@ test("a page is half the sheet, in whole CSS pixels", () => {
   assert.deepEqual(size("letter"), { width: 528, height: 816 });
 });
 
-const { choose, pick, places, together } = await import("/js/print/breaks.js");
+const { choices, choose, places, plan, together } = await import("/js/print/breaks.js");
+
+const { pairing, saysOf, stepsFor } = await import("/js/print/tighten.js");
 
 /** Items of lines 20 high, a title kept with the first, one under another. */
 function stack(counts) {
@@ -48,13 +50,64 @@ test("a title is never left at the foot of a page", () => {
   assert.ok(!breaksOf([19, 30], 400).includes(20));
 });
 
-test("the fewest sheets, then the best breaks with the least tightening", () => {
-  const way = (pages, cost) => ({ pages, cost, breaks: [] });
-  const price = (n) => n * 10;
-  // The second step saves a sheet; the third only costs.
-  assert.equal(pick([{ step: 0, ways: [way(5, 0)] }, { step: 1, ways: [way(4, 50)] }, { step: 2, ways: [way(4, 45)] }], price).step, 1);
-  // Blank pages are there anyway: better breaks may use them.
-  assert.equal(pick([{ step: 0, ways: [way(2, 90), way(3, 5)] }], price).way.pages, 3);
+const way = (pages, cost = 0) => ({ pages, cost, breaks: [] });
+const price = (n) => n * 10;
+/** Tries needing these numbers of pages, a step of tightening each. */
+const tries = (...pages) => pages.map((p, step) => ({ step, ways: [way(p, 5), way(p + 1, 1)] }));
+
+test("nothing is tightened unless fewer pages were chosen", () => {
+  const as = plan(tries(13, 12, 8), price);
+  assert.deepEqual([as.step, as.pages, as.spare, as.way.pages], [0, 16, 3, 14]);
+  assert.deepEqual([plan(tries(13, 12, 8), price, { pages: 12 }).step, plan(tries(13, 12, 8), price, { pages: 8 }).step], [1, 2]);
+  // Chosen before the text grew: as far as it can be, and said so.
+  const missed = plan(tries(17, 13, 12), price, { pages: 8 });
+  assert.deepEqual([missed.pages, missed.missed], [12, true]);
+  // Shorter now than was asked: left as it falls.
+  assert.deepEqual([plan(tries(7, 6), price, { pages: 12 }).step, plan(tries(7, 6), price, { pages: 12 }).pages], [0, 8]);
+});
+
+test("pictures take blank pages, never another sheet", () => {
+  const one = plan(tries(13), price, { art: 3 });
+  assert.deepEqual([one.art, one.way.pages], [3, 13]);
+  assert.equal(plan(tries(15), price, { art: 3 }).art, 1);
+  assert.equal(plan(tries(16), price, { art: 1 }).art, 0);
+});
+
+test("one blank page takes a picture, three are condensed, two go either way", () => {
+  const to = (...pages) => {
+    const { list, suggested, tooFew } = choices(tries(...pages), price);
+    return [list.map((c) => c.to), suggested && suggested.to, tooFew];
+  };
+  assert.deepEqual(to(11, 8), [[null, 8], null, 4]);
+  assert.equal(choices(tries(11, 8), price).suggested.to, null); // as it falls
+  assert.deepEqual(to(13, 12, 9), [[null, 12], 12, 8]);
+  assert.equal(choices(tries(14, 12), price).suggested, null); // neither
+  assert.deepEqual(to(12, 10, 8), [[null, 8], null, 4]); // 12 to 8
+  assert.equal(choices(tries(13), price).suggested.to, null); // can't be
+});
+
+test("the same pages, tightened, are offered where they break much better", () => {
+  const bad = [{ step: 0, ways: [way(12, 200)] }, { step: 1, ways: [way(12, 5)] }];
+  const { list } = choices(bad, price);
+  assert.deepEqual(list.map((c) => [c.to, c.step]), [[null, 0], [12, 1]]);
+  bad[1].ways[0].cost = 180;
+  assert.equal(choices(bad, price).list.length, 1);
+});
+
+test("two lines are made one only where both fit", () => {
+  const lines = (...w) => w.map((width) => ({ width, room: 100 }));
+  assert.deepEqual(pairing(lines(40, 40, 40, 40), 10), [0, 2]);
+  assert.deepEqual(pairing(lines(60, 60, 30, 30), 10), [1]);
+  assert.deepEqual(pairing(lines(40, Infinity, 40), 10), []);
+});
+
+test("parts that each start a page are put together", () => {
   const all = together([[way(1, 0)], [way(3, 9), way(4, 2)], [way(1, 0)]]);
   assert.deepEqual(all.map((w) => [w.pages, w.cost]), [[5, 9], [6, 2]]);
+});
+
+test("what was done is said once", () => {
+  const steps = stepsFor(["text"]);
+  assert.deepEqual(saysOf(steps, 0), []);
+  assert.deepEqual(saysOf(steps, steps.length - 1), ["hymns as paragraphs", "prayers as paragraphs", "less space"]);
 });

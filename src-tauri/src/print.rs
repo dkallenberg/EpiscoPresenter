@@ -11,7 +11,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use episco_core::booklet;
-use episco_core::bulletin::DocKind;
+use episco_core::bulletin::{BulletinFit, DocKind};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::engine::Engine;
@@ -55,6 +55,34 @@ pub async fn print_pick(app: AppHandle, engine: State<'_, Engine>) -> CmdResult<
     let _ = std::fs::create_dir_all(&dir);
     let name = format!("{} (booklet, trial).pdf", crate::bulletin::file_stem(&service, DocKind::Bulletin));
     Ok(crate::commands::pick_save_path(&app, "PDF", "pdf", &name, Some(&dir)))
+}
+
+/// Asks for a picture for a blank page, and keeps it in the parish library.
+/// `None` if cancelled.
+#[tauri::command]
+pub async fn print_pick_art(app: AppHandle) -> CmdResult<Option<String>> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Choose a picture for a blank page")
+        .add_filter("Picture", &["png", "jpg", "jpeg", "PNG", "JPG", "JPEG"])
+        .blocking_pick_file();
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else { return Ok(None) };
+    let root = crate::storage::local_root(&app)?;
+    let path = crate::bulletin::into_library(&root, &path)?.to_string_lossy().into_owned();
+    crate::sync::soon();
+    Ok(Some(episco_core::portable::to_portable(&path, &root).unwrap_or(path)))
+}
+
+/// Keeps with the service how its bulletin is made to fit its pages.
+#[tauri::command]
+pub fn print_set_fit(engine: State<'_, Engine>, fit: BulletinFit) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        s.bulletin_fit = (fit != BulletinFit::default()).then_some(fit);
+        s.modified = true;
+        Ok(())
+    })
 }
 
 /// Saves the window's pages, each `width` × `height` CSS pixels, as a
