@@ -25,6 +25,7 @@ mod library;
 mod library_edit;
 mod made;
 mod media;
+mod musiclines;
 mod occasions;
 mod office;
 mod pdf;

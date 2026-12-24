@@ -113,6 +113,13 @@
 .doc .prose { text-align: justify; margin: 0 0 0.4em; }
 .doc .music { text-align: center; margin: 0.3em 0; }
 .doc .music img { max-width: 100%; }
+/* A picture of music in its lines, so a page can end between them: each a
+   window on the same picture, close under the last. */
+.doc .music.part { margin: 0; }
+.doc .music.part.first { margin-top: 0.3em; }
+.doc .music.part.last { margin-bottom: 0.3em; }
+.doc .music-line { display: block; position: relative; max-width: 100%; margin: 0 auto; overflow: hidden; }
+.doc .music-line img { position: absolute; left: 0; width: 100%; max-width: none; height: auto; }
 .doc hr.page-break { border: 0; border-top: 2px dashed #c9c4b5; margin: 0.4in -0.75in; }
 /* Where the printed pages break (pages.js): the page's own break takes no
    room, the space to the foot of a page is left blank, and a line across

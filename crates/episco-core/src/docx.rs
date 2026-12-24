@@ -15,7 +15,7 @@ use std::path::Path;
 use zip::write::SimpleFileOptions;
 
 use crate::backpage::BackPage;
-use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, ParishInfo, Piece, Run};
+use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, MusicLines, ParishInfo, Piece, Run};
 
 /// Layout numbers for one kind of document (twentieths of a point).
 struct Page {
@@ -90,6 +90,9 @@ impl Page {
         }
     }
 }
+
+/// EMU (Word's unit for drawings) to the twip.
+const EMU: u64 = 635;
 
 /// A picture to embed.
 struct Media {
@@ -275,25 +278,52 @@ impl Writer<'_> {
             w = (u64::from(w) * u64::from(max_h) / u64::from(h)) as u32;
             h = max_h;
         }
-        let (cx, cy) = (u64::from(w) * 635, u64::from(h) * 635);
-        self.media.push(Media { name: name.clone(), bytes });
-        let rid = format!("rIdImg{n}");
-        Some((
-            format!(
-                "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
-<wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{n}\" name=\"Picture {n}\"/>\
+        self.media.push(Media { name, bytes });
+        Some((self.drawing(n, 0, w, u64::from(h) * EMU, ""), w, h))
+    }
+
+    /// A run showing the picture `media` (numbered from 1), `w` twips wide
+    /// and `cy` EMU tall; `crop` the part of it shown (none: all).
+    fn drawing(&self, media: usize, part: usize, w: u32, cy: u64, crop: &str) -> String {
+        let cx = u64::from(w) * EMU;
+        let name = &self.media[media - 1].name;
+        let id = if part == 0 { media } else { media * 1000 + part };
+        format!(
+            "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
+<wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{id}\" name=\"Picture {id}\"/>\
 <a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">\
 <a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
 <pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
-<pic:nvPicPr><pic:cNvPr id=\"{n}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr>\
-<pic:blipFill><a:blip r:embed=\"{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
+<pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr>\
+<pic:blipFill><a:blip r:embed=\"rIdImg{media}\"/>{crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
 <pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
 <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>\
 </wp:inline></w:drawing></w:r>"
-            ),
-            w,
-            h,
-        ))
+        )
+    }
+
+    /// A picture of music, each of its lines a paragraph, so that a page
+    /// can end between any two: the same size as whole, and no space
+    /// between. The picture is in the file once, each line a crop of it.
+    fn music_lines(&mut self, path: &Path, max_w: u32, max_h: u32, lines: &MusicLines) {
+        let Some((_, w, h)) = self.picture(path, max_w, max_h, false) else { return };
+        let media = self.media.len();
+        let tall = u64::from(lines.height);
+        let at = |row: u32, whole: u64| u64::from(row) * whole / tall;
+        let rows = lines.rows();
+        for (i, &(from, to)) in rows.iter().enumerate() {
+            let crop = format!("<a:srcRect t=\"{}\" b=\"{}\"/>", at(from, 100_000), 100_000 - at(to, 100_000));
+            let cy = u64::from(h) * EMU;
+            let x = self.drawing(media, i + 1, w, at(to, cy) - at(from, cy), &crop);
+            // The smallest type, or its depth below the line shows as a gap.
+            let x = x.replacen("<w:r>", "<w:r><w:rPr><w:sz w:val=\"2\"/></w:rPr>", 1);
+            let before = if i == 0 { "" } else { " w:before=\"0\"" };
+            let after = if i + 1 == rows.len() { "" } else { " w:after=\"0\"" };
+            let ppr = format!(
+                "<w:spacing{before}{after} w:line=\"240\" w:lineRule=\"auto\"/><w:rPr><w:sz w:val=\"2\"/></w:rPr>"
+            );
+            self.para("Picture", &ppr, &x);
+        }
     }
 
     fn rubric_props(&self) -> String {
@@ -369,6 +399,9 @@ impl Writer<'_> {
             Piece::Prose { runs } => {
                 let x: String = runs.iter().map(|r| run_xml(r, "")).collect();
                 self.para("Prose", "", &x);
+            }
+            Piece::Image { path, lines: Some(l), .. } => {
+                self.music_lines(path, page.text, (page.height - 2 * page.margin) / 2, l)
             }
             Piece::Image { path, .. } => {
                 if let Some(x) = self.image(path, page.text, (page.height - 2 * page.margin) / 2) {
@@ -922,6 +955,34 @@ mod tests {
         assert!(hymn.contains("w:hanging=\"0\""), "{hymn}");
         let psalm = verse(true);
         assert!(psalm.contains("w:hanging=\"360\""), "{psalm}");
+    }
+
+    #[test]
+    fn lines_of_music_are_crops_of_one_picture() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend(1000u32.to_be_bytes());
+        png.extend(300u32.to_be_bytes());
+        let file = std::env::temp_dir().join(format!("episco-lines-{}.png", std::process::id()));
+        std::fs::write(&file, png).unwrap();
+        let page = Page::for_kind(DocKind::Bulletin, BulletinPaper::Tabloid);
+        let write = |lines| {
+            let mut w = Writer { page: &page, body: String::new(), media: Vec::new() };
+            w.piece(&Piece::Image { path: file.clone(), alt: String::new(), lines });
+            assert_eq!(w.media.len(), 1);
+            let tall: u64 = w
+                .body
+                .split("<wp:extent ")
+                .skip(1)
+                .map(|x| x.split("cy=\"").nth(1).unwrap().split('"').next().unwrap().parse::<u64>().unwrap())
+                .sum();
+            (w.body.matches("<w:p>").count(), tall, w.body)
+        };
+        let (whole, height, _) = write(None);
+        let (parts, sum, body) = write(Some(MusicLines { width: 1000, height: 300, cuts: vec![90, 201] }));
+        let _ = std::fs::remove_file(&file);
+        assert_eq!((whole, parts), (1, 3));
+        assert_eq!(sum, height, "as tall as the whole");
+        assert!(body.contains("<a:srcRect t=\"30000\" b=\"33000\"/>"), "{body}");
     }
 
     #[test]
