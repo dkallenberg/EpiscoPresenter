@@ -1,5 +1,5 @@
 # The tests, for every pull request and every change to main or a branch for
-# the next build (v0.3.2-beta.5). "Build installers" runs them too, before it
+# the next build (v0.3.2-beta.6). "Build installers" runs them too, before it
 # builds anything.
 name: Tests
 
