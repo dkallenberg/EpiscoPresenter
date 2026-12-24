@@ -167,8 +167,8 @@ beyond what the parish's use of the translation allows.
   the parish's usual one.
 * The service starts on the first page, under the title, in Garamond 12 pt
   with half-inch margins (unless the cover is a title page, below).
-* **The header image and cover** have their own window, and **the back
-  page** is in Service settings: both are below.
+* **The header image and cover** and **the back page** are in **⚙ Settings →
+  Service settings → Bulletin**: both are below.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -206,9 +206,10 @@ beyond what the parish's use of the translation allows.
 
 Point at the header at the top of the bulletin (the picture, title, day and
 date) and click **Edit header image and cover…**. The window that opens is
-for this service only; **Save** puts its choices on the bulletin.
+for this service only; **Save** puts its choices on the bulletin. The
+same choices are in **⚙ Settings → Service settings → Bulletin**.
 
-* **Picture**: **Choose…** uses a different picture in place of the parish
+* **Header image**: **Choose…** uses a different picture in place of the parish
   logo (PNG or JPEG). It opens the media library, showing the pictures
   tagged **#CoverArt** (click the chip to see them all); **Import…** there
   adds PNG or JPEG pictures to the library already tagged #CoverArt.
@@ -309,7 +310,8 @@ page. Its tabs:
 The bulletin's last page is the parish's back page from Word, if Parish
 details → Bulletin has one (**Back page from a Word file**); without one,
 the welcome and contact details made from Parish details. Each service can
-change this in **⚙ Settings → Service settings → Bulletin back page**:
+change this in **⚙ Settings → Service settings → Bulletin**, under
+**Bulletin back page**:
 
 * **The parish's** (the usual).
 * **A Word file for this service…**: a page laid out in Word

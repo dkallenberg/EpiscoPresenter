@@ -119,6 +119,45 @@ export function slideSummary(slide) {
   return "";
 }
 
+/**
+ * Tabs for a dialog box: `list` is [[key, label, pane]], one pane showing
+ * at a time (the others hidden, keeping what was typed in them). The arrow
+ * keys move between the tabs. Returns the row of tabs and `show(key)`.
+ */
+export function tabbed(list, start = list[0][0]) {
+  const show = (key) => {
+    list.forEach(([k, , pane], i) => {
+      const on = k === key;
+      buttons[i].classList.toggle("active", on);
+      buttons[i].setAttribute("aria-selected", String(on));
+      buttons[i].tabIndex = on ? 0 : -1;
+      pane.hidden = !on;
+    });
+  };
+  const buttons = list.map(([key, label, pane]) => {
+    pane.setAttribute("role", "tabpanel");
+    pane.setAttribute("aria-label", label);
+    return el("button", { type: "button", role: "tab", onclick: () => show(key) }, label);
+  });
+  const bar = el(
+    "div.seg.dialog-tabs",
+    {
+      role: "tablist",
+      onkeydown: (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const i = (buttons.indexOf(e.target) + step + list.length) % list.length;
+        show(list[i][0]);
+        buttons[i].focus();
+      },
+    },
+    buttons,
+  );
+  show(list.some(([k]) => k === start) ? start : list[0][0]);
+  return { bar, show };
+}
+
 // ---------- tiny pub/sub app context ----------
 export const app = {
   snap: null,

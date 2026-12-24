@@ -1,6 +1,7 @@
-// The bulletin's cover: pointing at the header of the Bulletin's preview
-// shows a button, which opens a dialog box with this service's picture,
-// where it goes, its size and its caption.
+// The bulletin's cover: this service's picture, where it goes, its size and
+// its caption. They are in Service settings → Bulletin, and in a dialog box
+// of their own, opened by the button that shows on pointing at the header
+// of the Bulletin's preview.
 
 import { assetUrl } from "/js/bridge.js";
 import { app, call, el } from "/js/control/util.js";
@@ -24,9 +25,23 @@ export function addCoverButton(page) {
 
 /** The header image and cover dialog, for the open service. */
 export async function openCover() {
+  const cover = await coverFields();
+  if (!cover) return;
+  popup({
+    title: "Header image and cover",
+    about: "For this service's bulletin; also in Service settings → Bulletin. The parish's logo and its usual cover are in Parish details.",
+    help: "Bulletin-and-Script#the-header-image-and-cover",
+    body: cover.nodes,
+    save: cover.save,
+  });
+}
+
+/** The open service's cover: its fields (`nodes`), and `save()`, which
+ *  keeps what changed and resolves false if something was refused. */
+export async function coverFields() {
   const parish = (await call("parish_get")) ?? {};
   const s = app.service;
-  if (!s) return;
+  if (!s) return null;
   const usual = parish.cover_layout ?? "above";
   const was = { layout: s.cover_layout ?? usual, size: s.cover_size ?? "medium", caption: s.cover_caption ?? "", image: s.cover_image ?? null };
   let image = was.image;
@@ -65,18 +80,15 @@ export async function openCover() {
   };
   show();
 
-  popup({
-    title: "Header image and cover",
-    about: "For this service's bulletin. The parish's logo and its usual cover are in Parish details.",
-    help: "Bulletin-and-Script#the-header-image-and-cover",
-    body: [
-      el("div.field", {}, el("span", {}, "Picture (PNG or JPEG)"), el("div.parish-logo-row", {}, thumb, name, choose, reset)),
+  return {
+    nodes: [
+      el("div.field", {}, el("span", {}, "Header image (PNG or JPEG)"), el("div.parish-logo-row", {}, thumb, name, choose, reset)),
       field("Where it goes", layout),
       sizeField,
       captionField,
     ],
     save: async () => {
-      // Only what changed; stays open if one is refused (call says why).
+      // Only what changed (call says why one is refused).
       const ok = async (done) => (await done) !== undefined;
       if (image !== was.image && !(await ok(image ? call("set_service_cover_image", { path: image }) : call("clear_service_cover_image")))) return false;
       if (layout.value !== was.layout && !(await ok(call("set_service_cover", { layout: layout.value === usual ? null : layout.value })))) return false;
@@ -84,5 +96,5 @@ export async function openCover() {
       if (caption.value !== was.caption && !(await ok(call("set_service_cover_caption", { caption: caption.value.trim() || null })))) return false;
       return true;
     },
-  });
+  };
 }

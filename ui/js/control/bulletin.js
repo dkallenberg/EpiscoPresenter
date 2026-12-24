@@ -10,7 +10,7 @@
 // edit is written back to the item, so the slides change with it.
 
 import { assetUrl, listen } from "/js/bridge.js";
-import { HONORIFICS, app, call, debounce, el, toast, helpLink } from "/js/control/util.js";
+import { HONORIFICS, app, call, debounce, el, tabbed, toast, helpLink } from "/js/control/util.js";
 import { editMusic, musicStyle, musicText, needsNaming } from "/js/control/prelude.js";
 import { undoButtons } from "/js/control/undo.js";
 import { DAYS, regularEditor } from "/js/control/regular.js";
@@ -803,7 +803,7 @@ async function exportPdf(kind, prayersOnly = false) {
   toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
 }
 
-/** Service settings → Back page: the parish's Word file (Parish details),
+/** Service settings → Bulletin → back page: the parish's Word file (Parish details),
  *  a Word file for this service only, or none (made from the parish
  *  details). Each choice is kept at once. */
 export function backPageSetting() {
@@ -928,17 +928,10 @@ export async function openParish(pane = "main") {
   };
   renderStaff();
   // Tabs: the parish, its bulletin, its services, the people.
-  const tabs = el("div.seg.parish-tabs");
+  const tabs = el("div");
   const PANES = [["main", "Parish"], ["bulletin", "Bulletin"], ["services", "Services"], ["staff", "Staff & preachers"], ["prayers", "Prayer list"]];
   // The prayer list's settings (prayerlist.js).
   const prayerPane = await prayerSettingsPane(info.prayer_list);
-  const showPane = (k) => {
-    tabs.replaceChildren(...PANES.map(([key, label]) => el(`button${key === k ? ".active" : ""}`, { onclick: () => showPane(key) }, label)));
-    for (const [key] of PANES) {
-      const pane = overlay.querySelector(`.parish-${key}`);
-      if (pane) pane.hidden = key !== k;
-    }
-  };
   const overlay = el(
     "div.modal-overlay",
     { onmousedown: (e) => e.target === overlay && overlay.remove() },
@@ -987,7 +980,7 @@ export async function openParish(pane = "main") {
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
-          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings." },
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Bulletin." },
           el("span", {}, "Back page from a Word file (.docx)"),
           el(
             "div.parish-logo-row",
@@ -1057,7 +1050,7 @@ export async function openParish(pane = "main") {
   showLogo();
   showBack();
   document.body.append(overlay);
-  showPane(pane);
+  tabs.replaceWith(tabbed(PANES.map(([key, label]) => [key, label, overlay.querySelector(`.parish-${key}`)]), pane).bar);
   if (pane === "main") f.name.focus();
 }
 

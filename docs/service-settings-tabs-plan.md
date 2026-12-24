@@ -1,6 +1,6 @@
 # Plan: Service settings in tabs
 
-Status: **proposed**, not built.
+Status: **built**, with five tabs (see *Changed as built* at the end).
 
 **⚙ Settings → Service settings…** (`openServiceSettings` in
 `ui/js/control/looks.js`) is one long column of some two dozen settings, in
@@ -66,11 +66,11 @@ settings → Screens → Announcements deck**.
 
 Step 1 can go in by itself; steps 2 to 4 belong together. No Rust changes.
 
-## To decide
+## Changed as built
 
-1. **Four tabs, or five** with Bulletin on its own? *Suggested: four, until
-   Paper or Service time move here.*
-2. **Should the back page wait for Save** like the rest? It is more
-   consistent, but choosing a Word file changes the service in the same
-   step today, so it needs a small Rust change. *Suggested: not now; the
-   line above says what happens.*
+* **Five tabs**: Service, Texts, **Music**, **Bulletin** and Screens.
+* **The header image and cover are in the Bulletin tab too**, above the back
+  page, as well as in the dialog opened from the bulletin's header. Both use
+  `coverFields()` (`ui/js/control/cover.js`). In Service settings they wait
+  for its Save.
+* The back page still changes at once, and its tab says so.

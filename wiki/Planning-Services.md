@@ -47,8 +47,21 @@ Both share these settings, which are remembered for next time:
 | **Prayers of the People** | Forms I–VI, the Rite I prayer, *usual for the rite*, or the parish's own (see [Library and media](Library-and-Media#the-parishs-own-prayers-of-the-people-and-eucharistic-prayers)). |
 | **Eucharistic Prayer** | *Dialogue and Sanctus only*, or a whole prayer: A–D (Rite II), I or II (Rite I), or the parish's own. A whole prayer includes the Sanctus and the Proper Preface. |
 
-All of these can be changed later for one service in **⚙ Settings →
-Service settings**.
+All of these except **Starting from** can be changed later for one service
+in **⚙ Settings → Service settings**. Its tabs:
+
+* **Service**: title, date, season, colour, and whether a bishop presides
+  and a deacon serves.
+* **Texts**: rite, readings track, Bible, the Prayers of the People, the
+  Eucharistic Prayer, the Proper Preface, and adding Holy Baptism, the
+  Renewal of Baptismal Vows or Confirmation.
+* **Music**: the prelude and postlude.
+* **Bulletin**: the header image and cover, and the back page.
+* **Screens**: the announcements deck, the background set and the stream
+  key colour.
+
+**Save** keeps the changes on every tab. The back page and **Add** (Holy
+Baptism and the others) change the service at once; Undo puts them back.
 
 ### What a new service contains
 

@@ -209,7 +209,7 @@ with a blue key.
 ## Checking a picture
 
 The generator may not place things to the exact pixel. Before using a
-picture, open a test service, choose the set for it (**Service settings →
+picture, open a test service, choose the set for it (**Service settings → Screens →
 Background set**), and step through a prayer, a reading, a psalm, a hymn
 and the welcome on both screens. The text must sit inside its panel, and
 the stream's key colour must key out cleanly.
