@@ -3,10 +3,11 @@
 // What is on the screen is what is printed: the PDF is made of these sheets
 // (src-tauri/src/print.rs).
 //
-// Pages are filled as Word fills them: an item's line and a section's heading
-// keep with what follows them; a paragraph that does not fit is split between
-// lines, at least two on each page; anything else starts the next page.
+// First everything is measured on one long page; breaks.js chooses where the
+// pages end, and tighten.js makes it take less room where that saves paper.
 
+import { choose, pick, places, together } from "/js/print/breaks.js";
+import { stepsFor, take } from "/js/print/tighten.js";
 import { layoutColumns } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
 
@@ -23,17 +24,18 @@ export function pageSize(doc) {
 /** How many blank pages make `pages` a whole number of folded sheets. */
 export const blanksFor = (pages) => Math.ceil(pages / 4) * 4 - pages;
 
-/** The pieces the pages are filled with, in order; `path`: the elements
- *  (an item, the back page) each is in. */
-function pieces(doc) {
-  const out = [];
+/** The bulletin's parts, each starting a new page, as the pieces its pages are
+ *  filled with, in order; `path`: the elements (an item, the back page) each
+ *  is in. */
+function partsOf(doc) {
+  const parts = [[]];
   const add = (n, path) => {
-    if (n.matches("hr.page-break")) return out.push({ newPage: true });
-    if (n.matches("footer.back")) out.push({ newPage: true });
+    if (n.matches("hr.page-break")) return parts.push([]);
+    if (n.matches("footer.back")) parts.push([]);
     if (n.matches("section.entry, footer.back, .back .contact")) {
       return [...n.children].forEach((c) => add(c, [...path, n]));
     }
-    out.push({
+    parts.at(-1).push({
       el: n,
       path,
       keep: n.matches("p.line, h2"),
@@ -41,7 +43,9 @@ function pieces(doc) {
     });
   };
   [...doc.children].forEach((n) => add(n, []));
-  return out;
+  // Empty lines at the end of a part (as Word has after a table): no page for them.
+  for (const p of parts) while (p.length && isBlank(p.at(-1))) p.pop();
+  return parts.filter((p) => p.length);
 }
 
 /** Whether a piece prints nothing: an empty line. */
@@ -58,6 +62,9 @@ function linesOf(box) {
     if (t.parentElement.closest(".tail")) continue; // beside the last line
     for (let i = 0; i < t.length; i++) {
       if (/\s/.test(t.data[i])) continue;
+      // A line starts only after a space or a dash (looked at no closer: a
+      // long bulletin has many letters).
+      if (i && !/[\s\u200b/\u2010-\u2014-]/.test(t.data[i - 1])) continue;
       range.setStart(t, i);
       range.setEnd(t, i + 1);
       const r = range.getBoundingClientRect();
@@ -75,13 +82,14 @@ function linesOf(box) {
   return lines;
 }
 
-/** Splits a paragraph at the last line above `foot`. Returns what is left
- *  of it, for the next page, or null if it should go over whole. */
-function split(el, foot) {
-  const box = el.querySelector(":scope > .said") ?? el;
+/** The box a piece's words are in, beside its speaker or number. */
+const wordsOf = (el) => el.querySelector(":scope > .said") ?? el;
+
+/** Splits a paragraph after its first `here` lines. Returns what is left of
+ *  it, for the next page. */
+function split(el, here) {
+  const box = wordsOf(el);
   const lines = linesOf(box);
-  const here = Math.min(lines.filter((l) => l.foot <= foot + 0.5).length, lines.length - 2);
-  if (here < 2) return null;
   const at = lines[here];
   const ln = at.node.parentElement.closest(".ln");
   // In the middle of a line of verse or prose, not at one of its own breaks.
@@ -121,15 +129,86 @@ function brokenBefore(box, at) {
   return !after.trim();
 }
 
-/** Lays `doc` (the bulletin's article, its pictures loaded) out on sheets in
- *  `host`. Returns the sheets, their size, and those with more than fits. */
-export function layOut(doc, host) {
+/** Lays `doc` out on one long page in `host` and measures it. */
+function measure(doc, host, size) {
+  const long = document.createElement("div");
+  long.className = "sheet measuring";
+  long.style.width = `${size.width}px`;
+  long.append(doc);
+  host.append(long);
+  if (doc.querySelector(".cover")) {
+    fitCoverPicture(doc);
+    fitCoverCaption(doc);
+  }
+  return long;
+}
+
+/** The ways to lay out `doc`, as it stands, for each number of pages. */
+function waysFor(doc, room) {
+  const first = doc.querySelector(".entry") ?? doc;
+  const line = parseFloat(getComputedStyle(first).lineHeight) || 20;
+  if (doc.querySelector(".bk-cols")) layoutColumns(doc, room);
+  return together(
+    partsOf(doc).map((part) => {
+      const itemOf = new Map();
+      const items = [];
+      const pieces = part.map((p) => {
+        const r = p.el.getBoundingClientRect();
+        const outer = p.path[0];
+        if (outer && !itemOf.has(outer)) {
+          itemOf.set(outer, items.length);
+          items.push({ top: r.top, bottom: r.bottom });
+        }
+        const item = outer ? itemOf.get(outer) : null;
+        if (item != null) items[item].bottom = Math.max(items[item].bottom, r.bottom);
+        const stanza = p.el.matches(".verse");
+        let lines = null;
+        if (p.split && r.height > 3.5 * line) {
+          const all = linesOf(wordsOf(p.el));
+          lines = all.slice(1).map((l, i) => ({ foot: all[i].foot, head: l.top - Math.max(0, line - l.height) / 2 }));
+        }
+        return {
+          top: r.top,
+          bottom: r.bottom,
+          item,
+          keep: p.keep,
+          rubric: p.el.matches(".rubric"),
+          stanza,
+          whole: stanza || (p.el.matches(".speech") && r.height < 6.5 * line),
+          answer: p.el.matches(".speech") && /^(People|All|Response)$/i.test(p.el.querySelector(".who")?.textContent.trim() ?? "") && r.height < 2.5 * line,
+          lines,
+        };
+      });
+      return choose(places(pieces, items, line, room), room);
+    }),
+  );
+}
+
+/** Lays the bulletin out on sheets in `host`. `make` gives it anew each time,
+ *  its pictures loaded; `allowed`: what may be done to save paper
+ *  (tighten.js). Returns the sheets, their size, those with more than fits,
+ *  and what was done. */
+export async function layOut(make, host, allowed) {
+  const steps = stepsFor(allowed);
+  let doc = await make();
   const size = pageSize(doc);
   const room = size.height - 2 * MARGIN;
+  let long = measure(doc, host, size);
+  const tries = steps.map((s, step) => {
+    take(doc, s);
+    return { step, ways: waysFor(doc, room) };
+  });
+  const best = pick(tries, (n) => steps[n].price);
+  long.remove();
+
+  // Again from the start, only as far as was chosen.
+  doc = await make();
+  long = measure(doc, host, size);
+  for (const s of steps.slice(0, best.step + 1)) take(doc, s);
+  const way = waysFor(doc, room).find((w) => w.pages === best.way.pages) ?? best.way;
+  const parts = partsOf(doc);
   const sheets = [];
-  const tooLong = [];
   let article = null;
-  let placed = [];
   const from = new WeakMap(); // an item's part on a page → the item
   const newSheet = () => {
     const sheet = document.createElement("div");
@@ -138,13 +217,12 @@ export function layOut(doc, host) {
     sheet.style.height = `${size.height}px`;
     article = doc.cloneNode(false);
     sheet.append(article);
-    host.append(sheet);
+    long.before(sheet);
     sheets.push(sheet);
-    placed = [];
   };
-  const place = (p) => {
+  const place = (el, path) => {
     let into = article;
-    for (const outer of p.path) {
+    for (const outer of path) {
       let part = into.lastElementChild;
       if (!part || from.get(part) !== outer) {
         part = outer.cloneNode(false);
@@ -153,67 +231,36 @@ export function layOut(doc, host) {
       }
       into = part;
     }
-    into.append(p.el);
-    placed.push(p);
+    into.append(el);
   };
-  const takeBack = () => {
-    const p = placed.pop();
-    let outer = p.el.parentElement;
-    p.el.remove();
-    while (outer !== article && !outer.childElementCount) {
-      const up = outer.parentElement;
-      outer.remove();
-      outer = up;
-    }
-    return p;
-  };
-
-  const queue = pieces(doc);
-  newSheet();
-  while (queue.length) {
-    const p = queue.shift();
-    if (p.newPage) {
-      if (placed.length) newSheet();
-      continue;
-    }
-    place(p);
-    if (p.el.matches(".cover")) {
-      fitCoverPicture(article);
-      fitCoverCaption(article);
-    }
-    if (p.el.querySelector?.(".bk-cols") || p.el.matches(".bk-cols")) layoutColumns(article, room);
-    const foot = article.getBoundingClientRect().top + room;
-    if (p.el.getBoundingClientRect().bottom <= foot + 0.5) continue;
-    // Only empty lines left (as Word has after a table): no page for them.
-    if ([p, ...queue].every(isBlank)) {
-      takeBack();
-      break;
-    }
-    if (p.split) {
-      const rest = split(p.el, foot);
-      if (rest) {
-        newSheet();
-        queue.unshift({ ...p, el: rest });
-        continue;
-      }
-    }
-    if (placed.length === 1) {
-      // Longer than a page by itself: what is over is cut off.
-      tooLong.push(sheets.length);
-      if (queue.length && !queue.every(isBlank)) newSheet();
-      continue;
-    }
-    // Over to the next page, with the lines that keep with it (unless
-    // they are the whole of this one).
-    let n = 1;
-    while (n < placed.length && placed.at(-1 - n).keep) n++;
-    if (n === placed.length) n = 1;
-    const over = [];
-    while (n--) over.unshift(takeBack());
-    queue.unshift(...over);
+  parts.forEach((part, i) => {
     newSheet();
-  }
-  if (sheets.length > 1 && !placed.length) sheets.pop().remove();
+    const breaks = [...way.ways[i].breaks];
+    part.forEach((p, n) => {
+      let el = p.el;
+      let done = 0; // its lines on the pages before
+      if (breaks[0]?.piece === n && !breaks[0].line) {
+        breaks.shift();
+        newSheet();
+      }
+      place(el, p.path);
+      while (breaks[0]?.piece === n) {
+        const { line } = breaks.shift();
+        el = split(el, line - done);
+        done = line;
+        newSheet();
+        place(el, p.path);
+      }
+    });
+  });
+  long.remove();
   sheets.at(-1).classList.add("last");
-  return { sheets, size, tooLong };
+  const tooLong = [];
+  sheets.forEach((s, i) => {
+    const foot = s.getBoundingClientRect().top + MARGIN + room;
+    const last = s.querySelector(".doc").getBoundingClientRect();
+    // (A little over is only the space after the last line.)
+    if (last.bottom > foot + 12) tooLong.push(i + 1);
+  });
+  return { sheets, size, tooLong, steps, step: best.step, loose: tries[0].ways[0].pages };
 }

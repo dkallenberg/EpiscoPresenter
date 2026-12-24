@@ -27,6 +27,9 @@ body { margin: 0; color: #1b1b1b; }
   background: #24262d; color: #e8e8ea; font: 14px -apple-system, "Segoe UI", sans-serif; box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
 .print-bar .trial { padding: 1px 8px; border-radius: 9px; background: #d9a43a; color: #1b1b1b; font-size: 12px; font-weight: 600; }
 .print-bar .warn { color: #ffe39a; }
+.print-bar .fit { display: flex; gap: 10px; align-items: center; color: #b9bbc4; }
+.print-bar .fit label { display: flex; gap: 4px; align-items: center; color: #e8e8ea; cursor: pointer; }
+.print-bar #fitted { color: #a9d3a0; }
 .print-bar .grow { flex: 1; }
 .print-bar button { font: inherit; padding: 6px 14px; border: 0; border-radius: 7px; background: #d9a43a; color: #1b1b1b; font-weight: 600; cursor: pointer; }
 .print-bar button:disabled { opacity: .5; cursor: default; }
@@ -51,7 +54,17 @@ body { margin: 0; color: #1b1b1b; }
 .sheet .doc { display: flow-root; }
 /* A page's first line starts at its top. */
 .sheet:not(:first-child) .doc > :first-child > :first-child { margin-top: 0; }
-.sheet .doc .music img { max-height: 7.4in; }
+.sheet .doc .music img { max-height: 7.4in; max-width: var(--music, 100%); }
+/* The space between things, which tighten.js may take from. */
+.sheet .doc .entry { font-size: var(--text, 12pt); line-height: var(--lead, 1.25); }
+.sheet .doc .entry .line { margin: calc(0.7em * var(--gap, 1)) 0 calc(0.25em * var(--gap, 1)); }
+.sheet .doc .entry h2 { margin: calc(1em * var(--gap, 1)) 0 calc(0.4em * var(--gap, 1)); }
+.sheet .doc .entry :is(.rubric, .music) { margin: calc(0.25em * var(--gap, 1)) 0; }
+.sheet .doc .entry :is(.speech, .verse) { margin-bottom: calc(0.3em * var(--gap, 1)); }
+.sheet .doc .entry .prose { margin-bottom: calc(0.4em * var(--gap, 1)); }
+.sheet .doc .run-on { padding-left: 0; text-indent: 0; }
+/* Measured on one long page first, out of sight. */
+.laying { position: absolute; left: 0; top: 0; visibility: hidden; }
 /* A paragraph carried over: its first line here is not its first. */
 .sheet .doc .carried { text-indent: 0; margin-top: 0; }
 
@@ -61,10 +74,10 @@ body { margin: 0; color: #1b1b1b; }
 
 /* Being made into a PDF: the pages alone, one under another. */
 html.saving { background: #fff; }
-.saving .print-bar, .saving .sheet.blank, .saving #toasts { display: none; }
+.saving .print-bar, .saving .sheet.blank, .saving #toasts, .saving .laying { display: none; }
 .saving .sheets { display: block; padding: 0; }
 @media print {
-  .print-bar, .sheet.blank, #toasts { display: none !important; }
+  .print-bar, .sheet.blank, .laying, #toasts { display: none !important; }
   .sheets { display: block; padding: 0; }
   /* (Of one piece: no page break is looked for among its lines.) */
   .sheet { break-after: page; break-inside: avoid; contain: size layout; }

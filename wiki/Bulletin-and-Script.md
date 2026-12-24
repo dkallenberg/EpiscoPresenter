@@ -234,6 +234,17 @@ beyond what the parish's use of the translation allows.
   needed. It is in EB Garamond, which comes with the app, so its lines and
   pages can differ a little from Word's. The window follows changes made in
   the Bulletin tab; the text is not edited there.
+  * **Page breaks** are chosen for the whole bulletin at once: a title stays
+    with its text, a short item is kept whole, the people's answer stays with
+    what it answers, and no item leaves only a line or two on a page.
+  * **To save paper** the pages are made as few sheets as they can be. In
+    turn, and only as far as it helps: hymns' and prayers' lines run on (a
+    stroke between a hymn's lines), then a little less space, then smaller
+    text (not under 11 pt). Clear **Run lines on**, **Less space** or
+    **Smaller text** at the top to leave one out; what was done, and the
+    sheets saved, is shown beside the number of pages. The psalms keep their
+    lines. These choices are kept on this computer, and change only these
+    pages: not the Word file or the slides.
 
 ## The script
 

@@ -4,6 +4,7 @@
 import { assetUrl, listen, setLibraryRoot } from "/js/bridge.js";
 import { call, debounce, toast } from "/js/control/util.js";
 import { blanksFor, layOut } from "/js/print/sheets.js";
+import { saysOf } from "/js/print/tighten.js";
 
 const $ = (id) => document.getElementById(id);
 const host = $("sheets");
@@ -14,6 +15,23 @@ document.head.append(pageRule);
 let laid = null; // what layOut returned, with whether there is a back page
 let turn = 0;
 let saving = false;
+
+// What may be done to save paper, kept on this computer.
+const KEEP = "print.fit";
+const allowed = { lines: true, space: true, text: true };
+try {
+  Object.assign(allowed, JSON.parse(localStorage.getItem(KEEP) ?? "{}"));
+} catch (e) {}
+for (const box of document.querySelectorAll("[data-fit]")) {
+  box.checked = allowed[box.dataset.fit];
+  box.addEventListener("change", () => {
+    allowed[box.dataset.fit] = box.checked;
+    try {
+      localStorage.setItem(KEEP, JSON.stringify(allowed));
+    } catch (e) {}
+    draw();
+  });
+}
 
 const plural = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
 
@@ -44,14 +62,28 @@ async function draw() {
     $("warnings").textContent = "";
     return;
   }
-  const holder = document.createElement("div");
-  holder.innerHTML = html;
-  const doc = holder.querySelector("article.doc");
-  const missing = await ready(doc);
+  let missing = [];
+  const make = async () => {
+    const holder = document.createElement("div");
+    holder.innerHTML = html;
+    const doc = holder.querySelector("article.doc");
+    missing = await ready(doc);
+    return doc;
+  };
+  // Laid out apart, then shown: the pages before stay until then.
+  const next = document.createElement("div");
+  next.className = "laying";
+  document.body.append(next);
+  let made;
+  try {
+    made = await layOut(make, next, allowed);
+  } finally {
+    next.remove();
+  }
   if (mine !== turn || saving) return saving ? later() : undefined;
   const top = scrollY;
-  host.replaceChildren();
-  laid = { ...layOut(doc, host), back: Boolean(host.querySelector("footer.back")) };
+  host.replaceChildren(...made.sheets);
+  laid = { ...made, back: Boolean(host.querySelector("footer.back")) };
   const pages = laid.sheets.length;
   const blank = blanksFor(pages);
   // The back page stays on the back: the blank pages go before it.
@@ -68,6 +100,9 @@ async function draw() {
   fitWindow();
   scrollTo(0, top);
   $("count").textContent = `${plural(pages, "page")} · ${plural((pages + blank) / 4, "sheet")}, folded${blank ? ` · ${plural(blank, "blank page")}` : ""}`;
+  const done = saysOf(laid.steps, laid.step);
+  const saved = Math.ceil(laid.loose / 4) - (pages + blank) / 4;
+  $("fitted").textContent = done.length ? `${saved ? `Saves ${plural(saved, "sheet")}` : "Better page breaks"}: ${done.join(", ")}` : "";
   const texts = host.querySelectorAll(".missing").length;
   $("warnings").textContent = [
     texts && `${plural(texts, "reading")} without its text`,
