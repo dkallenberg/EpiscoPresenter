@@ -174,6 +174,7 @@ function waysFor(doc, room) {
           keep: p.keep,
           rubric: p.el.matches(".rubric"),
           stanza,
+          music: p.el.matches(".music"),
           whole: stanza || (p.el.matches(".speech") && r.height < 6.5 * line),
           answer: p.el.matches(".speech") && /^(People|All|Response)$/i.test(p.el.querySelector(".who")?.textContent.trim() ?? "") && r.height < 2.5 * line,
           lines,
@@ -205,8 +206,10 @@ export async function survey(make, host, without) {
 function fittedOf(doc, parts, way) {
   const at = (el) => el.dataset.at?.split(".").map(Number);
   const number = (name, usual) => parseFloat(doc.style.getPropertyValue(name)) || usual;
+  const starts = parts.flatMap((part, i) => way.ways[i].breaks.filter((b) => !b.line).map((b) => at(part[b.piece].el))).filter(Boolean);
   return {
-    breaks: parts.flatMap((part, i) => way.ways[i].breaks.filter((b) => !b.line).map((b) => at(part[b.piece].el))).filter(Boolean),
+    breaks: starts.filter((s) => s.length === 2),
+    music_breaks: starts.filter((s) => s.length === 3),
     joined: [...doc.querySelectorAll("[data-joined][data-at]")].map((el) => ({
       at: at(el),
       lines: el.dataset.joined === "all" ? null : el.dataset.joined.split(",").map(Number),
@@ -226,7 +229,15 @@ export async function layOut(make, host, { size, steps }, { step, way: planned }
   const room = size.height - 2 * MARGIN;
   const long = measure(doc, host, size);
   // Each piece's place in the service, as the Word file numbers them.
-  [...doc.querySelectorAll(".entry")].forEach((e, i) => [...e.children].forEach((c, j) => (c.dataset.at = `${i}.${j}`)));
+  // (A picture of music is one piece, whatever lines it is drawn in.)
+  [...doc.querySelectorAll(".entry")].forEach((e, i) => {
+    let j = -1;
+    for (const c of e.children) {
+      const line = Number(c.dataset.part ?? 0);
+      if (!line) j++;
+      c.dataset.at = line ? `${i}.${j}.${line}` : `${i}.${j}`;
+    }
+  });
   for (const s of steps.slice(0, step + 1)) take(doc, s);
   const way = waysFor(doc, room).find((w) => w.pages === planned.pages) ?? planned;
   const parts = partsOf(doc);

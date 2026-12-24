@@ -73,11 +73,16 @@ dialog .ends { display: flex; justify-content: flex-end; gap: 10px; margin-top: 
 /* A page's first line starts at its top. */
 .sheet:not(:first-child) .doc > :first-child > :first-child { margin-top: 0; }
 .sheet .doc .music img { max-height: 7.4in; max-width: var(--music, 100%); }
+/* Music in its lines: as wide as the whole picture would be, and close. */
+.sheet .doc .music .music-line { max-width: min(var(--music, 100%), 7.4in * var(--shape)); }
+.sheet .doc .music .music-line img { max-width: none; max-height: none; }
 /* The space between things, which tighten.js may take from. */
 .sheet .doc .entry { font-size: var(--text, 12pt); line-height: var(--lead, 1.25); }
 .sheet .doc .entry .line { margin: calc(0.7em * var(--gap, 1)) 0 calc(0.25em * var(--gap, 1)); }
 .sheet .doc .entry h2 { margin: calc(1em * var(--gap, 1)) 0 calc(0.4em * var(--gap, 1)); }
 .sheet .doc .entry :is(.rubric, .music) { margin: calc(0.25em * var(--gap, 1)) 0; }
+.sheet .doc .entry .part:not(.first) { margin-top: 0; }
+.sheet .doc .entry .part:not(.last) { margin-bottom: 0; }
 .sheet .doc .entry :is(.speech, .verse) { margin-bottom: calc(0.3em * var(--gap, 1)); }
 .sheet .doc .entry .prose { margin-bottom: calc(0.4em * var(--gap, 1)); }
 .sheet .doc .run-on { padding-left: 0; text-indent: 0; }

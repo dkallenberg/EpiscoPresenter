@@ -1825,10 +1825,11 @@ fn music_lines_html(path: &Path, alt: &str, l: &MusicLines) -> String {
     let mut h = String::new();
     for (i, (from, to)) in rows.into_iter().enumerate() {
         h.push_str(&format!(
-            "<p class=\"music part{}{}\"><span class=\"music-line\" style=\"width:{w}px;aspect-ratio:{w}/{tall}\">\
+            "<p class=\"music part{}{}\" data-part=\"{i}\"><span class=\"music-line\" style=\"width:{w}px;aspect-ratio:{w}/{tall};--shape:{:.5}\">\
 <img data-path=\"{}\" alt=\"{}\" style=\"top:{:.4}%\"></span></p>",
             if i == 0 { " first" } else { "" },
             if i == last { " last" } else { "" },
+            f64::from(l.width) / f64::from(l.height),
             escape(&path.to_string_lossy()),
             // Read out once.
             if i == 0 { escape(alt) } else { String::new() },

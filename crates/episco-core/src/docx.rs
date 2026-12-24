@@ -26,6 +26,10 @@ pub struct Fitted {
     /// The pieces (item, piece) that start a page. (A page that starts in
     /// the middle of a paragraph is not here: Word breaks that itself.)
     pub breaks: Vec<(usize, usize)>,
+    /// The lines of music (item, piece, line) that start a page, but for a
+    /// picture's first.
+    #[serde(default)]
+    pub music_breaks: Vec<(usize, usize, usize)>,
     /// Lines made one.
     #[serde(default)]
     pub joined: Vec<Joined>,
@@ -179,6 +183,8 @@ struct Writer<'a> {
     fitted: Option<&'a Fitted>,
     /// The next paragraph starts a page (when fitted).
     start_page: bool,
+    /// The lines of this piece's music that start a page (when fitted).
+    music_breaks: Vec<usize>,
     /// An item's last piece, a title next (when fitted): the space between is
     /// the title's alone, however Word adds up two.
     last: bool,
@@ -409,6 +415,9 @@ impl Writer<'_> {
         let at = |row: u32, whole: u64| u64::from(row) * whole / tall;
         let rows = lines.rows();
         for (i, &(from, to)) in rows.iter().enumerate() {
+            if self.music_breaks.contains(&i) {
+                self.start_page = true;
+            }
             let crop = format!("<a:srcRect t=\"{}\" b=\"{}\"/>", at(from, 100_000), 100_000 - at(to, 100_000));
             let cy = u64::from(h) * EMU;
             let x = self.drawing(media, i + 1, w, at(to, cy) - at(from, cy), &crop);
@@ -497,16 +506,15 @@ impl Writer<'_> {
                 let x: String = runs.iter().map(|r| run_xml(r, "")).collect();
                 self.para("Prose", "", &x);
             }
-            Piece::Image { path, lines: Some(l), .. } => {
-                self.music_lines(path, page.text, (page.height - 2 * page.margin) / 2, l)
-            }
-            Piece::Image { path, .. } => {
+            Piece::Image { path, lines, .. } => {
                 let (width, height) = match self.fitted {
                     // As in print.css.
                     Some(f) => ((page.text as f32 * f.music.clamp(0.1, 1.0)) as u32, 10656),
                     None => (page.text, (page.height - 2 * page.margin) / 2),
                 };
-                if let Some(x) = self.image(path, width, height) {
+                if let Some(l) = lines {
+                    self.music_lines(path, width, height, l);
+                } else if let Some(x) = self.image(path, width, height) {
                     self.para("Picture", "", &x);
                 }
             }
@@ -915,13 +923,24 @@ fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>) -> Result<Vec<u8>, S
         page.landscape = false;
     }
     let back_page = back_page(doc)?;
-    let mut w = Writer { page: &page, fitted, start_page: false, last: false, body: String::new(), media: Vec::new() };
+    let mut w = Writer {
+        page: &page,
+        fitted,
+        start_page: false,
+        music_breaks: Vec::new(),
+        last: false,
+        body: String::new(),
+        media: Vec::new(),
+    };
     w.cover(doc);
     for (i, e) in doc.entries.iter().enumerate() {
         for (j, p) in e.pieces.iter().enumerate() {
             if fitted.is_some_and(|f| f.breaks.contains(&(i, j))) {
                 w.start_page = true;
             }
+            w.music_breaks = fitted
+                .map(|f| f.music_breaks.iter().filter(|b| (b.0, b.1) == (i, j)).map(|b| b.2).collect())
+                .unwrap_or_default();
             w.last = fitted.is_some()
                 && j + 1 == e.pieces.len()
                 && doc.entries.get(i + 1).is_some_and(|n| matches!(n.pieces.first(), Some(Piece::Line { .. })));
@@ -1126,6 +1145,7 @@ mod tests {
                 page: &page,
                 fitted: None,
                 start_page: false,
+                music_breaks: Vec::new(),
                 last: false,
                 body: String::new(),
                 media: Vec::new(),
@@ -1157,7 +1177,15 @@ mod tests {
         std::fs::write(&file, png).unwrap();
         let page = Page::for_kind(DocKind::Bulletin, BulletinPaper::Tabloid);
         let write = |lines| {
-            let mut w = Writer { page: &page, body: String::new(), media: Vec::new() };
+            let mut w = Writer {
+                page: &page,
+                fitted: None,
+                start_page: false,
+                music_breaks: vec![2],
+                last: false,
+                body: String::new(),
+                media: Vec::new(),
+            };
             w.piece(&Piece::Image { path: file.clone(), alt: String::new(), lines });
             assert_eq!(w.media.len(), 1);
             let tall: u64 = w
@@ -1173,6 +1201,9 @@ mod tests {
         let _ = std::fs::remove_file(&file);
         assert_eq!((whole, parts), (1, 3));
         assert_eq!(sum, height, "as tall as the whole");
+        // The line chosen to starts a page, and only that one.
+        let starts: Vec<bool> = body.split("<w:p>").skip(1).map(|p| p.contains("<w:pageBreakBefore/>")).collect();
+        assert_eq!(starts, [false, false, true]);
         assert!(body.contains("<a:srcRect t=\"30000\" b=\"33000\"/>"), "{body}");
     }
 
