@@ -217,7 +217,7 @@ do ✓" when it is ready.
   the first line of the bulletin (*Add the title and composer* until it is
   filled in; that reminder is not printed). Click either for its title and
   composer (with any arranger: *Johann Sebastian Bach, arr. by Homer
-  Whitfield*); they are also in **⚙ Settings → Service settings**. It heads
+  Whitfield*); they are also in **⚙ Settings → Service settings → Music**. It heads
   the bulletin and script (*Prelude — Adagio — Johann Sebastian Bach…*) and
   shows on the live stream's welcome before the service.
 * **The postlude**: the last row of the service list, **♪ Postlude**, and
@@ -248,15 +248,17 @@ do ✓" when it is ready.
   offers them for one service and makes each one that is ticked for the
   weeks ahead; every service card shows its time. The Bulletin tab's
   **Paper** is this service's (the parish's is the usual one).
-* **Cover** (Bulletin tab): the logo above the title, beside it (as tall
+* **Header image and cover** (point at the header in the Bulletin tab, then
+  **Edit header image and cover…**, or **⚙ Settings → Service settings →
+  Bulletin**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
-  above** the titles, **Size** Small, Medium (at first) or Large. Either
+  above** the titles, **Picture size** Small, Medium (at first) or Large. Either
   title page can have a **Caption** in italics under the picture
   (`cover_caption`). Saved in
   the plan as `cover_layout` (and `cover_size`) when it is not the parish's
-  usual way (Parish details). **Cover picture…** opens the media
+  usual way (Parish details). **Choose…** opens the media
   chooser filtered to #CoverArt (Import… there tags new pictures #CoverArt)
   and puts the chosen PNG or JPEG in place of the logo (`cover_image` in
   the plan, copied into the library's `media` folder if it is outside it).
@@ -267,8 +269,8 @@ do ✓" when it is ready.
   phone, website, email and logo (PNG or JPEG); its **Bulletin** tab the
   cover title, cover logo, paper, speaker labels, the back page from a Word
   file, the welcome for visitors and the music licence notice. A service
-  can use its own Word back page, or none, in **Service settings → Bulletin
-  back page**. Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
+  can use its own Word back page, or none, in **Service settings → Bulletin**, under
+  **Bulletin back page** (with **Edit in Word**). Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
   clergy, staff and regular preachers (title, name, position), each with a
   **Preaches** tick for those offered as a sermon's preacher; an older
   parish file's Rector, Assistant and Bishop are carried into it. They print on the cover and back page and are kept in
@@ -357,7 +359,7 @@ computers like the parish details.
   service: this week's names (the four weekly groups), one to a line, beside its petition and the
   list's names with their weeks (a name in its last week is marked).
   **Use the prayer list** takes the list's names as they are now;
-  **Checked ✓** saves. **⚙ Settings → Service settings → Names…** opens the
+  **Checked ✓** saves. **⚙ Settings → Service settings → Texts → Names…** opens the
   same window.
 * **Parish details → Prayer list**: one list for every service (the
   usual) or a list for each regular service; the weekly names kept until

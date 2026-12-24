@@ -1,7 +1,7 @@
 // ⚙ Settings → Background sets…: the parish's own sets of background
 // pictures (src-tauri/src/bgsets.rs), a picture for each place a background
 // is used. A set is used for the colours and seasons it names, or by a
-// service that chooses it (Service settings → Background set).
+// service that chooses it (Service settings → Screens → Background set).
 
 import { onArtworkChange, parishBackgroundSets, setFileUrl } from "/js/backgrounds.js";
 import { ask } from "/js/control/made.js";
@@ -22,7 +22,7 @@ export const PLACES = [
 ];
 
 const SEASON_NOTE =
-  "Tick none to use it for any. The set naming both the colour and the season is used before one naming only one; a set with none ticked is used only by services that choose it in Service settings.";
+  "Tick none to use it for any. The set naming both the colour and the season is used before one naming only one; a set with none ticked is used only by services that choose it in Service settings → Screens.";
 
 /** Opens the window; `select` a set's id to start with. */
 export async function openBackgroundSets(select = null) {

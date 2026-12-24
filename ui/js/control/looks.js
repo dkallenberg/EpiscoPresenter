@@ -11,10 +11,11 @@ import { BUILTIN_LABELS, parishBackgroundSets } from "/js/backgrounds.js";
 import { backgroundCss, mountStage, renderOutput } from "/js/render.js";
 import { saveAsTemplate } from "/js/control/home.js";
 import { parseDeck } from "/js/deck.js";
-import { app, call, el, titleCase, toast, helpLink } from "/js/control/util.js";
+import { app, call, el, tabbed, titleCase, toast, helpLink } from "/js/control/util.js";
 import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, currentChoices, parishTexts, riteOf } from "/js/control/parish-texts.js";
 import { checkPrayerList } from "/js/control/prayerlist.js";
 import { backPageSetting } from "/js/control/bulletin.js";
+import { coverFields } from "/js/control/cover.js";
 
 export const OUTPUTS = [
   ["sanctuary", "Sanctuary"],
@@ -363,10 +364,12 @@ const KEYS = [
   ["transparent", "Transparent (alpha)"],
 ];
 
-/** Service settings; `focus` "prelude" or "postlude" starts there. */
-export function openServiceSettings(focus) {
+/** Service settings, opened on `tab`: "service", "texts", "music",
+ *  "bulletin" or "screens". One Save keeps what changed on all of them. */
+export async function openServiceSettings(tab = "service") {
+  const cover = await coverFields();
   const s = app.service;
-  if (!s) return;
+  if (!s || !cover) return;
   const v = app.vocab;
   const key = s.stream_key ?? v.default_key_color;
   const known = KEYS.some(([k]) => k === key);
@@ -503,9 +506,91 @@ export function openServiceSettings(focus) {
       if (added) toast("The Bishop's Blessing was added before the dismissal");
     }
     if (f.deacon.checked === Boolean(app.service?.no_deacon)) await call("set_service_deacon", { deacon: f.deacon.checked });
+    // Refused (the message says why): stay open.
+    if (!(await cover.save())) return;
     close();
   };
   const row = (label, input) => el("label.field", {}, el("span", {}, label), input);
+  const pane = (...rows) => el("div.settings-pane", {}, rows);
+  const panes = [
+    [
+      "service",
+      "Service",
+      pane(
+        row("Title", f.title),
+        el("div.look-row", {}, row("Date", f.date), row("Season", f.season), row("Colour", f.color)),
+        el(
+          "label.field.check",
+          { title: "The Celebrant's and Priest's parts are labelled Bishop on the slides, bulletin and script" },
+          f.bishop,
+          el("span", {}, "A bishop presides (labels the Celebrant's parts “Bishop” and adds the Bishop's Blessing)"),
+        ),
+        el(
+          "label.field.check",
+          { title: "With no deacon, a priest says the Deacon's parts: they are labelled Priest on the slides, bulletin and script" },
+          f.deacon,
+          el("span", {}, "A deacon is serving (if not, the Deacon's parts are labelled “Priest”)"),
+        ),
+      ),
+    ],
+    [
+      "texts",
+      "Texts",
+      pane(
+        el("div.look-row", {}, row("Rite", f.rite), row("Readings (after Pentecost)", f.track), row("Bible for reading texts", f.bible)),
+        el("p.muted.small", {}, "The rite and track apply to texts added from now on (Library → Propers…, new items)."),
+        el("div.look-row", {}, row("Prayers of the People", f.prayers), row("Eucharistic Prayer", f.eucharistic)),
+        app.mode === "planner"
+          ? el("p.muted.small", {}, "The names read in the Prayers of the People: ", el("button.link.small", { onclick: () => checkPrayerList() }, "Names…"))
+          : null,
+        row("Proper Preface (Eucharistic Prayers A, B, I and II, and the parish's own)", f.preface),
+        el(
+          "div.settings-rites",
+          {},
+          row("Add to this service", f.baptismal),
+          el("button.small", { onclick: addBaptismal, title: "Added in place of the Creed, with the Prayer Book's changes to the order" }, "Add"),
+        ),
+        el("p.muted.small", {}, "Add changes the service at once, without Save; Undo puts it back."),
+      ),
+    ],
+    [
+      "music",
+      "Music",
+      pane(
+        el("div.look-row", {}, row("Prelude", f.preludeTitle), row("Composer (and arranger)", f.preludeComposer)),
+        el("p.muted.small", {}, "Shown on the live stream's welcome before the service, and at the top of the bulletin."),
+        el("div.look-row", {}, row("Postlude", f.postludeTitle), row("Composer (and arranger)", f.postludeComposer)),
+        el("p.muted.small", {}, "The last line of the bulletin (not on the live stream). To shorten either in the bulletin or leave it out, click its line in the Bulletin tab."),
+      ),
+    ],
+    [
+      "bulletin",
+      "Bulletin",
+      pane(
+        ...cover.nodes,
+        backPage.node,
+        el("p.muted.small", {}, "The back page changes at once, without Save; Undo puts it back."),
+      ),
+    ],
+    [
+      "screens",
+      "Screens",
+      pane(
+        row("Announcements deck (Google Slides link)", f.deck),
+        deckNote,
+        el(
+          "div.look-row",
+          {},
+          row("Slides in the deck", f.deckSlides),
+          el("div.deck-refresh", {}, el("button.small", { onclick: refreshDeck, title: "Download the deck again after changing it in Google Slides" }, "↻ Refresh slides")),
+          el("p.muted.small.deck-help", {}, "Found automatically when the deck downloads. A single-pass Announcements item steps through every slide; click any slide to show it."),
+        ),
+        el("div.look-row", {}, row("Stream key colour (lower thirds)", f.key), row("Custom colour", f.customKey)),
+        el("div.look-row", {}, row("Background set", f.bgset)),
+      ),
+    ],
+  ];
+  const tabs = tabbed(panes, tab);
   const overlay = el(
     "div.modal-overlay",
     { onmousedown: (e) => e.target === overlay && close() },
@@ -513,49 +598,8 @@ export function openServiceSettings(focus) {
       "div.modal",
       {},
       el("h3", {}, "Service settings", helpLink("Planning-Services")),
-      row("Title", f.title),
-      el("div.look-row", {}, row("Date", f.date), row("Season", f.season), row("Colour", f.color)),
-      el("div.look-row", {}, row("Rite", f.rite), row("Readings (after Pentecost)", f.track), row("Bible for reading texts", f.bible)),
-      el("p.muted.small", {}, "The rite and track apply to texts added from now on (Library → Propers…, new items)."),
-      el("div.look-row", {}, row("Prayers of the People", f.prayers), row("Eucharistic Prayer", f.eucharistic)),
-      app.mode === "planner"
-        ? el("p.muted.small", {}, "The names read in the Prayers of the People: ", el("button.link.small", { onclick: () => checkPrayerList() }, "Names…"))
-        : null,
-      row("Proper Preface (Eucharistic Prayers A, B, I and II, and the parish's own)", f.preface),
-      el("div.look-row", {}, row("Prelude", f.preludeTitle), row("Composer (and arranger)", f.preludeComposer)),
-      el("p.muted.small", {}, "Shown on the live stream's welcome before the service, and at the top of the bulletin."),
-      el("div.look-row", {}, row("Postlude", f.postludeTitle), row("Composer (and arranger)", f.postludeComposer)),
-      el("p.muted.small", {}, "The last line of the bulletin (not on the live stream). To shorten either in the bulletin or leave it out, click its line in the Bulletin tab."),
-      backPage.node,
-      el(
-        "label.field.check",
-        { title: "The Celebrant's and Priest's parts are labelled Bishop on the slides, bulletin and script" },
-        f.bishop,
-        el("span", {}, "A bishop presides (labels the Celebrant's parts “Bishop” and adds the Bishop's Blessing)"),
-      ),
-      el(
-        "label.field.check",
-        { title: "With no deacon, a priest says the Deacon's parts: they are labelled Priest on the slides, bulletin and script" },
-        f.deacon,
-        el("span", {}, "A deacon is serving (if not, the Deacon's parts are labelled “Priest”)"),
-      ),
-      el(
-        "div.settings-rites",
-        {},
-        row("Add to this service", f.baptismal),
-        el("button.small", { onclick: addBaptismal, title: "Added in place of the Creed, with the Prayer Book's changes to the order" }, "Add"),
-      ),
-      row("Announcements deck (Google Slides link)", f.deck),
-      deckNote,
-      el(
-        "div.look-row",
-        {},
-        row("Slides in the deck", f.deckSlides),
-        el("div.deck-refresh", {}, el("button.small", { onclick: refreshDeck, title: "Download the deck again after changing it in Google Slides" }, "↻ Refresh slides")),
-        el("p.muted.small.deck-help", {}, "Found automatically when the deck downloads. A single-pass Announcements item steps through every slide; click any slide to show it."),
-      ),
-      el("div.look-row", {}, row("Stream key colour (lower thirds)", f.key), row("Custom colour", f.customKey)),
-      el("div.look-row", {}, row("Background set", f.bgset)),
+      tabs.bar,
+      el("div.settings-panes", {}, panes.map(([, , pane]) => pane)),
       el(
         "div.modal-actions",
         {},
@@ -567,7 +611,7 @@ export function openServiceSettings(focus) {
     ),
   );
   document.body.append(overlay);
-  (focus === "prelude" ? f.preludeTitle : focus === "postlude" ? f.postludeTitle : f.title).focus();
+  overlay.querySelector(".settings-pane:not([hidden])").querySelector("input, select").focus();
 }
 
 function seasonColor(season) {

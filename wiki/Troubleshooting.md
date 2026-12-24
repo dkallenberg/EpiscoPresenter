@@ -178,7 +178,7 @@ into **Library → Media** instead.
 ### The announcements don't show
 
 Check the deck is shared as **Anyone with the link can view**, then click
-**↻ Refresh slides** in **⚙ Settings → Service settings**. If the deck can't
+**↻ Refresh slides** in **⚙ Settings → Service settings → Screens**. If the deck can't
 be downloaded, the screens fall back to Google's own player.
 
 ### A reading shows "[The text of … goes here]"

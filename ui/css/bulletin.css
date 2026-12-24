@@ -23,7 +23,6 @@
 .doc-view { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
 .doc-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .doc-toolbar input[type="time"] { width: 110px; }
-.doc-toolbar .doc-cover-caption { width: 260px; }
 .doc-body { flex: 1; min-height: 0; display: flex; gap: 10px; }
 .doc-body .doc-scroll { flex: 1; }
 .doc-page { position: relative; }
@@ -63,6 +62,14 @@
 .doc-empty { color: #777; font-style: italic; text-align: center; }
 
 .doc .cover { text-align: center; padding: 0.8in 0 0.4in; border-bottom: 1px dashed #c9c4b5; margin-bottom: 0.2in; }
+/* Pointing at the header (or Tab) shows the button for its picture and
+   cover (cover.js); always there on a touch screen. */
+#bulletin-view .doc .cover { position: relative; }
+.doc .cover-edit { position: absolute; top: 8px; right: 8px; z-index: 2; opacity: 0; font-family: -apple-system, "Segoe UI", sans-serif; }
+.doc .cover:hover .cover-edit, .doc .cover-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .doc .cover-edit { opacity: 1; } }
+.doc .cover:has(.cover-edit):hover { outline: 1px solid rgba(180, 130, 40, .7); outline-offset: 4px; border-radius: 4px; }
+.cover-thumb { max-height: 120px; max-width: 200px; background: #fff; border-radius: 4px; }
 .doc .cover h1 { font-weight: normal; font-size: 2em; margin: 0 0 0.3em; }
 .doc .cover p { margin: 0.2em 0; font-size: 1.15em; }
 .doc .cover .when { font-style: italic; }
@@ -148,7 +155,7 @@
 .parish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .parish-grid textarea { width: 100%; resize: vertical; font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; }
 .parish-logo-row { display: flex; gap: 8px; align-items: center; }
-.parish-grid .back-file { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.field .back-file { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .parish-logo { max-height: 40px; max-width: 120px; background: #fff; border-radius: 4px; }
 
 /* A reading whose text is still to be pasted */
@@ -171,7 +178,7 @@
 .doc .ed:empty::before { content: "\200b"; }
 .seg.doc-format { margin-left: 0; }
 .seg.doc-format button { min-width: 30px; }
-.parish-tabs { margin: 0 0 12px; display: flex; width: max-content; }
+.dialog-tabs { margin: 0 0 12px; display: flex; width: max-content; }
 .staff-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .staff-row { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr) 64px 32px; gap: 8px; align-items: center; }
 .staff-row input { min-width: 0; }
@@ -223,6 +230,11 @@
 .download-menu .download-item { display: flex; flex-direction: column; gap: 2px; }
 .download-menu .download-label { font-weight: 600; }
 .download-menu .download-note { font-size: 12px; color: var(--muted, #999); white-space: normal; }
-/* Service settings → Bulletin back page */
+/* Service settings: its tabs share one place, as tall as the tallest, so
+   the box and its buttons stay put. A pane not showing is only unseen. */
+.settings-panes { display: grid; flex-shrink: 0; }
+.settings-pane { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.settings-panes > .settings-pane[hidden] { display: flex !important; visibility: hidden; }
+/* Service settings → Bulletin: the back page */
 .back-page-row { display: flex; gap: 8px; align-items: flex-end; }
 .back-page-row .field { flex: 1; }
