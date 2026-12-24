@@ -242,6 +242,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             occasions::set_service_deacon,
             occasions::service_add_baptismal,
             handoff::service_set_ready,
+            handoff::service_check,
             handoff::handoff_status,
             handoff::handoff_refresh,
             storage::storage_get,
