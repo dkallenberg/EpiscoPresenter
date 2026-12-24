@@ -23,12 +23,15 @@ mod help;
 mod inuse;
 mod library;
 mod library_edit;
+mod logs;
 mod made;
 mod media;
 mod occasions;
 mod office;
 mod pdf;
 mod prayer_list;
+mod print;
+mod rename;
 mod scripture;
 mod services;
 mod splash;
@@ -37,8 +40,6 @@ mod sync;
 mod templates;
 mod undo;
 mod updater;
-mod logs;
-mod rename;
 mod webimage;
 mod windows;
 
@@ -216,6 +217,12 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::bulletin_html,
             bulletin::bulletin_export,
             bulletin::bulletin_pdf,
+            print::print_open,
+            print::print_pick,
+            print::print_pick_art,
+            print::print_set_fit,
+            print::print_save,
+            print::print_word,
             bulletin::pick_service_back_page,
             bulletin::set_service_back_page,
             bulletin::open_back_page,

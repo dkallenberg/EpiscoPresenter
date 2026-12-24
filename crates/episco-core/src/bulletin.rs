@@ -235,6 +235,24 @@ impl CoverLayout {
     }
 }
 
+/// How a bulletin is made to fit whole folded sheets, chosen in "Print pages"
+/// (ui/js/print). The Word file is not changed by it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct BulletinFit {
+    /// The pages it is condensed to (`None`: as it falls).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pages: Option<u32>,
+    /// What may not be done to condense it (tighten.js: "pairs", "space",
+    /// "lines", "text").
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub without: Vec<String>,
+    /// Pictures for pages otherwise blank (`library:…` inside the parish
+    /// library folder).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub art: Vec<String>,
+}
+
 /// How large the picture above the title on a title page is.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -2904,6 +2922,11 @@ mod tests {
 
         // A picture that is not there: the parish logo.
         s.cover_image = Some("library:media/gone.png".into());
+        s.bulletin_fit = Some(BulletinFit {
+            pages: Some(8),
+            without: vec!["text".into()],
+            art: vec!["library:media/star.png".into()],
+        });
         assert_eq!(bulletin(&s, &parish).cover.logo.as_deref(), Some(logo.as_path()));
         // No picture at all: plain titles, whatever the layout.
         let html = to_html(&bulletin(&s, &ParishInfo::default()));
@@ -2922,6 +2945,7 @@ mod tests {
             (s.cover_layout, s.cover_size, s.cover_image.clone())
         );
         assert_eq!(back.cover_caption, s.cover_caption);
+        assert_eq!(back.bulletin_fit, s.bulletin_fit);
         std::fs::remove_dir_all(&dir).ok();
     }
 

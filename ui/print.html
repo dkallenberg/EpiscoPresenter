@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Print pages (trial)</title>
+    <link rel="stylesheet" href="/css/bulletin.css" />
+    <link rel="stylesheet" href="/css/print.css" />
+  </head>
+  <body>
+    <div class="print-bar">
+      <span class="trial">Trial</span>
+      <span id="count">Laying out the pages…</span>
+      <span id="warnings" class="warn"></span>
+      <span id="fitted"></span>
+      <span class="grow"></span>
+      <button id="fit" class="plain" disabled title="Condense to fewer pages, or put pictures on blank ones">Fit to pages…</button>
+      <button id="word" class="plain" disabled title="The same pages as a Word file (book fold), to change or print in Word">Save Word file…</button>
+      <button id="save" disabled title="A booklet: two pages to each side. Print on both sides, flipping on the short edge, and fold.">Save PDF for printing…</button>
+    </div>
+    <main id="sheets" class="sheets"></main>
+    <dialog id="fit-dialog" aria-labelledby="fit-title">
+      <h2 id="fit-title">Fit to pages</h2>
+      <p id="fit-now">Measuring the pages…</p>
+      <div id="fit-pages"></div>
+      <h3 id="fit-art-title"></h3>
+      <div id="fit-art"></div>
+      <h3>To condense, in this order as far as needed</h3>
+      <div class="may">
+        <label><input type="checkbox" data-fit="pairs" /> Two lines of a hymn or prayer on one, where they fit</label>
+        <label><input type="checkbox" data-fit="space" /> Less space between items and lines</label>
+        <label><input type="checkbox" data-fit="lines" /> Hymns and prayers as paragraphs</label>
+        <label><input type="checkbox" data-fit="text" /> Smaller text, down to 11 pt</label>
+      </div>
+      <div class="ends">
+        <button id="fit-cancel" type="button" class="plain">Cancel</button>
+        <button id="fit-use" type="button" autofocus>Use this</button>
+      </div>
+    </dialog>
+    <script type="module" src="/js/print/main.js"></script>
+  </body>
+</html>

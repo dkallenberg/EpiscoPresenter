@@ -1,6 +1,25 @@
 /* The bulletin and script previews in EpiscoBulletin: paper-like pages that
    follow the Word files (Garamond; bulletin pages 5.5 × 8.5 in). */
 
+/* EB Garamond (ui/fonts/eb-garamond): in place of Garamond where only Word
+   has it. */
+@font-face { font-family: "EB Garamond"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "EB Garamond"; font-weight: 400; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-400-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "EB Garamond"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "EB Garamond"; font-weight: 700; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-ext-700-italic.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "EB Garamond"; font-weight: 400; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "EB Garamond"; font-weight: 400; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-400-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "EB Garamond"; font-weight: 700; font-style: normal; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "EB Garamond"; font-weight: 700; font-style: italic; font-display: block;
+  src: url("/fonts/eb-garamond/eb-garamond-latin-700-italic.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
 .doc-view { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
 .doc-toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .doc-toolbar input[type="time"] { width: 110px; }
@@ -185,19 +204,25 @@
 /* A back page from a Word file (backpage.rs draws it near enough: its own
    fonts, sizes and spacing in each paragraph). */
 .doc .back.from-word { line-height: 1.15; cursor: default; }
-.doc .back.from-word p.bk { margin: 0; }
+.doc .back.from-word .bk { margin: 0; }
 .doc .back.from-word .bk-tab { display: inline-block; width: 0.5in; }
-.doc .back.from-word .bk-table { border-collapse: collapse; width: 100%; margin: 0.1in 0; }
-.doc .back.from-word .bk-table td { border: 1px solid #bbb; padding: 2px 6px; vertical-align: top; }
+.doc .back.from-word .bk-table { border-collapse: collapse; margin: 0; max-width: 100%; }
+/* (The columns' widths as Word has them; without any, as wide as the page.) */
+.doc .back.from-word .bk-table.fixed { table-layout: fixed; }
+.doc .back.from-word .bk-table:not(.fixed) { width: 100%; }
+.doc .back.from-word .bk-table td { padding: 0 5.4pt; vertical-align: top; overflow-wrap: break-word; }
 .doc .back.from-word img.bk-pic { max-width: 100%; object-fit: contain; vertical-align: bottom; }
-.doc .back.from-word img.bk-pic.anchored { display: block; margin: 0.1in auto; }
-.doc .back.from-word p.bk-li { padding-left: 0.3in; text-indent: -0.2in; }
-.doc .back.from-word p.bk-li::before { content: "•"; display: inline-block; width: 0.2in; text-indent: 0; }
+.doc .back.from-word :is(.bk-pic, .bk-box).anchored { display: block; margin: 0.1in auto; }
+.doc .back.from-word .bk-li { padding-left: 0.3in; text-indent: -0.2in; }
+.doc .back.from-word .bk-li::before { content: "•"; display: inline-block; width: 0.2in; text-indent: 0; }
+/* A text box: its words one paragraph under another. */
+.doc .back.from-word .bk-box { display: inline-flex; flex-direction: column; box-sizing: border-box; max-width: 100%; vertical-align: bottom; }
+.doc .back.from-word .bk-box.anchored { display: flex; }
 /* A floating picture takes no room: where Word puts it, from its paragraph
    (one the text wraps beside is at its side, the text around it). */
-.doc .back.from-word p.bk { position: relative; }
-.doc .back.from-word img.bk-pic.floating { position: absolute; z-index: 1; }
-.doc .back.from-word img.bk-pic.floating.beside { position: static; float: left; margin: 0 0.1in 0.05in 0; }
+.doc .back.from-word .bk { position: relative; }
+.doc .back.from-word :is(.bk-pic, .bk-box).floating { position: absolute; z-index: 1; }
+.doc .back.from-word :is(.bk-pic, .bk-box).floating.beside { position: static; float: left; margin: 0 0.1in 0.05in 0; }
 
 /* The download button's menu: the Word file or the PDF. */
 .download-btn { min-width: 52px; }
