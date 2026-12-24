@@ -136,7 +136,7 @@
 .parish-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
 .parish-grid textarea { width: 100%; resize: vertical; font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; }
 .parish-logo-row { display: flex; gap: 8px; align-items: center; }
-.parish-grid .back-file { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.field .back-file { text-transform: none; letter-spacing: 0; font-size: 13px; }
 .parish-logo { max-height: 40px; max-width: 120px; background: #fff; border-radius: 4px; }
 
 /* A reading whose text is still to be pasted */
