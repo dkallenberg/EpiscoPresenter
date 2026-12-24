@@ -995,12 +995,18 @@ name = "episco-presenter"
 version = "0.3.2"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "dirs",
  "episco-core",
  "episco-sync",
  "getrandom 0.2.17",
+ "gtk",
  "image",
  "md-5",
+ "objc2",
+ "objc2-core-foundation",
+ "objc2-foundation",
+ "objc2-web-kit",
  "qrcode",
  "quote",
  "reqwest",
@@ -1018,6 +1024,9 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+ "webkit2gtk",
+ "webview2-com",
+ "windows-core",
 ]
 
 [[package]]
@@ -2609,7 +2618,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2a180dd8642fa45cdb7dd721cd4c11b1cadd4929ce112ebd8b9f5803cc79d536"
 dependencies = [
  "bitflags 2.13.2",
+ "block2",
  "dispatch2",
+ "libc",
  "objc2",
 ]
 

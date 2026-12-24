@@ -132,6 +132,9 @@ pub struct Service {
     /// back page is made from the parish details.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_back_page: bool,
+    /// How the bulletin's pages are made to fit whole sheets ("Print pages").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bulletin_fit: Option<crate::bulletin::BulletinFit>,
     /// The names read in its Prayers of the People (see [`crate::names`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub prayer_names: Option<crate::names::ServiceNames>,
@@ -1045,6 +1048,7 @@ impl Service {
             cover_size: plan.cover_size,
             cover_caption: plan.cover_caption.filter(|c| !c.trim().is_empty()),
             cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
+            bulletin_fit: plan.bulletin_fit,
             back_page: plan.back_page.filter(|p| !p.trim().is_empty()),
             no_back_page: plan.no_back_page,
             unknown: plan.unknown,
@@ -1237,6 +1241,7 @@ impl Service {
             cover_size: self.cover_size,
             cover_caption: self.cover_caption.clone(),
             cover_image: self.cover_image.clone(),
+            bulletin_fit: self.bulletin_fit.clone(),
             back_page: self.back_page.clone(),
             no_back_page: self.no_back_page,
             looks: self.looks.clone(),
@@ -1334,6 +1339,8 @@ struct ServicePlan {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     no_back_page: bool,
     // Tables must follow plain values in TOML.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bulletin_fit: Option<crate::bulletin::BulletinFit>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     prelude: Option<crate::music::Music>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

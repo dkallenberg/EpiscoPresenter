@@ -64,3 +64,20 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 getrandom = "0.2"
 md-5 = "0.10"
 qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+
+# The bulletin's PDF made of the app's own pages (print.rs), by the web view
+# each system has. Same versions as Tauri's.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-core-foundation = "0.3"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData", "NSError", "NSString"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "WKPDFConfiguration", "WKWebView", "objc2-app-kit"] }
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+webkit2gtk = "2.0"
