@@ -311,6 +311,13 @@ bulletin and the script print the picture of the music and not the words
 again; the sanctuary shows the words, the stream both. See
 [Library: music with its words](library.md#music-with-its-words).
 
+**Music longer than the page**: a PNG or JPEG picture with several lines of
+music can go on over a page, so it leaves no large gap at the foot of the one
+before. The app finds the blank paper between the lines (`musiclines.rs`),
+keeping each line's words, and staves joined by a barline or brace, together.
+The picture's file is not changed. One it cannot be sure of (a crooked scan,
+chant on four lines) stays whole, as do all pictures on the website.
+
 The preview and the Word files are built from one description of the
 document (`episco-core`'s `bulletin` module, written out by its `docx`
 module), so they always match.

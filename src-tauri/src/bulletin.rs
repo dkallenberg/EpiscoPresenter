@@ -133,7 +133,7 @@ pub async fn parish_pick_logo(app: AppHandle) -> Option<PathBuf> {
 pub(crate) fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
     let service = engine.service().ok_or("no service is open")?;
     let parish = parish_resolved(app);
-    Ok(match kind {
+    let mut doc = match kind {
         DocKind::Bulletin => bulletin::bulletin(&service, &parish),
         DocKind::Script => bulletin::script(&service, &parish),
         // The names of the sick may be left off the website.
@@ -141,7 +141,12 @@ pub(crate) fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResul
             Some(without) => bulletin::web(&without, &parish),
             None => bulletin::web(&service, &parish),
         },
-    })
+    };
+    // Lines of music may go on different pages; the website has none.
+    if kind != DocKind::Web {
+        crate::musiclines::split(&mut doc);
+    }
+    Ok(doc)
 }
 
 /// The bulletin or script of the open service, as HTML for the preview.

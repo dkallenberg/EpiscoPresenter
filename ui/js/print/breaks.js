@@ -6,6 +6,7 @@
 const COST = {
   within: 30, // in an item, not between two
   stanza: 12, // … between two stanzas of a hymn or verses of a psalm
+  music: 5, // … between two lines of music: better than a large gap
   few: 80, // fewer than FEW lines of an item left behind or carried over
   short: 80, // in an item short enough to be kept whole
   answer: 60, // between a versicle and the people's answer
@@ -17,7 +18,7 @@ const COST = {
 const FEW = 4;
 
 /** Every place a page could end, from the measured `pieces` (each
- *  `{ top, bottom, item, keep, rubric, answer, stanza, whole, lines }`;
+ *  `{ top, bottom, item, keep, rubric, answer, stanza, music, whole, lines }`;
  *  `lines`: the foot of each line of a paragraph and the top of the next) and `items`
  *  (`{ top, bottom }`). `line`: a line's height; `room`: a page's. */
 export function places(pieces, items, line, room) {
@@ -37,7 +38,7 @@ export function places(pieces, items, line, room) {
     else if (!before.keep) {
       let cost = 0;
       if (p.item != null && p.item === before.item) {
-        cost = (p.stanza && before.stanza ? COST.stanza : COST.within) + inItem(p, before.bottom, p.top);
+        cost = (p.music && before.music ? COST.music : p.stanza && before.stanza ? COST.stanza : COST.within) + inItem(p, before.bottom, p.top);
         if (p.answer) cost += COST.answer;
         if (before.rubric) cost += COST.rubric;
       }

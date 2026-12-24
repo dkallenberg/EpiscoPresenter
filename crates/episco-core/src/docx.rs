@@ -16,7 +16,7 @@ use serde::Deserialize;
 use zip::write::SimpleFileOptions;
 
 use crate::backpage::BackPage;
-use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, ParishInfo, Piece, Run};
+use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, MusicLines, ParishInfo, Piece, Run};
 
 /// A bulletin fitted to its pages in "Print pages" (ui/js/print), to be laid
 /// out the same way by Word: where its pages start, and what was done to
@@ -26,6 +26,10 @@ pub struct Fitted {
     /// The pieces (item, piece) that start a page. (A page that starts in
     /// the middle of a paragraph is not here: Word breaks that itself.)
     pub breaks: Vec<(usize, usize)>,
+    /// The lines of music (item, piece, line) that start a page, but for a
+    /// picture's first.
+    #[serde(default)]
+    pub music_breaks: Vec<(usize, usize, usize)>,
     /// Lines made one.
     #[serde(default)]
     pub joined: Vec<Joined>,
@@ -164,6 +168,9 @@ impl Page {
     }
 }
 
+/// EMU (Word's unit for drawings) to the twip.
+const EMU: u64 = 635;
+
 /// A picture to embed.
 struct Media {
     name: String,
@@ -176,6 +183,8 @@ struct Writer<'a> {
     fitted: Option<&'a Fitted>,
     /// The next paragraph starts a page (when fitted).
     start_page: bool,
+    /// The lines of this piece's music that start a page (when fitted).
+    music_breaks: Vec<usize>,
     /// An item's last piece, a title next (when fitted): the space between is
     /// the title's alone, however Word adds up two.
     last: bool,
@@ -372,25 +381,55 @@ impl Writer<'_> {
             w = (u64::from(w) * u64::from(max_h) / u64::from(h)) as u32;
             h = max_h;
         }
-        let (cx, cy) = (u64::from(w) * 635, u64::from(h) * 635);
-        self.media.push(Media { name: name.clone(), bytes });
-        let rid = format!("rIdImg{n}");
-        Some((
-            format!(
-                "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
-<wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{n}\" name=\"Picture {n}\"/>\
+        self.media.push(Media { name, bytes });
+        Some((self.drawing(n, 0, w, u64::from(h) * EMU, ""), w, h))
+    }
+
+    /// A run showing the picture `media` (numbered from 1), `w` twips wide
+    /// and `cy` EMU tall; `crop` the part of it shown (none: all).
+    fn drawing(&self, media: usize, part: usize, w: u32, cy: u64, crop: &str) -> String {
+        let cx = u64::from(w) * EMU;
+        let name = &self.media[media - 1].name;
+        let id = if part == 0 { media } else { media * 1000 + part };
+        format!(
+            "<w:r><w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">\
+<wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:docPr id=\"{id}\" name=\"Picture {id}\"/>\
 <a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\">\
 <a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
 <pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">\
-<pic:nvPicPr><pic:cNvPr id=\"{n}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr>\
-<pic:blipFill><a:blip r:embed=\"{rid}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
+<pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"{name}\"/><pic:cNvPicPr/></pic:nvPicPr>\
+<pic:blipFill><a:blip r:embed=\"rIdImg{media}\"/>{crop}<a:stretch><a:fillRect/></a:stretch></pic:blipFill>\
 <pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
 <a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>\
 </wp:inline></w:drawing></w:r>"
-            ),
-            w,
-            h,
-        ))
+        )
+    }
+
+    /// A picture of music, each of its lines a paragraph, so that a page
+    /// can end between any two: the same size as whole, and no space
+    /// between. The picture is in the file once, each line a crop of it.
+    fn music_lines(&mut self, path: &Path, max_w: u32, max_h: u32, lines: &MusicLines) {
+        let Some((_, w, h)) = self.picture(path, max_w, max_h, false) else { return };
+        let media = self.media.len();
+        let tall = u64::from(lines.height);
+        let at = |row: u32, whole: u64| u64::from(row) * whole / tall;
+        let rows = lines.rows();
+        for (i, &(from, to)) in rows.iter().enumerate() {
+            if self.music_breaks.contains(&i) {
+                self.start_page = true;
+            }
+            let crop = format!("<a:srcRect t=\"{}\" b=\"{}\"/>", at(from, 100_000), 100_000 - at(to, 100_000));
+            let cy = u64::from(h) * EMU;
+            let x = self.drawing(media, i + 1, w, at(to, cy) - at(from, cy), &crop);
+            // The smallest type, or its depth below the line shows as a gap.
+            let x = x.replacen("<w:r>", "<w:r><w:rPr><w:sz w:val=\"2\"/></w:rPr>", 1);
+            let before = if i == 0 { "" } else { " w:before=\"0\"" };
+            let after = if i + 1 == rows.len() { "" } else { " w:after=\"0\"" };
+            let ppr = format!(
+                "<w:spacing{before}{after} w:line=\"240\" w:lineRule=\"auto\"/><w:rPr><w:sz w:val=\"2\"/></w:rPr>"
+            );
+            self.para("Picture", &ppr, &x);
+        }
     }
 
     fn rubric_props(&self) -> String {
@@ -467,13 +506,15 @@ impl Writer<'_> {
                 let x: String = runs.iter().map(|r| run_xml(r, "")).collect();
                 self.para("Prose", "", &x);
             }
-            Piece::Image { path, .. } => {
+            Piece::Image { path, lines, .. } => {
                 let (width, height) = match self.fitted {
                     // As in print.css.
                     Some(f) => ((page.text as f32 * f.music.clamp(0.1, 1.0)) as u32, 10656),
                     None => (page.text, (page.height - 2 * page.margin) / 2),
                 };
-                if let Some(x) = self.image(path, width, height) {
+                if let Some(l) = lines {
+                    self.music_lines(path, width, height, l);
+                } else if let Some(x) = self.image(path, width, height) {
                     self.para("Picture", "", &x);
                 }
             }
@@ -882,13 +923,24 @@ fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>) -> Result<Vec<u8>, S
         page.landscape = false;
     }
     let back_page = back_page(doc)?;
-    let mut w = Writer { page: &page, fitted, start_page: false, last: false, body: String::new(), media: Vec::new() };
+    let mut w = Writer {
+        page: &page,
+        fitted,
+        start_page: false,
+        music_breaks: Vec::new(),
+        last: false,
+        body: String::new(),
+        media: Vec::new(),
+    };
     w.cover(doc);
     for (i, e) in doc.entries.iter().enumerate() {
         for (j, p) in e.pieces.iter().enumerate() {
             if fitted.is_some_and(|f| f.breaks.contains(&(i, j))) {
                 w.start_page = true;
             }
+            w.music_breaks = fitted
+                .map(|f| f.music_breaks.iter().filter(|b| (b.0, b.1) == (i, j)).map(|b| b.2).collect())
+                .unwrap_or_default();
             w.last = fitted.is_some()
                 && j + 1 == e.pieces.len()
                 && doc.entries.get(i + 1).is_some_and(|n| matches!(n.pieces.first(), Some(Piece::Line { .. })));
@@ -1093,6 +1145,7 @@ mod tests {
                 page: &page,
                 fitted: None,
                 start_page: false,
+                music_breaks: Vec::new(),
                 last: false,
                 body: String::new(),
                 media: Vec::new(),
@@ -1113,6 +1166,45 @@ mod tests {
         assert!(hymn.contains("w:hanging=\"0\""), "{hymn}");
         let psalm = verse(true);
         assert!(psalm.contains("w:hanging=\"360\""), "{psalm}");
+    }
+
+    #[test]
+    fn lines_of_music_are_crops_of_one_picture() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend(1000u32.to_be_bytes());
+        png.extend(300u32.to_be_bytes());
+        let file = std::env::temp_dir().join(format!("episco-lines-{}.png", std::process::id()));
+        std::fs::write(&file, png).unwrap();
+        let page = Page::for_kind(DocKind::Bulletin, BulletinPaper::Tabloid);
+        let write = |lines| {
+            let mut w = Writer {
+                page: &page,
+                fitted: None,
+                start_page: false,
+                music_breaks: vec![2],
+                last: false,
+                body: String::new(),
+                media: Vec::new(),
+            };
+            w.piece(&Piece::Image { path: file.clone(), alt: String::new(), lines });
+            assert_eq!(w.media.len(), 1);
+            let tall: u64 = w
+                .body
+                .split("<wp:extent ")
+                .skip(1)
+                .map(|x| x.split("cy=\"").nth(1).unwrap().split('"').next().unwrap().parse::<u64>().unwrap())
+                .sum();
+            (w.body.matches("<w:p>").count(), tall, w.body)
+        };
+        let (whole, height, _) = write(None);
+        let (parts, sum, body) = write(Some(MusicLines { width: 1000, height: 300, cuts: vec![90, 201] }));
+        let _ = std::fs::remove_file(&file);
+        assert_eq!((whole, parts), (1, 3));
+        assert_eq!(sum, height, "as tall as the whole");
+        // The line chosen to starts a page, and only that one.
+        let starts: Vec<bool> = body.split("<w:p>").skip(1).map(|p| p.contains("<w:pageBreakBefore/>")).collect();
+        assert_eq!(starts, [false, false, true]);
+        assert!(body.contains("<a:srcRect t=\"30000\" b=\"33000\"/>"), "{body}");
     }
 
     #[test]

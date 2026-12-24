@@ -50,6 +50,15 @@ test("a title is never left at the foot of a page", () => {
   assert.ok(!breaksOf([19, 30], 400).includes(20));
 });
 
+test("music goes on over a page rather than leave half of one blank", () => {
+  // Pages of 20 lines: 10 of text, then a title and four lines of music,
+  // each four lines tall.
+  const pieces = [{ top: 0, bottom: 200, item: 0 }, { top: 200, bottom: 220, item: 1, keep: true }];
+  for (let y = 220; y < 540; y += 80) pieces.push({ top: y, bottom: y + 80, item: 1, music: true });
+  const items = [{ top: 0, bottom: 200 }, { top: 200, bottom: 540 }];
+  assert.deepEqual(choose(places(pieces, items, 20, 400), 400)[0].breaks.map((b) => b.piece), [4]);
+});
+
 const way = (pages, cost = 0) => ({ pages, cost, breaks: [] });
 const price = (n) => n * 10;
 /** Tries needing these numbers of pages, a step of tightening each. */
