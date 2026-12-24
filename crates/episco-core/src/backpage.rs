@@ -875,10 +875,13 @@ impl Look {
         }
         if let Some(f) = &self.font {
             let f = f.replace(['\'', '"', ';'], "");
-            // Word's Garamond is often Word's alone: the app's own, as narrow
+            // Word's Garamond (and Goudy, much like it) is often Word's alone: the app's own, as narrow
             // (bulletin.css), or its lines would break sooner than Word's.
-            let like =
-                if f.to_ascii_lowercase().contains("garamond") { "'EB Garamond','Adobe Garamond Pro'," } else { "" };
+            let like = if ["garamond", "goudy"].iter().any(|n| f.to_ascii_lowercase().contains(n)) {
+                "'EB Garamond','Adobe Garamond Pro',"
+            } else {
+                ""
+            };
             c.push_str(&format!("font-family:'{f}',{like}Georgia,serif;"));
         }
         c
@@ -1110,6 +1113,11 @@ impl Preview<'_> {
         for (i, (row, cells)) in rows.iter().enumerate() {
             match val(props(row, "w:trPr"), "w:trHeight", "w:val").and_then(|v| v.parse::<u32>().ok()) {
                 Some(h) => out.push_str(&format!("<tr style=\"height:{}pt\">", h as f32 / 20.0)),
+                // Beside a merged cell taller than its rows, the last row has
+                // the rest of its height, as in Word.
+                None if i + 1 < rows.len() && rows[i + 1].1.iter().any(|c| c.merged) => {
+                    out.push_str("<tr style=\"height:1px\">")
+                }
                 None => out.push_str("<tr>"),
             }
             for (k, cell) in cells.iter().enumerate() {
@@ -1127,8 +1135,13 @@ impl Preview<'_> {
                 let side = |own: &Option<String>, edge: bool, outer: &Option<String>, inside: &Option<String>| {
                     own.clone().or_else(|| if edge { outer.clone() } else { inside.clone() }).unwrap_or("none".into())
                 };
+                let stand = match val(cell.pr, "w:vAlign", "w:val").as_deref() {
+                    Some("center") => "vertical-align:middle;",
+                    Some("bottom") => "vertical-align:bottom;",
+                    _ => "",
+                };
                 let css = format!(
-                    "border-top:{};border-right:{};border-bottom:{};border-left:{};",
+                    "{stand}border-top:{};border-right:{};border-bottom:{};border-left:{};",
                     side(&own.top, i == 0, &borders.top, &borders.inside_h),
                     side(&own.right, cell.col + cell.span >= columns, &borders.right, &borders.inside_v),
                     side(&own.bottom, i + down >= rows.len(), &borders.bottom, &borders.inside_h),
@@ -1157,13 +1170,15 @@ impl Preview<'_> {
         // lines are as high as their text, not as the page's (a line of 4 pt
         // is often the space between two paragraphs).
         let mut least: Option<Look> = None;
-        // Its runs, not those of a text box's own paragraphs, nor
-        // pictures' stand-ins for older versions of Word.
-        let body = strip(&strip(xml, "w:pPr"), "mc:Fallback");
-        let body = strip(&body, "w:txbxContent");
+        // Its runs, without the stand-ins for older versions of Word of
+        // pictures and text boxes.
+        let body = strip(xml, "mc:Fallback");
+        let boxed = find_tag(&body, 0, "w:txbxContent").is_some();
         for r in elements(&body, "w:r") {
             let run = &body[r];
-            let rpr = props(run, "w:rPr");
+            // (Its own look, not that of the text in a text box.)
+            let own = strip(run, "w:txbxContent");
+            let rpr = props(&own, "w:rPr");
             let rs = val(rpr, "w:rStyle", "w:val").map(|s| self.style(&s, 0)).unwrap_or_default();
             let look = look_of(rpr, "").over(&rs).over(&base);
             let mut content = String::new();
@@ -1179,7 +1194,7 @@ impl Preview<'_> {
                     "w:t" => content.push_str(&escape_html(&unescape(inner(&run[s..e], "w:t")))),
                     "w:tab" => content.push_str("<span class=\"bk-tab\"></span>"),
                     "w:br" | "w:cr" => content.push_str("<br>"),
-                    "w:drawing" => content.push_str(&self.picture(&run[s..e])),
+                    "w:drawing" => content.push_str(&self.drawing(&run[s..e])),
                     _ => {}
                 }
                 at = e;
@@ -1210,44 +1225,94 @@ impl Preview<'_> {
         }
         // A list's item: a bullet (its own numbers are Word's to count).
         let class = if para.list == Some(true) { "bk bk-li" } else { "bk" };
-        out.push_str(&format!("<p class=\"{class}\" style=\"{}\">{text}</p>", para.para_css()));
+        // (A web page's paragraph can't hold a text box's paragraphs.)
+        let tag = if boxed { "div" } else { "p" };
+        out.push_str(&format!("<{tag} class=\"{class}\" style=\"{}\">{text}</{tag}>", para.para_css()));
     }
 
-    fn picture(&self, drawing: &str) -> String {
-        let Some(blip) = first(drawing, "a:blip") else { return String::new() };
-        let Some((bytes, mime)) = attr(blip, "r:embed").and_then(|id| self.images.get(&id)) else {
-            return String::new();
-        };
+    /// A picture or a text box.
+    fn drawing(&self, drawing: &str) -> String {
         let emu = |k: &str| val(drawing, "wp:extent", k).and_then(|v| v.parse::<u64>().ok()).map(|v| v / 9525);
         let (w, h) = (emu("cx").unwrap_or(100), emu("cy").unwrap_or(100));
-        let src = format!("data:{mime};base64,{}", base64(bytes));
-        let Some(a) = find_tag(drawing, 0, "wp:anchor") else {
-            return format!("<img class=\"bk-pic\" style=\"width:{w}px;height:{h}px\" src=\"{src}\" alt=\"\">");
+        // Where it goes: in its line, on a line of its own, or floating.
+        let (class, place) = match find_tag(drawing, 0, "wp:anchor") {
+            None => ("", String::new()),
+            Some(a) => {
+                let anchor = &drawing[a..];
+                // Floating over the text (no wrapping): where Word puts it,
+                // from its paragraph, taking no room.
+                let floating = ["wp:wrapNone", "wp:wrapThrough", "wp:wrapTight", "wp:wrapSquare"]
+                    .iter()
+                    .any(|t| find_tag(anchor, 0, t).is_some());
+                let offset = |axis: &str| -> i64 {
+                    first(anchor, axis)
+                        .and_then(|p| first(p, "wp:posOffset"))
+                        .and_then(|o| inner(o, "wp:posOffset").trim().parse::<i64>().ok())
+                        .map(|v| v / 9525)
+                        .unwrap_or(0)
+                };
+                if !floating {
+                    (" anchored", String::new())
+                } else {
+                    let place = format!(";left:{}px;top:{}px", offset("wp:positionH"), offset("wp:positionV"));
+                    // Text wrapping around it (square, tight): beside it.
+                    let over = find_tag(anchor, 0, "wp:wrapNone").is_some();
+                    (if over { " floating" } else { " floating beside" }, place)
+                }
+            }
         };
-        let anchor = &drawing[a..];
-        // Floating over the text (no wrapping): where Word puts it, from its
-        // paragraph, taking no room. Else on a line of its own.
-        let floating = ["wp:wrapNone", "wp:wrapThrough", "wp:wrapTight", "wp:wrapSquare"]
-            .iter()
-            .any(|t| find_tag(anchor, 0, t).is_some());
-        if !floating {
-            return format!(
-                "<img class=\"bk-pic anchored\" style=\"width:{w}px;height:{h}px\" src=\"{src}\" alt=\"\">"
-            );
+        if find_tag(drawing, 0, "w:txbxContent").is_some() {
+            return self.text_box(drawing, class, &format!("width:{w}px;min-height:{h}px{place}"));
         }
-        let offset = |axis: &str| -> i64 {
-            first(anchor, axis)
-                .and_then(|p| first(p, "wp:posOffset"))
-                .and_then(|o| inner(o, "wp:posOffset").trim().parse::<i64>().ok())
-                .map(|v| v / 9525)
-                .unwrap_or(0)
+        let Some((bytes, mime)) =
+            first(drawing, "a:blip").and_then(|b| attr(b, "r:embed")).and_then(|id| self.images.get(&id))
+        else {
+            return String::new();
         };
-        let (x, y) = (offset("wp:positionH"), offset("wp:positionV"));
-        // Text wrapping around it (square, tight): beside it, at its side.
-        let side = if find_tag(anchor, 0, "wp:wrapNone").is_some() { "" } else { " beside" };
-        format!(
-            "<img class=\"bk-pic floating{side}\" style=\"width:{w}px;height:{h}px;left:{x}px;top:{y}px\" src=\"{src}\" alt=\"\">"
-        )
+        let src = format!("data:{mime};base64,{}", base64(bytes));
+        format!("<img class=\"bk-pic{class}\" style=\"width:{w}px;height:{h}px{place}\" src=\"{src}\" alt=\"\">")
+    }
+
+    /// A text box: its words, in its border and colour. (Taller than Word
+    /// has it if its words need it here, so that none are lost.)
+    fn text_box(&self, drawing: &str, class: &str, place: &str) -> String {
+        let mut css = place.to_string();
+        let shape = strip(&strip(drawing, "w:txbxContent"), "a:extLst");
+        let shape = props(&shape, "wps:spPr").to_string();
+        let color = |xml: &str| {
+            val(xml, "a:srgbClr", "val")
+                .or_else(|| val(xml, "a:sysClr", "lastClr"))
+                .filter(|c| c.len() == 6 && c.chars().all(|c| c.is_ascii_hexdigit()))
+        };
+        if let Some(line) = first(&shape, "a:ln").filter(|l| find_tag(l, 0, "a:noFill").is_none()) {
+            let width = attr(line, "w").and_then(|w| w.parse::<f32>().ok()).unwrap_or(9525.0) / 12700.0;
+            css.push_str(&format!(";border:{width}pt solid #{}", color(line).unwrap_or_else(|| "000000".into())));
+        }
+        let inside = strip(&shape, "a:ln");
+        if let Some(c) = first(&inside, "a:solidFill").and_then(color) {
+            css.push_str(&format!(";background:#{c}"));
+        }
+        // The space around its words, and where they stand in it.
+        let inset = |side: &str, usual: f32| {
+            val(drawing, "wps:bodyPr", side).and_then(|v| v.parse::<f32>().ok()).unwrap_or(usual) / 12700.0
+        };
+        css.push_str(&format!(
+            ";padding:{}pt {}pt {}pt {}pt",
+            inset("tIns", 45720.0),
+            inset("rIns", 91440.0),
+            inset("bIns", 45720.0),
+            inset("lIns", 91440.0)
+        ));
+        match val(drawing, "wps:bodyPr", "anchor").as_deref() {
+            Some("ctr") => css.push_str(";justify-content:center"),
+            Some("b") => css.push_str(";justify-content:flex-end"),
+            _ => {}
+        }
+        let mut words = String::new();
+        for t in elements(drawing, "w:txbxContent") {
+            self.blocks(inner(&drawing[t], "w:txbxContent"), &mut words);
+        }
+        format!("<span class=\"bk-box{class}\" style=\"{css}\">{words}</span>")
     }
 }
 
@@ -1497,6 +1562,22 @@ pub(crate) mod tests {
             "{h}"
         );
         assert!(!h.contains("Hidden") && h.matches("<td").count() == 3, "{h}");
+    }
+
+    #[test]
+    fn a_text_box_is_drawn_with_its_words() {
+        let h = preview_html(&with_body(
+            "<w:p><w:pPr><w:jc w:val=\"center\"/></w:pPr><w:r><mc:AlternateContent><mc:Choice><w:drawing><wp:inline><wp:extent cx=\"952500\" cy=\"476250\"/>\
+<wps:wsp><wps:spPr><a:noFill/><a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:ln></wps:spPr>\
+<wps:txbx><w:txbxContent><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Copyright</w:t></w:r></w:p></w:txbxContent></wps:txbx><wps:bodyPr lIns=\"12700\" anchor=\"ctr\"/></wps:wsp></wp:inline></w:drawing></mc:Choice>\
+<mc:Fallback><w:pict><w:txbxContent><w:p><w:r><w:t>Copyright</w:t></w:r></w:p></w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>",
+        ))
+        .unwrap();
+        // Once, in a paragraph that may hold others.
+        assert!(h.starts_with("<div class=\"bk\"") && h.ends_with("</div>"), "{h}");
+        assert_eq!(h.matches("Copyright").count(), 1, "{h}");
+        assert!(h.contains("width:100px;min-height:50px;border:1pt solid #FF0000;padding:3.6pt 7.2pt 3.6pt 1pt;justify-content:center"), "{h}");
+        assert!(!h.contains("background"), "{h}");
     }
 
     #[test]

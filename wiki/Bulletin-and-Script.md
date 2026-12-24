@@ -233,8 +233,7 @@ beyond what the parish's use of the translation allows.
   pages as a booklet, made by the app itself: neither Word nor LibreOffice is
   needed. It is in EB Garamond, which comes with the app, so its lines and
   pages can differ a little from Word's. The window follows changes made in
-  the Bulletin tab; the text is not edited there. Text boxes on a back page
-  from Word are not drawn yet: check the back page before printing.
+  the Bulletin tab; the text is not edited there.
 
 ## The script
 
