@@ -116,15 +116,21 @@ export function together(parts) {
 /** The pages of the folded sheets that hold `pages`. */
 export const folded = (pages) => Math.ceil(pages / 4) * 4;
 
-/** The least costly of `tries` (one for each step of tightening,
- *  `{ step, ways }`, the loosest first) on at most `most` pages. */
-function best(tries, price, most) {
+/** How much better the breaks must be to tighten for them alone. */
+const BETTER = 40;
+
+/** The best of `tries` (one for each step of tightening, `{ step, ways }`,
+ *  the loosest first) on `few` to `most` pages: the loosest that fits, or a
+ *  tighter one only where the pages break much better. */
+function best(tries, price, most, few = 0) {
   let found = null;
   for (const t of tries) {
+    let own = null;
     for (const way of t.ways) {
       const cost = way.cost + price(t.step);
-      if (way.pages <= most && (!found || cost < found.cost)) found = { step: t.step, way, cost };
+      if (way.pages <= most && way.pages >= few && (!own || cost < own.cost)) own = { step: t.step, way, cost };
     }
+    if (own && (!found || own.cost < found.cost - BETTER)) found = own;
   }
   return found;
 }
@@ -142,15 +148,15 @@ export function plan(tries, price, { pages = null, art = 0 } = {}) {
   // Nothing is tightened unless it was asked for: to save a sheet, or, for as
   // many pages as there are anyway, to break them better.
   const from = pages && pages <= loose ? tries : tries.slice(0, 1);
-  let made = best(from, price, most);
+  // Tightened on the same sheets, it fills as many pages as it did: fewer
+  // would only leave more of them blank.
+  const few = most === loose && from.length > 1 ? best(tries.slice(0, 1), price, most).way.pages : 0;
+  let made = best(from, price, most, few);
   const spare = most - tries.find((t) => t.step === made.step).ways[0].pages;
   const shown = Math.min(art, spare);
-  if (shown) made = best(from, price, most - shown);
+  if (shown) made = best(from, price, most - shown, Math.min(few, most - shown));
   return { step: made.step, way: made.way, pages: most, art: shown, spare, missed };
 }
-
-/** How much better the breaks must be to offer tightening for them alone. */
-const BETTER = 40;
 
 /** The choices there are: as it falls; the same pages, tightened, where they
  *  break much better so; then each number of pages it can be

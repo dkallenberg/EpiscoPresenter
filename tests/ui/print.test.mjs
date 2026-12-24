@@ -94,6 +94,17 @@ test("the same pages, tightened, are offered where they break much better", () =
   assert.equal(choices(bad, price).list.length, 1);
 });
 
+test("nothing is tightened further than the sheets need", () => {
+  // 9 pages, to go on 8: not on to 6, though that breaks a little better.
+  const more = [{ step: 0, ways: [way(9)] }, { step: 1, ways: [way(8, 30)] }, { step: 2, ways: [way(6, 0)] }];
+  const to8 = plan(more, price, { pages: 8 });
+  assert.deepEqual([to8.step, to8.way.pages], [1, 8]);
+  // 8 pages are two sheets, and so are 6: not offered.
+  const same = [{ step: 0, ways: [way(8, 200)] }, { step: 1, ways: [way(6, 0)] }];
+  assert.deepEqual(choices(same, price).list.map((c) => c.to), [null]);
+  assert.equal(plan(same, price, { pages: 8 }).step, 0);
+});
+
 test("two lines are made one only where both fit", () => {
   const lines = (...w) => w.map((width) => ({ width, room: 100 }));
   assert.deepEqual(pairing(lines(40, 40, 40, 40), 10), [0, 2]);

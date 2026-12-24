@@ -2922,8 +2922,11 @@ mod tests {
 
         // A picture that is not there: the parish logo.
         s.cover_image = Some("library:media/gone.png".into());
-        s.bulletin_fit =
-            Some(BulletinFit { pages: Some(8), without: vec!["text".into()], art: vec!["library:media/star.png".into()] });
+        s.bulletin_fit = Some(BulletinFit {
+            pages: Some(8),
+            without: vec!["text".into()],
+            art: vec!["library:media/star.png".into()],
+        });
         assert_eq!(bulletin(&s, &parish).cover.logo.as_deref(), Some(logo.as_path()));
         // No picture at all: plain titles, whatever the layout.
         let html = to_html(&bulletin(&s, &ParishInfo::default()));
