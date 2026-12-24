@@ -176,6 +176,9 @@ struct Writer<'a> {
     fitted: Option<&'a Fitted>,
     /// The next paragraph starts a page (when fitted).
     start_page: bool,
+    /// An item's last piece, a title next (when fitted): the space between is
+    /// the title's alone, however Word adds up two.
+    last: bool,
     body: String,
     media: Vec<Media>,
 }
@@ -320,6 +323,7 @@ impl Writer<'_> {
     }
 
     fn para(&mut self, style: &str, ppr: &str, content: &str) {
+        let last = if self.last && FITTED.contains(&style) { "Last" } else { "" };
         let mut start = "";
         let mut top = "";
         if std::mem::take(&mut self.start_page) {
@@ -329,8 +333,9 @@ impl Writer<'_> {
                 top = "<w:spacing w:before=\"0\"/>";
             }
         }
-        self.body
-            .push_str(&format!("<w:p><w:pPr><w:pStyle w:val=\"{style}\"/>{start}{ppr}{top}</w:pPr>{content}</w:p>"));
+        self.body.push_str(&format!(
+            "<w:p><w:pPr><w:pStyle w:val=\"{style}{last}\"/>{start}{ppr}{top}</w:pPr>{content}</w:p>"
+        ));
     }
 
     fn page_break(&mut self) {
@@ -726,9 +731,11 @@ impl Writer<'_> {
     }
 }
 
-/// The text's styles when fitted: the spaces of print.css, all under a
-/// paragraph (Word adds the space above the next; the web keeps the larger),
-/// and lines of an exact height, a little less than there, so that a line or
+/// The styles of the text when fitted; each also as "…Last", without the
+/// space after it (`Writer::last`).
+const FITTED: [&str; 5] = ["ItemLine", "Rubric", "Speech", "Verse", "Prose"];
+
+/// The text's styles when fitted: the spaces of print.css, and lines of an exact height, a little less than there, so that a line or
 /// so that Word breaks elsewhere does not start another page.
 fn fitted_styles(f: &Fitted) -> Vec<(&'static str, String, String)> {
     let size = f.text.clamp(8.0, 16.0);
@@ -744,7 +751,7 @@ fn fitted_styles(f: &Fitted) -> Vec<(&'static str, String, String)> {
         )
     };
     vec![
-        ("ItemLine", format!("<w:keepNext/>{}", space(0.4, 0.25)), sz.clone()),
+        ("ItemLine", format!("<w:keepNext/>{}", space(0.7, 0.25)), sz.clone()),
         ("Rubric", space(0.0, 0.25), format!("<w:i/>{sz}")),
         ("Speech", space(0.0, 0.3), sz.clone()),
         ("Verse", space(0.0, 0.3), sz.clone()),
@@ -788,6 +795,9 @@ fn styles(page: &Page, fitted: Option<&Fitted>) -> String {
     if let Some(f) = fitted {
         for (id, ppr, rpr) in fitted_styles(f) {
             x.push_str(&style(id, &ppr, &rpr));
+            let (before, after) = ppr.split_once(" w:after=\"").unwrap_or((&ppr, ""));
+            let rest = after.split_once('"').map_or("", |a| a.1);
+            x.push_str(&style(&format!("{id}Last"), &format!("{before} w:after=\"0\"{rest}"), &rpr));
         }
     } else {
         x.push_str(&style("ItemLine", "<w:keepNext/><w:spacing w:before=\"200\" w:after=\"60\"/>", ""));
@@ -872,14 +882,18 @@ fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>) -> Result<Vec<u8>, S
         page.landscape = false;
     }
     let back_page = back_page(doc)?;
-    let mut w = Writer { page: &page, fitted, start_page: false, body: String::new(), media: Vec::new() };
+    let mut w = Writer { page: &page, fitted, start_page: false, last: false, body: String::new(), media: Vec::new() };
     w.cover(doc);
     for (i, e) in doc.entries.iter().enumerate() {
         for (j, p) in e.pieces.iter().enumerate() {
             if fitted.is_some_and(|f| f.breaks.contains(&(i, j))) {
                 w.start_page = true;
             }
+            w.last = fitted.is_some()
+                && j + 1 == e.pieces.len()
+                && doc.entries.get(i + 1).is_some_and(|n| matches!(n.pieces.first(), Some(Piece::Line { .. })));
             w.piece(p);
+            w.last = false;
         }
     }
     if let Some(f) = fitted {
@@ -1075,7 +1089,14 @@ mod tests {
     fn a_hymn_verse_carries_on_level_a_psalm_verse_hangs() {
         let page = Page::for_kind(DocKind::Bulletin, BulletinPaper::Legal);
         let verse = |hang| {
-            let mut w = Writer { page: &page, fitted: None, start_page: false, body: String::new(), media: Vec::new() };
+            let mut w = Writer {
+                page: &page,
+                fitted: None,
+                start_page: false,
+                last: false,
+                body: String::new(),
+                media: Vec::new(),
+            };
             let line = |t: &str| vec![Run { text: t.into(), bold: false, italic: false, color: None, src: None }];
             w.piece(&Piece::Verse {
                 number: "2".into(),
