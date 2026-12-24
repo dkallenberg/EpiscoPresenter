@@ -109,7 +109,7 @@ function preServiceSection(jobs) {
   const back = () => send({ type: "reset" });
   const cards = url
     ? deckCards(null, -1, pages, back, jobs, "Announcements loop")
-    : [el("p.muted.small", {}, "No announcements deck: set its Google Slides link in ⚙ Settings → Service settings.")];
+    : [el("p.muted.small", {}, "No announcements deck: set its Google Slides link in ⚙ Settings → Service settings → Screens.")];
   return el(
     "section.slide-group.pre-group",
     {},

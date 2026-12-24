@@ -124,7 +124,7 @@ backgrounds/sets/christmas/
 * `colors` and `seasons` say when the set is used (none: any). For a
   service's colour and season, the set naming both comes first, then one
   naming either; a set naming neither is used only when chosen.
-* A service can choose a set for itself: **Service settings → Background
+* A service can choose a set for itself: **Service settings → Screens → Background
   set** (`background_set` in the plan, the set's folder name).
 * A place a parish set has no picture for uses the built-in set's picture
   for the colour and season (or the drawn design); without
@@ -201,6 +201,6 @@ flat key colour with any key colour, so the switcher keys everything but
 the box.
 
 Lower thirds are keyed by the video switcher on the stream key colour
-(`#0000FF` by default). Change it in **⚙ Settings → Service settings** (Blue, Green, Transparent
+(`#0000FF` by default). Change it in **⚙ Settings → Service settings → Screens** (Blue, Green, Transparent
 or a custom colour). **Blackout** on the stream output fills it with the key
 colour, so only the camera shows.

@@ -23,7 +23,7 @@ Until the first item is shown, **Before the service** runs: the
 announcements slides loop on the sanctuary screen, and the live stream
 shows its welcome: the service, date and time, "Welcome to" the parish (its
 name from **Parish details**), and the prelude (set with **♪ Prelude** at
-the top of the service list, or **⚙ Settings → Service settings**).
+the top of the service list, or **⚙ Settings → Service settings → Music**).
 
 ## The choir anthem
 
@@ -107,7 +107,7 @@ removes it.
 ## Announcements
 
 Put the parish's Google Slides link in **⚙ Settings → Service settings →
-Announcements deck**. Share the deck as **Anyone with the link can view**.
+Screens → Announcements deck**. Share the deck as **Anyone with the link can view**.
 
 * The slides loop **Before the service**, a slide every 9 seconds.
 * An **Announcements** item set to **One time through** has a card for each
