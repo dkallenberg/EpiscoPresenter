@@ -130,7 +130,7 @@ pub async fn parish_pick_logo(app: AppHandle) -> Option<PathBuf> {
         .ok()
 }
 
-fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
+pub(crate) fn build(app: &AppHandle, engine: &Engine, kind: DocKind) -> CmdResult<Doc> {
     let service = engine.service().ok_or("no service is open")?;
     let parish = parish_resolved(app);
     Ok(match kind {

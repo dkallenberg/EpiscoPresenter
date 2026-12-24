@@ -10,6 +10,7 @@ import { saysOf } from "/js/print/tighten.js";
 const $ = (id) => document.getElementById(id);
 const host = $("sheets");
 const save = $("save");
+const word = $("word");
 const pageRule = document.createElement("style");
 document.head.append(pageRule);
 
@@ -72,7 +73,7 @@ async function artSheet(path, size) {
 async function draw() {
   if (saving) return later();
   const mine = ++turn;
-  save.disabled = true;
+  save.disabled = word.disabled = true;
   const now = await call("bulletin_html", { kind: "bulletin" });
   if (mine !== turn) return;
   html = now;
@@ -126,9 +127,21 @@ async function draw() {
     missing.length && `Not found: ${missing.join(", ")}`,
     laid.tooLong.length && `More than fits on page ${laid.tooLong.join(", ")}: what is over is cut off`,
   ].filter(Boolean).join(" · ");
-  save.disabled = false;
+  save.disabled = word.disabled = false;
+  if (openedFor) doFor();
 }
 const later = debounce(draw, 400);
+
+/** What the window was opened for, from the Bulletin tab: to save the Word
+ *  file or the PDF, or to choose the pages. Done once they are laid out. */
+let openedFor = new URLSearchParams(location.search).get("for");
+function doFor() {
+  const what = openedFor;
+  openedFor = null;
+  if (what === "word") word.click();
+  else if (what === "pdf") save.click();
+  else if (what === "fit") openFit();
+}
 
 /** Two pages side by side where there is room, else one. */
 function fitWindow() {
@@ -256,7 +269,23 @@ save.addEventListener("click", async () => {
   save.disabled = !laid;
 });
 
+word.addEventListener("click", async () => {
+  if (!laid || saving) return;
+  word.disabled = true;
+  const { art } = laid.planned;
+  const pages = laid.sheets.length;
+  const path = await call("print_word", {
+    fitted: { ...laid.fitted, art: chosen().art.slice(0, art), blank: laid.back ? blanksFor(pages) : 0 },
+  });
+  if (path) toast(`Saved ${nameOf(String(path))}, set for ${pages + blanksFor(pages)} pages. Check the number of pages in Word before printing.`);
+  word.disabled = !laid;
+});
+
 addEventListener("resize", fitWindow);
+listen("episco://print-for", (what) => {
+  openedFor = what;
+  later();
+});
 listen("episco://service", (s) => {
   service = s;
   setLibraryRoot(service?.library_root);

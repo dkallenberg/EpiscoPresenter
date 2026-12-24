@@ -222,6 +222,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             print::print_pick_art,
             print::print_set_fit,
             print::print_save,
+            print::print_word,
             bulletin::pick_service_back_page,
             bulletin::set_service_back_page,
             bulletin::open_back_page,

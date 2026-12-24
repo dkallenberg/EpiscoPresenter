@@ -45,6 +45,12 @@ export function pairing(lines, gap) {
   return joined;
 }
 
+/** Notes on a piece which of its lines were joined ("all", or by number), for
+ *  the Word file (docx.rs `Joined`). */
+function note(box, lines, between) {
+  Object.assign(box.parentElement.dataset, { joined: lines, between });
+}
+
 /** Two lines made one, `between` them, wherever they fit. */
 function pairs(doc, texts, between) {
   // All measured, then all joined: the page is laid out only once.
@@ -74,9 +80,10 @@ function pairs(doc, texts, between) {
         return measured(range);
       });
     }
-    return { own, brs, joined: pairing(lines, between.length * 5) };
+    return { box, own, brs, joined: pairing(lines, between.length * 5) };
   });
-  for (const { own, brs, joined } of found) {
+  for (const { box, own, brs, joined } of found) {
+    if (joined.length) note(box, joined.join(), between);
     for (const i of joined) {
       if (own.length) own[i].append(between, ...own[i + 1].childNodes), own[i + 1].remove();
       else brs[i].replaceWith(between);
@@ -95,12 +102,16 @@ function runOn(box, between) {
 
 /** A hymn's stanza as a paragraph, a stroke between its lines. */
 function hymns(doc) {
-  for (const s of doc.querySelectorAll(HYMNS)) runOn(s, " / ");
+  for (const s of doc.querySelectorAll(HYMNS)) {
+    note(s, "all", " / ");
+    runOn(s, " / ");
+  }
 }
 
 /** A prayer, creed or canticle printed line by line, as a paragraph. */
 function prayers(doc) {
   for (const s of doc.querySelectorAll(PRAYERS)) {
+    note(s, "all", " ");
     runOn(s, " ");
     for (const br of s.querySelectorAll("br")) br.replaceWith(" ");
   }

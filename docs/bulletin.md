@@ -132,7 +132,7 @@ bulletin in Garamond, updated as the service changes. The bar above it has
 the **Service time**, the **Paper** (**11 × 17, folded** into 8½ × 11 pages,
 the default; 8½ × 14 (legal), folded into 7 × 8½ pages; or 8½ × 11, folded
 into 5½ × 8½ pages; also in Parish details),
-**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice), and **Print pages (trial)**: the bulletin on its real pages in a window of its own (`ui/print.html`, `ui/js/print/`), with a booklet PDF made of those pages by the app's own web view (`src-tauri/src/print.rs`).
+**B** / **I**, **Reading texts…**, **Parish details…**, and a **⤓ ▾** download menu: **Word document (.docx)** and **PDF for printing** (a booklet, made with Word or LibreOffice), and **Print pages (trial)**: the bulletin on its real pages in a window of its own (`ui/print.html`, `ui/js/print/`), with a booklet PDF made of those pages by the app's own web view (`src-tauri/src/print.rs`), or a Word file laid out the same (`docx.rs`, `to_docx_fitted`). With a choice under **Fit to pages…**, the Word document and the PDF are those pages.
 
 **To do**, beside the page, lists what the service still needs: the
 parish's name and details, the service time, the announcements' Google

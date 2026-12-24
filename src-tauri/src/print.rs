@@ -11,8 +11,9 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use episco_core::booklet;
+use episco_core::docx::Fitted;
 use episco_core::bulletin::{BulletinFit, DocKind};
-use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::engine::Engine;
 
@@ -23,14 +24,33 @@ const LABEL: &str = "print";
 /// How long the web view may take (for a page, on a Mac).
 const TIMEOUT: Duration = Duration::from_secs(60);
 
+/// What the window is opened for: to save the pages at once, or to choose how
+/// many there are.
+#[derive(Clone, Copy, serde::Deserialize, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OpenFor {
+    Word,
+    Pdf,
+    Fit,
+}
+
 /// Opens the window of the bulletin's pages (or brings it to the front).
 #[tauri::command]
-pub async fn print_open(app: AppHandle) -> CmdResult<()> {
+pub async fn print_open(app: AppHandle, open_for: Option<OpenFor>) -> CmdResult<()> {
     if let Some(w) = app.get_webview_window(LABEL) {
         let _ = w.unminimize();
+        if let Some(f) = open_for {
+            let _ = w.emit("episco://print-for", f);
+        }
         return w.set_focus().map_err(|e| e.to_string());
     }
-    let window = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App("print.html".into()))
+    let page = match open_for {
+        None => "print.html",
+        Some(OpenFor::Word) => "print.html?for=word",
+        Some(OpenFor::Pdf) => "print.html?for=pdf",
+        Some(OpenFor::Fit) => "print.html?for=fit",
+    };
+    let window = WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::App(page.into()))
         .title("Print pages (trial)")
         .inner_size(1450.0, 950.0)
         .min_inner_size(600.0, 400.0)
@@ -83,6 +103,29 @@ pub fn print_set_fit(engine: State<'_, Engine>, fit: BulletinFit) -> CmdResult<(
         s.modified = true;
         Ok(())
     })
+}
+
+/// Saves the bulletin as a Word file with the window's pages (asking where),
+/// and opens it. Returns the path, or `None` if cancelled.
+#[tauri::command]
+pub async fn print_word(app: AppHandle, engine: State<'_, Engine>, mut fitted: Fitted) -> CmdResult<Option<PathBuf>> {
+    let service = engine.service().ok_or("no service is open")?;
+    let doc = crate::bulletin::build(&app, &engine, DocKind::Bulletin)?;
+    for art in &mut fitted.art {
+        if let Some(p) = episco_core::portable::resolve(&art.to_string_lossy(), service.library_root.as_deref()) {
+            *art = p;
+        }
+    }
+    let bytes = episco_core::docx::to_docx_fitted(&doc, &fitted)?;
+    let dir = crate::storage::data_dir(&app, "bulletins")?;
+    let _ = std::fs::create_dir_all(&dir);
+    let name = format!("{}.docx", crate::bulletin::file_stem(&service, DocKind::Bulletin));
+    let Some(path) = crate::commands::pick_save_path(&app, "Word document", "docx", &name, Some(&dir)) else {
+        return Ok(None);
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("could not save {}: {e}", path.display()))?;
+    crate::bulletin::open_file(&path);
+    Ok(Some(path))
 }
 
 /// Saves the window's pages, each `width` × `height` CSS pixels, as a

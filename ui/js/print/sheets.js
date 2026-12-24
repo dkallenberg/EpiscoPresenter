@@ -200,15 +200,37 @@ export async function survey(make, host, without) {
   return { size, steps, tries, price: (n) => steps[n].price };
 }
 
+/** The layout for the Word file (docx.rs `Fitted`), but for the pages left
+ *  over: the pieces that start a page, the lines joined, and the spaces. */
+function fittedOf(doc, parts, way) {
+  const at = (el) => el.dataset.at?.split(".").map(Number);
+  const number = (name, usual) => parseFloat(doc.style.getPropertyValue(name)) || usual;
+  return {
+    breaks: parts.flatMap((part, i) => way.ways[i].breaks.filter((b) => !b.line).map((b) => at(part[b.piece].el))).filter(Boolean),
+    joined: [...doc.querySelectorAll("[data-joined][data-at]")].map((el) => ({
+      at: at(el),
+      lines: el.dataset.joined === "all" ? null : el.dataset.joined.split(",").map(Number),
+      between: el.dataset.between,
+    })),
+    text: number("--text", 12),
+    lead: number("--lead", 1.25),
+    gap: number("--gap", 1),
+    music: number("--music", 100) / 100,
+  };
+}
+
 /** Lays the bulletin out on sheets in `host`, as was planned: `step` of
  *  `steps`, and its `way`. Returns the sheets and those with more than fits. */
 export async function layOut(make, host, { size, steps }, { step, way: planned }) {
   const doc = await make();
   const room = size.height - 2 * MARGIN;
   const long = measure(doc, host, size);
+  // Each piece's place in the service, as the Word file numbers them.
+  [...doc.querySelectorAll(".entry")].forEach((e, i) => [...e.children].forEach((c, j) => (c.dataset.at = `${i}.${j}`)));
   for (const s of steps.slice(0, step + 1)) take(doc, s);
   const way = waysFor(doc, room).find((w) => w.pages === planned.pages) ?? planned;
   const parts = partsOf(doc);
+  const fitted = fittedOf(doc, parts, way);
   const sheets = [];
   let article = null;
   const from = new WeakMap(); // an item's part on a page → the item
@@ -263,5 +285,5 @@ export async function layOut(make, host, { size, steps }, { step, way: planned }
     // (A little over is only the space after the last line.)
     if (last.bottom > foot + 12) tooLong.push(i + 1);
   });
-  return { sheets, tooLong };
+  return { sheets, tooLong, fitted };
 }

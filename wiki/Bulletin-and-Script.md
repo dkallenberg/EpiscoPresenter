@@ -227,7 +227,14 @@ beyond what the parish's use of the translation allows.
   * **Add a picture…** (PNG or JPEG) puts art on a page left over, before the
     back page. A picture never adds a sheet: if the text grows into its page,
     the picture is left out and the window says so.
-  * All this changes only these pages: not the Word file or the slides.
+  * **Save Word file…** saves the same pages as a Word file: the same page
+    breaks, joined lines, spacing, pictures and blank pages. Word's own
+    Garamond is not quite the app's, so lines can end elsewhere: check the
+    number of pages in Word before printing. The slides are not changed.
+  * Once a service has a choice under **Fit to pages…**, the Bulletin tab's
+    **Word document (.docx)** and **PDF for printing** save those pages too.
+    Until then they are made as before. **Fit to pages…** is in that menu as
+    well.
 
 ### The header image and cover
 

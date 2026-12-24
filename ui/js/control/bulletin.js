@@ -712,20 +712,22 @@ function downloadMenu(kind) {
       el("span.download-label", {}, label),
       el("span.download-note", {}, note),
     );
+  // Fitted to a number of pages, or with art on them: laid out there.
+  const fitted = () => bulletin && Boolean(app.service?.bulletin_fit);
   const menu = el(
     "div.settings-menu.download-menu",
     { hidden: true, role: "menu" },
-    item("Word document (.docx)", bulletin ? "Book fold, to change or print in Word" : "To change or print in Word", () => exportDoc(kind)),
+    item("Word document (.docx)", bulletin ? "Book fold, to change or print in Word" : "To change or print in Word", () => (fitted() ? openPages("word") : exportDoc(kind))),
     item(
       bulletin ? "PDF for printing" : "PDF",
       bulletin ? "A booklet: two pages to each side, print on both sides and fold" : "A page to each page",
-      () => exportPdf(kind),
+      () => (fitted() ? openPages("pdf") : exportPdf(kind)),
     ),
     bulletin
-      ? item("Print pages (trial)", "The real pages, and a PDF of them made by this app, without Word", () => {
-          if (!app.service) return toast("Open a service first.", "warn");
-          call("print_open");
-        })
+      ? item("Fit to pages…", "Choose how many pages it has, in the Word file and the PDF", () => openPages("fit"))
+      : null,
+    bulletin
+      ? item("Print pages (trial)", "The real pages, and a PDF of them made by this app, without Word", () => openPages())
       : null,
     // The script's Prayers of the People alone, for the intercessor.
     bulletin
@@ -758,6 +760,13 @@ function downloadMenu(kind) {
   });
   const wrap = el("div.menu-wrap", {}, button, menu);
   return wrap;
+}
+
+/** Opens "Print pages", to save its pages (`"word"`, `"pdf"`) or to choose how
+ *  many there are (`"fit"`). */
+function openPages(openFor = null) {
+  if (!app.service) return toast("Open a service first.", "warn");
+  call("print_open", { openFor });
 }
 
 /** Saves the bulletin (as a booklet) or the script as a PDF to print. */
