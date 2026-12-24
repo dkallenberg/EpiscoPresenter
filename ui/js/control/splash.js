@@ -4,17 +4,21 @@
 // computer is set); if there is one, it asks whether to upgrade now
 // (update.js).
 //
-// After a few seconds Continue lets someone start working; the library goes
+// It stays up for at least MIN_SHOWN_MS, so a quick start-up doesn't flash it
+// past. After a few seconds Continue lets someone start working; the library goes
 // on updating behind the window, and the new version is still offered when
 // the check is done.
 
 import { inTauri, invoke, listen } from "/js/bridge.js";
 import { offerUpgrade } from "/js/control/update.js";
 
+/** The least time the splash is shown, counted from the page's opening. */
+const MIN_SHOWN_MS = 3000;
+
 /** How long before Continue appears (most start-ups are done by then). */
 const CONTINUE_AFTER_MS = 4000;
 
-let offered = false;
+let finished = false;
 
 function hide() {
   const root = document.getElementById("splash");
@@ -30,12 +34,12 @@ function render(s) {
   if (step && s.step) step.textContent = s.step;
   // Keep the line's height when there is no file, so nothing jumps.
   if (file) file.textContent = s.file ? `↓ ${s.file}` : "\u00a0";
-  if (s.done) {
-    hide();
-    if (s.update && !offered) {
-      offered = true;
-      offerUpgrade(s.update);
-    }
+  if (s.done && !finished) {
+    finished = true;
+    setTimeout(() => {
+      hide();
+      if (s.update) offerUpgrade(s.update);
+    }, Math.max(0, MIN_SHOWN_MS - performance.now()));
   }
 }
 

@@ -404,8 +404,19 @@ and script* page for the steps in Squarespace.
 
 EpiscoPresenter never works from the shared folder. In EpiscoBulletin's
 Services screen, **Mark Ready** on a service when it is ready to go to the
-presentation computer (the button turns green: *✓ Ready*). On the
-presentation computer:
+presentation computer (the button turns green: *✓ Ready*).
+
+First the service is checked for files that can't be found, or that are only
+on this computer (outside the parish library): its backgrounds, pictures,
+videos, music images and PDFs, and the bulletin's cover and back page. Any
+are listed with the items that use them, to put right or to **Mark Ready
+anyway**. The check reads only; it runs when the button is clicked, not after
+later changes. The list is made in `crates/episco-core/src/package.rs`, the
+first part of a *service package*: a service and everything it uses as one
+checked list. Layouts, background sets chosen by colour or season, parish
+details and Google Slides decks are not in it yet.
+
+On the presentation computer:
 
 1. In EpiscoPresenter, open **⚙ Settings → Parish library folder…** once and choose the same parish
    library folder (set it to *Available offline* in Google Drive).
