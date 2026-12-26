@@ -5,6 +5,7 @@ import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, parishTexts } from "/js/control/par
 import { invoke, listen } from "/js/bridge.js";
 import { app, call, el, helpLink, openHelp, reportWarnings, toast } from "/js/control/util.js";
 import { missingWords } from "/js/control/ready.js";
+import { openServiceFile, saveServiceFile } from "/js/control/servicefile.js";
 import { openParish, showBulletin } from "/js/control/bulletin.js";
 import { PAPERS, USUAL_MUSIC, musicChecks, regularLabel, regularSummary } from "/js/control/regular.js";
 import { openConnection } from "/js/control/connection.js";
@@ -598,7 +599,7 @@ function render() {
         el("span.spacer"),
         app.readonly ? null : el("button.primary.schedule-btn", { onclick: () => openScheduler(), title: "One service, or the coming Sundays" }, "Schedule services…"),
         el("button", { onclick: openLibrary, title: "Hymns, prayers and the parish's texts: add, change or tidy them without opening a service" }, "Library"),
-        el("button", { onclick: openFile, title: "Open a service plan (.toml) from anywhere" }, "Open file…"),
+        el("button", { onclick: openFile, title: "Open a service saved as a file (from a USB stick or a backup), or a service plan (.toml)" }, "Open file…"),
         el("button", { onclick: openExample, title: "The built-in example service" }, "Example"),
         app.service ? el("button", { onclick: hideHome, title: "Back to the open service" }, "✕ Close") : null,
       ),
@@ -924,6 +925,19 @@ function row(s) {
       s.needs_propers ? el("span.badge.needs", { title: "No readings yet: open it and use Library → Propers…" }, "Readings needed") : null,
       unsentBadge(s),
       s.problem ? el("span.badge.needs", { title: s.problem }, s.arriving ? "⇣ Still arriving" : "⚠ Can't be read") : null,
+      s.fromPlanner || s.problem
+        ? null
+        : el(
+            "button.small.svc-save",
+            {
+              title: "Save this service, with its pictures and videos, as one file: for a USB stick, or as a backup",
+              onclick: (e) => {
+                e.stopPropagation();
+                saveServiceFile(s);
+              },
+            },
+            "Save file…",
+          ),
     ),
     s.fromPlanner
       ? !s.fromPlanner.ready && !s.fromPlanner.local && !s.fromPlanner.missing?.length && !s.fromPlanner.newer
@@ -1081,7 +1095,9 @@ async function open(s) {
 }
 
 async function openFile() {
-  const r = await call("open_service", { path: null });
+  const path = await openServiceFile();
+  if (!path) return;
+  const r = await call("open_service", { path });
   if (r?.opened) {
     reportWarnings(r.warnings);
     showOpened();

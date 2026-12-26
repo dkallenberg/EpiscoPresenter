@@ -29,6 +29,7 @@ mod media;
 mod musiclines;
 mod occasions;
 mod office;
+mod package;
 mod pdf;
 mod prayer_list;
 mod print;
@@ -251,6 +252,10 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             occasions::service_add_baptismal,
             handoff::service_set_ready,
             handoff::service_check,
+            package::package_check,
+            package::package_save,
+            package::package_pick,
+            package::package_install,
             handoff::handoff_status,
             handoff::handoff_refresh,
             storage::storage_get,

@@ -133,12 +133,47 @@ struct Source {
     /// [`fingerprint`] of the local copy right after copying.
     #[serde(default)]
     local_print: String,
+    /// It was opened from a service file (package.rs), which may be newer
+    /// than the shared folder: never replaced unless the operator says so.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    from_file: bool,
+}
+
+/// Which version of the service in the shared folder `dir` holds: its own
+/// [`fingerprint`] there, or for an unchanged copy here the one it is of.
+pub(crate) fn library_print(dir: &Path) -> String {
+    let own = fingerprint(dir);
+    match read_source(dir) {
+        Some(src) if src.local_print == own => src.shared_print,
+        _ => own,
+    }
+}
+
+fn read_source(dir: &Path) -> Option<Source> {
+    serde_json::from_str(&std::fs::read_to_string(dir.join(SOURCE_FILE)).ok()?).ok()
+}
+
+/// Notes that the service in `dir` was opened from a service file, made
+/// from the version `print` ([`library_print`]). Without this, a Ready
+/// service would be copied over it at the next check.
+pub(crate) fn came_from_file(dir: &Path, print: &str) -> CmdResult<()> {
+    let src = Source {
+        shared_modified: 0,
+        local_modified: newest(dir),
+        copied_at: now(),
+        // Never empty: that means a copy made before prints were kept.
+        shared_print: if print.is_empty() { "file".into() } else { print.into() },
+        local_print: fingerprint(dir),
+        from_file: true,
+    };
+    std::fs::write(dir.join(SOURCE_FILE), serde_json::to_string_pretty(&src).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())
 }
 
 /// Files a service folder may hold that are not part of the service: the
 /// Ready and source records, and the files Finder, Explorer, Word and
 /// Google Drive leave about.
-fn incidental(name: &str) -> bool {
+pub(crate) fn incidental(name: &str) -> bool {
     name == READY_FILE
         || name == SOURCE_FILE
         || name.starts_with('.')
@@ -298,7 +333,7 @@ fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) ->
     for e in entries.flatten() {
         let dir = e.path();
         let plan = dir.join(PLAN_FILE);
-        if !plan.is_file() {
+        if !plan.is_file() || e.file_name().to_string_lossy().starts_with('.') {
             continue;
         }
         let ready = ready_mark(&plan);
@@ -309,8 +344,7 @@ fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) ->
             continue;
         }
         let here = local.join(&folder);
-        let src: Option<Source> =
-            std::fs::read_to_string(here.join(SOURCE_FILE)).ok().and_then(|s| serde_json::from_str(&s).ok());
+        let src = read_source(&here);
         let state = match (&src, here.join(PLAN_FILE).is_file()) {
             (_, false) | (None, _) => HandoffState::New,
             (Some(src), true) => {
@@ -321,6 +355,7 @@ fn status_in(shared: &Path, local: &Path, weekend: Option<&(String, String)>) ->
                 };
                 match (theirs, ours) {
                     (true, true) => HandoffState::Conflict,
+                    (true, false) if src.from_file => HandoffState::Conflict,
                     (true, false) => HandoffState::Updated,
                     (false, true) => HandoffState::ChangedHere,
                     (false, false) => HandoffState::Copied,
@@ -482,6 +517,7 @@ fn copy_between(shared: &Path, local_root: &Path, folder: &str, library: bool) -
         copied_at: now(),
         shared_print: fingerprint(&from),
         local_print: fingerprint(&to),
+        from_file: false,
     };
     std::fs::write(to.join(SOURCE_FILE), serde_json::to_string_pretty(&src).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
@@ -578,6 +614,30 @@ mod tests {
         assert_eq!(paths, ["backgrounds/glass.jpg", "media/Psalm 23.mp4", "media/antiphon.png", "media/talk.pdf"]);
         assert!(newest(&dir) > 0);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_service_opened_from_a_file_is_not_replaced_by_itself() {
+        let base = std::env::temp_dir().join(format!("episco-fromfile-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (shared, local) = (base.join("shared"), base.join("local/services"));
+        let (theirs, ours) = (shared.join("services/one"), local.join("one"));
+        for d in [&theirs, &ours] {
+            std::fs::create_dir_all(d).unwrap();
+            std::fs::write(d.join(PLAN_FILE), "title = \"T\"\n").unwrap();
+        }
+        service_set_ready(theirs.join(PLAN_FILE), true).unwrap();
+        let state = || status_in(&shared, &local, None)[0].state;
+        assert_eq!(state(), HandoffState::New, "copied over, without the note");
+        came_from_file(&ours, &library_print(&theirs)).unwrap();
+        assert_eq!(state(), HandoffState::Copied);
+        assert_eq!(library_print(&ours), fingerprint(&theirs), "saved again here, it is still that version");
+        // The shared folder has another version, older or newer.
+        std::fs::write(theirs.join(PLAN_FILE), "title = \"Other\"\n").unwrap();
+        assert_eq!(state(), HandoffState::Conflict, "the operator chooses");
+        came_from_file(&ours, "").unwrap();
+        assert_eq!(state(), HandoffState::Conflict);
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]

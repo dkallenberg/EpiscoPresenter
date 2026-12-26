@@ -9,6 +9,7 @@
 //! * [`ewm`] — the Episcopal Worship Markdown reader / writer.
 //! * [`service`] — a service plan (ordered cues) and its on-disk TOML format.
 //! * [`package`] — the files a service uses, and which are missing.
+//! * [`packfile`] — a service and the files it uses, as one file.
 //! * [`template`] — the operator's slide layouts (positions and fonts).
 //! * [`state`] — the live presentation state and the commands that drive it,
 //!   shared by the operator UI, the sync network and the tablet remote.
@@ -31,6 +32,7 @@ pub mod look;
 pub mod music;
 pub mod names;
 pub mod package;
+pub mod packfile;
 pub mod paste;
 pub mod portable;
 pub mod propers;
