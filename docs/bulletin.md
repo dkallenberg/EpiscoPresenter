@@ -418,10 +418,9 @@ on this computer (outside the parish library): its backgrounds, pictures,
 videos, music images and PDFs, and the bulletin's cover and back page. Any
 are listed with the items that use them, to put right or to **Mark Ready
 anyway**. The check reads only; it runs when the button is clicked, not after
-later changes. The list is made in `crates/episco-core/src/package.rs`, the
-first part of a *service package*: a service and everything it uses as one
-checked list. Layouts, background sets chosen by colour or season, parish
-details and Google Slides decks are not in it yet.
+later changes. The list is made in `crates/episco-core/src/package.rs`, and is
+also what goes into a service file (below). Layouts, background sets chosen by
+colour or season, and parish details are not in it yet.
 
 On the presentation computer:
 
@@ -451,6 +450,34 @@ A Drive outage, a sync conflict or a late edit in EpiscoBulletin cannot change
 what is on the screens during a service. Taking a service back (click
 *✓ Ready* again) stops further updates; the copy already on the presentation
 computer stays.
+
+## A service as one file
+
+**Save file…** on a service in the Services screen (either app) saves it as one
+`.episcoservice` file: for a USB stick when the internet or Google Drive is
+down, or as a backup. **Open file…** at the top of the screen opens one.
+
+* **In it:** the service's texts, the pictures, videos and music its slides
+  use, and the Google Slides decks as this computer last downloaded them. The
+  names on the prayer list are in the texts, so look after the stick.
+* **Not in it:** files only the printed bulletin uses (the cover picture, the
+  back page, a hymn's printed music), slide layouts, background sets and parish
+  details: the computer it is opened on uses its own. Anything else that has to
+  be left out is listed before it is saved.
+* **Checked:** the file is read back after it is saved, and every file in it is
+  compared with its fingerprint before anything is opened. One that is damaged
+  or half copied is refused, and nothing here changes.
+* **A service of the same name** that differs is replaced, or both are kept, as
+  you choose. One that is open can't be replaced. In EpiscoBulletin a replaced
+  service must be marked Ready again.
+* **A picture of the same name** that differs from the library's is added
+  beside it under another name, for this service only.
+* On the presentation computer, a service opened from a file is never replaced
+  by itself: if the parish library has another version it shows **Changed in
+  both**, and **Refresh** takes EpiscoBulletin's.
+
+The form of the file is described in `crates/episco-core/src/packfile.rs`;
+saving and opening are in `src-tauri/src/package.rs`.
 
 ## Running and installing
 

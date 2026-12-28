@@ -160,7 +160,8 @@ pub fn list_services(app: &AppHandle) -> CmdResult<Vec<ServiceSummary>> {
     for entry in entries.flatten() {
         let folder = entry.path();
         let plan = folder.join(PLAN_FILE);
-        if !plan.is_file() {
+        // A name with a dot first: one being put in its place (package.rs).
+        if !plan.is_file() || entry.file_name().to_string_lossy().starts_with('.') {
             continue;
         }
         // Read again after an update too: one saved by a newer version may

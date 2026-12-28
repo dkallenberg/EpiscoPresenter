@@ -4,7 +4,7 @@
 /** The most files named; the rest are counted. */
 const MOST = 8;
 
-const fileName = (path) => path.split(/[\\/]/).pop().replace(/^library:/, "");
+export const fileName = (path) => path.split(/[\\/]/).pop().replace(/^library:/, "");
 
 /** "• glass.png (Entrance Hymn, The Sermon)" */
 function line(f) {
@@ -13,7 +13,7 @@ function line(f) {
   return `• ${fileName(f.path)} (${where}${f.bulletin_only && items.length ? "; printed only" : ""})`;
 }
 
-function list(heading, files) {
+export function list(heading, files) {
   if (!files.length) return null;
   const more = files.length > MOST ? [`• and ${files.length - MOST} more`] : [];
   return [heading, ...files.slice(0, MOST).map(line), ...more].join("\n");
