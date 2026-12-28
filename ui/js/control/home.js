@@ -467,13 +467,13 @@ function serviceOptions() {
 /**
  * The kind of service (Holy Week days and ordinations have their own Prayer
  * Book order) and the options: a bishop presiding, Holy Baptism or the
- * Renewal of Baptismal Vows, Confirmation; at a Marriage or a Burial, whether
- * there is a Communion.
+ * Renewal of Baptismal Vows, Confirmation; at a Marriage, a Burial or Lessons
+ * and Carols, whether there is a Communion.
  */
 function occasionOptions(onKind) {
   let picked = false; // the operator chose a kind; stop following the date
   const kind = el("select", {
-    title: "Morning and Evening Prayer, Holy Week services, ordinations, marriages and burials use their own Prayer Book order",
+    title: "Morning and Evening Prayer, Lessons and Carols, Holy Week services, ordinations, marriages and burials use their own order",
     onchange: () => {
       picked = true;
       changed();
@@ -512,12 +512,14 @@ function occasionOptions(onKind) {
     const event = k === "event";
     const pastoral = k === "marriage" || k === "burial";
     const office = k === "morning_prayer" || k === "evening_prayer";
-    communionCheck.style.display = pastoral ? "" : "none";
+    const carols = k === "lessons_and_carols";
+    communionCheck.style.display = pastoral || carols ? "" : "none";
+    communionCheck.lastChild.textContent = carols ? "With Holy Eucharist" : "With Holy Communion";
     if (ordination) bishop.checked = true;
     if (office) bishop.checked = false;
     bishop.disabled = ordination || event || office;
     deacon.disabled = event || office;
-    const noBaptism = ["ash_wednesday", "good_friday", "holy_saturday", "palm_sunday", "maundy_thursday"].includes(k) || ordination || event || pastoral || office;
+    const noBaptism = ["ash_wednesday", "good_friday", "holy_saturday", "palm_sunday", "maundy_thursday"].includes(k) || ordination || event || pastoral || office || carols;
     baptismal.disabled = confirmation.disabled = noBaptism;
     if (noBaptism) {
       baptismal.value = "";
@@ -527,6 +529,8 @@ function occasionOptions(onKind) {
       ? `The Daily Office: the psalms, lessons and canticles of the Daily Office Lectionary for the date (${k === "morning_prayer" ? "with the season's opening sentences" : "on a Saturday or the eve of a holy day, with the next day's collect"}), led by the Officiant.`
       : event
       ? "Not a service: it starts with one blank item of slides. Make slides in the Editor, or add pictures, a PDF, Google Slides or a web video with + Add."
+      : carols
+      ? `Nine Lessons and Carols for Christmas: the Bidding Prayer and the Nine Lessons, a carol to choose after each of the first eight, and the day's Collect${communion.checked ? ". The Ninth Lesson is the Gospel, then the Creed, the Prayers of the People and Communion" : ""}.`
       : pastoral
         ? `${k === "marriage" ? "The Marriage" : "The Burial (in the service's rite)"} with the Prayer Book's readings${communion.checked ? ", then the Offertory and Communion with the proper postcommunion prayer" : ""}. Change the readings as the family chooses.`
         : k === "easter_vigil"
@@ -539,7 +543,7 @@ function occasionOptions(onKind) {
               ? "The Celebrant's parts are labelled Bishop, and the Bishop's Blessing is added before the dismissal."
               : "";
     if (!deacon.checked && !event && !office) note.textContent = `${note.textContent} The Deacon's parts are labelled Priest.`.trim();
-    onKind?.(k, labels.get(k));
+    onKind?.(k, carols && communion.checked ? `${labels.get(k)} with Holy Eucharist` : labels.get(k));
   };
   const load = async (date) => {
     const list = await invoke("occasions_list", { date: date || null }).catch(() => null);
@@ -749,7 +753,7 @@ export function openScheduler(mode = lastMode()) {
   function applyKind() {
     const own = mode === "one" && !["eucharist", "maundy_thursday"].includes(kind);
     template.disabled = own;
-    template.title = own ? "This service uses its own Prayer Book order" : "";
+    template.title = own ? "This service uses its own order" : "";
     opts.row.hidden = mode === "one" && kind === "event";
     musicRow.hidden = kind === "event";
     // Each regular service brings its own rite.

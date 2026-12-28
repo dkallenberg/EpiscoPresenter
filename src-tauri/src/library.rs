@@ -182,6 +182,17 @@ const BUILTIN: &[(&str, &str)] = builtin![
     "occasions/marriage-postcommunion",
     "occasions/marriage-prayers",
     "occasions/marriage-vows",
+    // Lessons and Carols: the Bidding Prayer and the Nine Lessons.
+    "occasions/lessons-and-carols-bidding",
+    "occasions/lessons-and-carols-1",
+    "occasions/lessons-and-carols-2",
+    "occasions/lessons-and-carols-3",
+    "occasions/lessons-and-carols-4",
+    "occasions/lessons-and-carols-5",
+    "occasions/lessons-and-carols-6",
+    "occasions/lessons-and-carols-7",
+    "occasions/lessons-and-carols-8",
+    "occasions/lessons-and-carols-9",
     // Morning and Evening Prayer (tools/bcp/office.py)
     "office/mp-sentences-advent",
     "office/mp-sentences-christmas",

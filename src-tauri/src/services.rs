@@ -819,7 +819,7 @@ fn build(date: Date, title: Option<String>, template: Option<Service>, opts: Ser
     service.title = title
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
-        .or_else(|| opts.occasion.occasion.title().map(String::from))
+        .or_else(|| opts.occasion.title().map(String::from))
         .unwrap_or_else(|| day.name.clone());
     service.date = Some(date.to_string());
     service.season = Some(day.season);
@@ -1821,6 +1821,76 @@ mod tests {
         assert!(!t.contains(&"Closing Hymn"), "{t:?}");
         assert_eq!(requiem.preface.as_deref(), Some("Commemoration of the Dead"));
         assert_eq!(requiem.rite, Some(Rite::One));
+    }
+
+    #[test]
+    fn lessons_and_carols_with_and_without_the_eucharist() {
+        use crate::occasions::{Baptismal, Occasion, Options};
+        let make = |communion, rite, more: ServiceOptions| {
+            let o = Options { occasion: Occasion::LessonsAndCarols, communion, ..more.occasion };
+            build("2026-12-27".parse().unwrap(), None, None, ServiceOptions { rite: Some(rite), occasion: o, ..more })
+        };
+        let fixed = |s: &Service| s.cues.iter().filter(|c| is_fixed(c)).count();
+        let count = |t: &[&str], x: &str| t.iter().filter(|y| **y == x).count();
+        let gospels = |s: &Service| -> Vec<String> {
+            s.cues
+                .iter()
+                .filter(|c| c.category == ElementCategory::Gospel)
+                .filter_map(|c| c.document()?.meta.citation.clone())
+                .collect()
+        };
+
+        for rite in [Rite::Two, Rite::One] {
+            // By itself: nine lessons, the Collect after them, no Communion.
+            let alone = make(false, rite, Default::default());
+            let t = titles(&alone);
+            assert_eq!(alone.title, "Lessons and Carols");
+            assert_eq!(alone.liturgy.as_deref(), Some("Lessons and Carols"));
+            assert_eq!((fixed(&alone), count(&t, "Carol"), count(&t, "Collect of the Day")), (9, 8, 1), "{t:?}");
+            assert!(before(&t, "The Bidding Prayer", "The First Lesson"));
+            assert!(before(&t, "The Ninth Lesson", "Collect of the Day"));
+            assert!(before(&t, "Collect of the Day", "Closing Hymn"));
+            assert!(!t.contains(&"Offertory Hymn") && gospels(&alone).is_empty(), "{t:?}");
+
+            // With the Eucharist: the Ninth Lesson is the Gospel.
+            let mass = make(true, rite, Default::default());
+            let t = titles(&mass);
+            assert_eq!(mass.title, "Lessons and Carols with Holy Eucharist");
+            assert_eq!(mass.liturgy.as_deref(), Some("Lessons and Carols with Holy Eucharist"));
+            assert_eq!((fixed(&mass), count(&t, "Carol"), count(&t, "Collect of the Day")), (9, 8, 1), "{t:?}");
+            assert_eq!(gospels(&mass), ["John 1:1-18"]);
+            assert!(before(&t, "Collect of the Day", "The First Lesson"));
+            assert!(before(&t, "The Eighth Lesson", "The Holy Gospel"));
+            assert!(before(&t, "The Holy Gospel", "The Peace"));
+            assert!(before(&t, "The Peace", "Offertory Hymn"));
+            assert!(before(&t, "Communion Hymn", "Welcome & Announcements"));
+            assert!(before(&t, "Welcome & Announcements", "Closing Hymn"));
+            for s in [&alone, &mass] {
+                let t = titles(s);
+                assert!(!t.contains(&"The Sermon"), "{t:?}");
+                assert!(!s.cues.iter().any(|c| c.category == ElementCategory::Psalm), "{t:?}");
+            }
+        }
+
+        // In Rite II, the same order as the example template.
+        let plan = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../examples/templates/lessons-and-carols-eucharist/service.toml");
+        let template = Service::load_plan(&plan).unwrap().service;
+        let mass = make(true, Rite::Two, Default::default());
+        assert_eq!(titles(&mass), titles(&template));
+
+        // A copy for next year keeps the Nine Lessons.
+        let next = build("2027-12-26".parse().unwrap(), None, Some(mass.clone()), ServiceOptions::default());
+        assert_eq!(titles(&next), titles(&mass));
+        assert_eq!(gospels(&next), ["John 1:1-18"]);
+
+        // A Eucharistic Prayer in full, and no baptism in this order.
+        let options = Options { baptismal: Some(Baptismal::Baptism), ..Default::default() };
+        let more = ServiceOptions { eucharistic_prayer: Some(EucharisticPrayer::B), ..with(options) };
+        let full = make(true, Rite::Two, more);
+        let t = titles(&full);
+        assert!(!t.contains(&"The Great Thanksgiving") && !t.contains(&"Sanctus"), "{t:?}");
+        assert!(t.contains(&"The Nicene Creed"), "{t:?}");
     }
 
     /// With EPISCO_SAMPLE_OUT set, writes bulletins and scripts of the

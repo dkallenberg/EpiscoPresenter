@@ -1,7 +1,10 @@
 # Service order template: Lessons and Carols with the Holy Eucharist
 # (Rite II), for the First Sunday after Christmas Day.
 #
-# To use it, copy this folder into the `templates` folder of the parish
+# The app makes this service itself (Service: Lessons and Carols, "With Holy
+# Eucharist"); this folder is an example of a template.
+#
+# To use it as a template, copy this folder into the `templates` folder of the parish
 # library folder (or of the app's data folder, if no library folder is set),
 # then choose it under "Starting from" when making the service.
 #

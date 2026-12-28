@@ -10,11 +10,13 @@
 //! Baptism; the Renewal of Baptismal Vows (BCP 292) takes the place of the
 //! Creed; Confirmation (BCP 413) follows the same pattern with the bishop.
 //! Marriage (BCP 423) and the Burial of the Dead (BCP 469, 491) have their
-//! own orders, with or without the Holy Communion.
+//! own orders, with or without the Holy Communion, as has the Christmas
+//! service of Nine Lessons and Carols.
 
 use episco_core::bcp::{self, Rite};
 use episco_core::calendar::{easter, liturgical_day, Date};
 use episco_core::daily_office::Office;
+use episco_core::lectionary;
 use episco_core::propers::{self, ProperItem, ProperKind};
 use episco_core::{AnnouncementMode, Cue, CueOverrides, ElementCategory, Service};
 use serde::{Deserialize, Serialize};
@@ -46,16 +48,19 @@ pub enum Occasion {
     MorningPrayer,
     /// Daily Evening Prayer (BCP 61, 115), with the Daily Office Lectionary.
     EveningPrayer,
+    /// Nine Lessons and Carols for Christmas, alone or with the Holy Eucharist.
+    LessonsAndCarols,
     /// Not a service (a meeting, a concert, a parish dinner): one blank
     /// item of slides to make.
     Event,
 }
 
 impl Occasion {
-    pub const ALL: [Occasion; 15] = [
+    pub const ALL: [Occasion; 16] = [
         Occasion::Eucharist,
         Occasion::MorningPrayer,
         Occasion::EveningPrayer,
+        Occasion::LessonsAndCarols,
         Occasion::AshWednesday,
         Occasion::PalmSunday,
         Occasion::MaundyThursday,
@@ -86,6 +91,7 @@ impl Occasion {
             Occasion::Burial => "The Burial of the Dead",
             Occasion::MorningPrayer => "Morning Prayer",
             Occasion::EveningPrayer => "Evening Prayer",
+            Occasion::LessonsAndCarols => "Lessons and Carols",
             Occasion::Event => "Event (not a service)",
         }
     }
@@ -94,7 +100,6 @@ impl Occasion {
         matches!(self, Occasion::OrdinationDeacon | Occasion::OrdinationPriest | Occasion::OrdinationBishop)
     }
 
-    /// A pastoral office (Marriage, Burial): the Holy Communion is optional.
     /// Morning or Evening Prayer.
     pub fn office(self) -> Option<Office> {
         match self {
@@ -104,17 +109,9 @@ impl Occasion {
         }
     }
 
+    /// A pastoral office (Marriage, Burial).
     pub fn is_pastoral(self) -> bool {
         matches!(self, Occasion::Marriage | Occasion::Burial)
-    }
-
-    /// The title for a new service (None: the day's name).
-    pub fn title(self) -> Option<&'static str> {
-        match self {
-            Occasion::Event => Some("Event"),
-            Occasion::Eucharist | Occasion::PalmSunday => None,
-            _ => Some(self.label()),
-        }
     }
 }
 
@@ -157,9 +154,28 @@ pub struct Options {
     /// No deacon is serving: a priest says the Deacon's parts.
     #[serde(default)]
     pub no_deacon: bool,
-    /// A Marriage or Burial with the Holy Communion.
+    /// A Marriage, a Burial or Lessons and Carols with the Holy Communion.
     #[serde(default)]
     pub communion: bool,
+}
+
+impl Options {
+    /// The liturgy's name, as on the cover.
+    fn liturgy(self) -> &'static str {
+        match self.occasion {
+            Occasion::LessonsAndCarols if self.communion => "Lessons and Carols with Holy Eucharist",
+            o => o.label(),
+        }
+    }
+
+    /// The title for a new service (None: the day's name).
+    pub fn title(self) -> Option<&'static str> {
+        match self.occasion {
+            Occasion::Event => Some("Event"),
+            Occasion::Eucharist | Occasion::PalmSunday => None,
+            _ => Some(self.liturgy()),
+        }
+    }
 }
 
 fn lib(rite: Rite, name: &str) -> Option<Cue> {
@@ -206,6 +222,7 @@ pub fn order(o: Options, rite: Rite, prayers: Option<crate::services::PrayersFor
             doc.blocks.clear();
             return Some(vec![crate::made::slides_cue(doc)]);
         }
+        Occasion::LessonsAndCarols => lessons_and_carols(o.communion, rite, pop()),
         Occasion::AshWednesday => {
             let mut v = vec![
                 hymn_cue("Entrance Hymn"),
@@ -336,6 +353,38 @@ pub fn order(o: Options, rite: Rite, prayers: Option<crate::services::PrayersFor
     Some(v.into_iter().flatten().collect())
 }
 
+/// Nine Lessons and Carols. The day's Collect goes after the Salutation.
+/// With the Eucharist, the Ninth Lesson is the Holy Gospel, and the Creed
+/// and the Prayers follow; without it, the service ends after the Ninth
+/// Lesson with the Collect, a hymn and the dismissal.
+fn lessons_and_carols(communion: bool, rite: Rite, prayers: Option<Cue>) -> Vec<Option<Cue>> {
+    let part = |p: &str| occ(&format!("lessons-and-carols-{p}"));
+    let mut v = vec![hymn_cue("Processional Carol")];
+    if communion {
+        v.extend([lib(rite, "acclamation-ordinary"), part("bidding"), lib(rite, "salutation")]);
+    } else {
+        // The Bidding Prayer ends with the Lord's Prayer.
+        v.extend([part("bidding"), lib(rite, "lords-prayer")]);
+    }
+    for n in 1..=8 {
+        v.extend([part(&n.to_string()), hymn_cue("Carol")]);
+    }
+    if communion {
+        let mut gospel = propers::build_document_in(&reading(ProperKind::Gospel, "John 1:1-18"), None, rite);
+        // It stays in a copy, as the other lessons do.
+        gospel.meta.extra.push(("fixed".into(), "true".into()));
+        v.push(Some(Cue::liturgy("", gospel, None, CueOverrides::default())));
+        v.extend([lib(rite, "nicene-creed"), prayers, lib(rite, "the-peace")]);
+        v.extend(table(rite, None, true));
+        // Before the Closing Hymn and the dismissal, as in the standard order.
+        let overrides = CueOverrides { title: Some("Welcome & Announcements".into()), ..Default::default() };
+        v.insert(v.len() - 2, Some(Cue::announcements("", AnnouncementMode::SinglePass, overrides)));
+    } else {
+        v.extend([part("9"), lib(rite, "salutation"), hymn_cue("Closing Hymn"), lib(rite, "dismissal-go-forth")]);
+    }
+    v
+}
+
 fn psalm_cue(citation: &str, rite: Rite) -> Cue {
     let item = ProperItem {
         kind: ProperKind::Psalm,
@@ -391,6 +440,18 @@ pub fn fixed_propers(o: Occasion, date: Date, rite: Rite) -> Option<Vec<Cue>> {
         return Some(Vec::new());
     }
     let items: Vec<ProperItem> = match o {
+        // The Nine Lessons are in the order: only the day's Collect.
+        Occasion::LessonsAndCarols => {
+            let p = lectionary::for_date(date, None);
+            return Some(
+                lectionary::default_items(&p.items, rite, 1)
+                    .iter()
+                    .filter(|i| i.kind == Collect)
+                    .map(|i| propers::build_document_in(i, p.title.as_deref(), rite))
+                    .map(|doc| Cue::liturgy("", doc, None, CueOverrides::default()))
+                    .collect(),
+            );
+        }
         Occasion::OrdinationDeacon => vec![
             reading(FirstReading, "Jeremiah 1:4-9"),
             reading(Psalm, "Psalm 84"),
@@ -509,7 +570,7 @@ pub fn apply(s: &mut Service, o: Options) {
     // The cover names the liturgy (Palm Sunday and Maundy Thursday are
     // the Eucharist of the day).
     if !matches!(o.occasion, Occasion::Eucharist | Occasion::PalmSunday | Occasion::MaundyThursday) {
-        s.liturgy = Some(o.occasion.label().to_string());
+        s.liturgy = Some(o.liturgy().to_string());
     }
     let vigil = o.occasion == Occasion::EasterVigil;
     // The Proper Preface these services appoint (else the date's).
@@ -562,15 +623,16 @@ pub fn apply(s: &mut Service, o: Options) {
     let baptism_done = has(s, "baptism-presentation");
     let confirmation_done = has(s, "confirmation") || has(s, "baptism-confirmation");
     let renewal_done = has(s, "renewal-of-vows");
-    let pastoral = o.occasion.is_pastoral();
+    // No Baptism or Confirmation in these orders.
+    let alone = o.occasion.is_pastoral() || o.occasion == Occasion::LessonsAndCarols;
     let o = Options {
         baptismal: match o.baptismal {
-            _ if pastoral => None,
+            _ if alone => None,
             Some(Baptismal::Baptism) if baptism_done => None,
             Some(Baptismal::Renewal) if renewal_done || baptism_done => None,
             b => b,
         },
-        confirmation: o.confirmation && !confirmation_done && !pastoral,
+        confirmation: o.confirmation && !confirmation_done && !alone,
         ..o
     };
     match (o.baptismal, o.confirmation) {
