@@ -119,8 +119,10 @@ impl FrontMatter {
     /// The Book of Common Prayer's own text (a built-in item, not a parish
     /// version of it): it cannot be changed; a change is made in a dated
     /// parish version (`based_on` names the item; `created` marks a version).
+    /// Lessons and Carols is built in but is not from the Prayer Book: its
+    /// lessons take their Bible text, and its Bidding Prayer can be edited.
     pub fn is_prayer_book_text(&self) -> bool {
-        self.extra("based_on").is_some() && self.extra("created").is_none()
+        self.extra("based_on").is_some_and(|b| !b.starts_with(LESSONS_AND_CAROLS)) && self.extra("created").is_none()
     }
 
     /// Slides made in the app (the slide maker, imported pages): shown as
@@ -136,6 +138,9 @@ impl FrontMatter {
     }
 }
 
+/// The names of the built-in Bidding Prayer and Nine Lessons start with this
+/// (as in `isPrayerBook` in `ui/js/control/editor.js`).
+pub const LESSONS_AND_CAROLS: &str = "occasions/lessons-and-carols-";
 /// Front matter: slides made in the app (`slide_maker: true`).
 pub const SLIDE_MAKER: &str = "slide_maker";
 /// Front matter: a YouTube, Facebook or Instagram video shown full screen.

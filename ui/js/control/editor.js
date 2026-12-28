@@ -225,8 +225,13 @@ function render(c) {
   if (root.classList.contains("ed-locked")) lockText();
 }
 
-/** The Prayer Book's own text (not a parish version): it is shown, not edited. */
-const isPrayerBook = () => Boolean(ed.doc && extraOf(ed.doc, "based_on") && !extraOf(ed.doc, "created"));
+/** The Prayer Book's own text (not a parish version): it is shown, not edited.
+ *  (Lessons and Carols is built in but not the Prayer Book's: see
+ *  `is_prayer_book_text` in crates/episco-core/src/document.rs.) */
+const isPrayerBook = () => {
+  const base = ed.doc && extraOf(ed.doc, "based_on");
+  return Boolean(base && !base.startsWith("occasions/lessons-and-carols-") && !extraOf(ed.doc, "created"));
+};
 
 function prayerBookNotice(c) {
   return el(
