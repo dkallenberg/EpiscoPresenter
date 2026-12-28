@@ -88,6 +88,9 @@ export function initHome() {
     const home = document.getElementById("home");
     if (home && !home.hidden) render();
   });
+  // A sync brought files in (a template, a service from another computer):
+  // read the lists again, so they show without reopening the app.
+  listen("episco://library", () => refreshLists());
   app.on((what) => {
     if (what === "link") return;
     // On start (and if the open service is closed), show the Services screen.
@@ -118,6 +121,18 @@ export async function showHome() {
     ready = (await call("handoff_status")) ?? [];
     if (!home.hidden) render();
   }
+}
+
+/** Reads the services and templates again and redraws the Services screen,
+ *  if it is showing and they have changed. (Opening it reads them anyway.) */
+async function refreshLists() {
+  const home = document.getElementById("home");
+  if (!home || home.hidden) return;
+  const got = await Promise.all([call("services_list"), call("templates_list")]);
+  const [s, t] = [got[0] ?? services, got[1] ?? templates];
+  if (JSON.stringify([s, t]) === JSON.stringify([services, templates])) return;
+  [services, templates] = [s, t];
+  if (!home.hidden) render();
 }
 
 let parishInfo = {};
