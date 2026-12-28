@@ -16,6 +16,7 @@ import { EUCHARISTIC_PRAYERS, PRAYERS_FORMS, currentChoices, parishTexts, riteOf
 import { checkPrayerList } from "/js/control/prayerlist.js";
 import { backPageSetting } from "/js/control/bulletin.js";
 import { coverFields } from "/js/control/cover.js";
+import { serviceFonts } from "/js/control/fonts.js";
 
 export const OUTPUTS = [
   ["sanctuary", "Sanctuary"],
@@ -368,8 +369,9 @@ const KEYS = [
  *  "bulletin" or "screens". One Save keeps what changed on all of them. */
 export async function openServiceSettings(tab = "service") {
   const cover = await coverFields();
+  const fonts = await serviceFonts();
   const s = app.service;
-  if (!s || !cover) return;
+  if (!s || !cover || !fonts) return;
   const v = app.vocab;
   const key = s.stream_key ?? v.default_key_color;
   const known = KEYS.some(([k]) => k === key);
@@ -507,7 +509,7 @@ export async function openServiceSettings(tab = "service") {
     }
     if (f.deacon.checked === Boolean(app.service?.no_deacon)) await call("set_service_deacon", { deacon: f.deacon.checked });
     // Refused (the message says why): stay open.
-    if (!(await cover.save())) return;
+    if (!(await cover.save()) || !(await fonts.save())) return;
     close();
   };
   const row = (label, input) => el("label.field", {}, el("span", {}, label), input);
@@ -568,6 +570,7 @@ export async function openServiceSettings(tab = "service") {
       "Bulletin",
       pane(
         ...cover.nodes,
+        ...fonts.nodes,
         backPage.node,
         el("p.muted.small", {}, "The back page changes at once, without Save; Undo puts it back."),
       ),

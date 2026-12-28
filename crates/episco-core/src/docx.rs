@@ -17,6 +17,7 @@ use zip::write::SimpleFileOptions;
 
 use crate::backpage::BackPage;
 use crate::bulletin::{escape, BulletinPaper, Cover, CoverLayout, Doc, DocKind, MusicLines, ParishInfo, Piece, Run};
+use crate::fonts::{Font, Fonts, STYLES};
 
 /// A bulletin fitted to its pages in "Print pages" (ui/js/print), to be laid
 /// out the same way by Word: where its pages start, and what was done to
@@ -107,6 +108,11 @@ struct Page {
     /// Body size in half-points.
     size: u32,
     font: &'static str,
+    /// The fonts chosen, if any.
+    fonts: Fonts,
+    /// The text's line spacing (times its size), as the previews draw it:
+    /// set only for a font chosen, since fonts differ widely in their own.
+    lead: f32,
     rubric_color: Option<&'static str>,
     /// Indent of the text after a speaker label.
     hang: u32,
@@ -126,6 +132,8 @@ impl Page {
                 text: 12240 - 2 * 720,
                 size: 24,
                 font: "Garamond",
+                fonts: Fonts::default(),
+                lead: 1.25,
                 rubric_color: None,
                 hang: 1440,
             },
@@ -138,6 +146,8 @@ impl Page {
                 text: 10080 - 2 * 720,
                 size: 24,
                 font: "Garamond",
+                fonts: Fonts::default(),
+                lead: 1.25,
                 rubric_color: None,
                 hang: 1440,
             },
@@ -150,6 +160,8 @@ impl Page {
                 text: 7920 - 2 * 720,
                 size: 24,
                 font: "Garamond",
+                fonts: Fonts::default(),
+                lead: 1.25,
                 rubric_color: None,
                 hang: 1080,
             },
@@ -161,6 +173,8 @@ impl Page {
                 text: 12240 - 2 * 1080,
                 size: 30,
                 font: "Garamond",
+                fonts: Fonts::default(),
+                lead: 1.3,
                 rubric_color: Some("C00000"),
                 hang: 1800,
             },
@@ -583,7 +597,8 @@ impl Writer<'_> {
         };
         // The title's lines in the column left beside the picture (Garamond
         // averages about 0.45 of its size a letter).
-        let letters = c.title.chars().count() as u32 * self.page.size * 9; // twips
+        let wide = self.page.fonts.for_heads().map_or(1.0, |f| f.width);
+        let letters = (c.title.chars().count() as f32 * self.page.size as f32 * 9.0 * wide) as u32; // twips
         let mut lines = 1;
         let (mut height, mut width) = (0, 0);
         for _ in 0..3 {
@@ -647,13 +662,14 @@ impl Writer<'_> {
         // day and date, and smaller as needed (down to the body's size) to
         // keep it to two lines in `width` twips, or to the lines as typed.
         // Its size, and height with the space above it.
+        let wide = (42.0 * p.fonts.text.map_or(1.0, |f| f.width)) as u32;
         let caption_fit = |width: u32| {
             c.caption.as_deref().map(|t| {
                 // Italic Garamond averages about 0.42 of its size a letter
                 // (a half-point is 10 twips: 4.2 twips a half-point).
                 let lines = |size: u32| -> u32 {
                     t.lines()
-                        .map(|l| (l.trim().chars().count() as u32 * size * 42 / 10).div_ceil(width.max(1)).max(1))
+                        .map(|l| (l.trim().chars().count() as u32 * size * wide / 10).div_ceil(width.max(1)).max(1))
                         .sum()
                 };
                 let most = (t.lines().count() as u32).max(2);
@@ -800,6 +816,61 @@ fn fitted_styles(f: &Fitted) -> Vec<(&'static str, String, String)> {
     ]
 }
 
+fn fonts_xml(f: &str) -> String {
+    format!("<w:rFonts w:ascii=\"{f}\" w:hAnsi=\"{f}\" w:cs=\"{f}\" w:eastAsia=\"{f}\"/>")
+}
+
+/// A font file as Word keeps it in a document (ECMA-376 part 4, 2.8.1): its
+/// first 32 bytes mixed with a key, which the font table gives. The key here
+/// is made from the file's name.
+fn obfuscate(file: &str, mut bytes: Vec<u8>) -> (String, Vec<u8>) {
+    let hash = |seed: u64| {
+        file.bytes().fold(0xcbf2_9ce4_8422_2325 ^ seed, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+    };
+    let key = (u128::from(hash(0)) << 64) | u128::from(hash(1));
+    let last_first = key.to_le_bytes();
+    for (i, b) in bytes.iter_mut().take(32).enumerate() {
+        *b ^= last_first[i % 16];
+    }
+    let h = format!("{key:032X}");
+    (format!("{{{}-{}-{}-{}-{}}}", &h[..8], &h[8..12], &h[12..16], &h[16..20], &h[20..]), bytes)
+}
+
+/// The document's font table with the fonts chosen, their relationships, and
+/// their files. A file not found is left out: Word then uses the computer's
+/// own font of that name, or another.
+fn font_table(fonts: &Fonts, files: FontFiles) -> (String, String, Vec<(String, Vec<u8>)>) {
+    let mut table = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+<w:fonts xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" \
+xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">",
+    );
+    let mut rels = String::from(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
+<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">",
+    );
+    let mut parts = Vec::new();
+    for f in fonts.chosen() {
+        let family = if f.kind == crate::fonts::Kind::Serif { "roman" } else { "swiss" };
+        table.push_str(&format!("<w:font w:name=\"{}\"><w:family w:val=\"{family}\"/>", f.family));
+        for (style, element) in STYLES {
+            let file = f.file(style);
+            let Some(bytes) = files(&file) else { continue };
+            let (key, bytes) = obfuscate(&file, bytes);
+            let n = parts.len() + 1;
+            table.push_str(&format!("<w:{element} r:id=\"rId{n}\" w:fontKey=\"{key}\"/>"));
+            rels.push_str(&format!(
+                "<Relationship Id=\"rId{n}\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/font\" Target=\"fonts/font{n}.odttf\"/>"
+            ));
+            parts.push((format!("word/fonts/font{n}.odttf"), bytes));
+        }
+        table.push_str("</w:font>");
+    }
+    table.push_str("</w:fonts>");
+    rels.push_str("</Relationships>");
+    (table, rels, parts)
+}
+
 fn styles(page: &Page, fitted: Option<&Fitted>) -> String {
     let s = page.size;
     let style = |id: &str, ppr: &str, rpr: &str| {
@@ -812,16 +883,24 @@ fn styles(page: &Page, fitted: Option<&Fitted>) -> String {
     let mut x = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
 <w:styles xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii=\"{f}\" w:hAnsi=\"{f}\" w:cs=\"{f}\" w:eastAsia=\"{f}\"/>\
+<w:docDefaults><w:rPrDefault><w:rPr>{f}\
 <w:sz w:val=\"{s}\"/><w:szCs w:val=\"{s}\"/><w:lang w:val=\"en-US\"/></w:rPr></w:rPrDefault>\
 <w:pPrDefault><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr></w:pPrDefault></w:docDefaults>\
 <w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/><w:qFormat/></w:style>",
-        f = page.font
+        f = fonts_xml(page.font)
     );
+    // The headers' own font, and the line spacing of fonts chosen (exact: not
+    // in the styles that also hold pictures).
+    let head = page.fonts.heads.map(|f| fonts_xml(f.family)).unwrap_or_default();
+    let lines = |size: u32, lead: f32, font: Option<&Font>| match font {
+        Some(_) => format!(" w:line=\"{}\" w:lineRule=\"exact\"", (size as f32 * 10.0 * lead) as u32),
+        None => String::new(),
+    };
+    let heads = page.fonts.for_heads();
     x.push_str(&style(
         "Title",
-        "<w:jc w:val=\"center\"/><w:spacing w:before=\"1440\" w:after=\"240\"/>",
-        &format!("<w:sz w:val=\"{0}\"/><w:szCs w:val=\"{0}\"/>", s * 2),
+        &format!("<w:jc w:val=\"center\"/><w:spacing w:before=\"1440\" w:after=\"240\"{}/>", lines(s * 2, 1.15, heads)),
+        &format!("{head}<w:sz w:val=\"{0}\"/><w:szCs w:val=\"{0}\"/>", s * 2),
     ));
     x.push_str(&style(
         "Cover",
@@ -830,8 +909,11 @@ fn styles(page: &Page, fitted: Option<&Fitted>) -> String {
     ));
     x.push_str(&style(
         "Section",
-        "<w:keepNext/><w:jc w:val=\"center\"/><w:spacing w:before=\"360\" w:after=\"120\"/>",
-        &format!("<w:smallCaps/><w:sz w:val=\"{0}\"/><w:szCs w:val=\"{0}\"/>", s + 4),
+        &format!(
+            "<w:keepNext/><w:jc w:val=\"center\"/><w:spacing w:before=\"360\" w:after=\"120\"{}/>",
+            lines(s + 4, 1.25, heads)
+        ),
+        &format!("{head}<w:smallCaps/><w:sz w:val=\"{0}\"/><w:szCs w:val=\"{0}\"/>", s + 4),
     ));
     if let Some(f) = fitted {
         for (id, ppr, rpr) in fitted_styles(f) {
@@ -841,11 +923,13 @@ fn styles(page: &Page, fitted: Option<&Fitted>) -> String {
             x.push_str(&style(&format!("{id}Last"), &format!("{before} w:after=\"0\"{rest}"), &rpr));
         }
     } else {
-        x.push_str(&style("ItemLine", "<w:keepNext/><w:spacing w:before=\"200\" w:after=\"60\"/>", ""));
-        x.push_str(&style("Rubric", "<w:spacing w:before=\"60\" w:after=\"60\"/>", &format!("<w:i/>{rubric_color}")));
-        x.push_str(&style("Speech", "<w:spacing w:after=\"80\"/>", ""));
-        x.push_str(&style("Verse", "<w:spacing w:after=\"60\"/>", ""));
-        x.push_str(&style("Prose", "<w:jc w:val=\"both\"/><w:spacing w:after=\"100\"/>", ""));
+        let l = lines(s, page.lead, page.fonts.text);
+        x.push_str(&style("ItemLine", &format!("<w:keepNext/><w:spacing w:before=\"200\" w:after=\"60\"{l}/>"), ""));
+        let rubric = format!("<w:i/>{rubric_color}");
+        x.push_str(&style("Rubric", &format!("<w:spacing w:before=\"60\" w:after=\"60\"{l}/>"), &rubric));
+        x.push_str(&style("Speech", &format!("<w:spacing w:after=\"80\"{l}/>"), ""));
+        x.push_str(&style("Verse", &format!("<w:spacing w:after=\"60\"{l}/>"), ""));
+        x.push_str(&style("Prose", &format!("<w:jc w:val=\"both\"/><w:spacing w:after=\"100\"{l}/>"), ""));
     }
     x.push_str(&style("Picture", "<w:jc w:val=\"center\"/><w:spacing w:before=\"60\" w:after=\"60\"/>", ""));
     x.push_str(&style("Contact", "<w:jc w:val=\"center\"/>", ""));
@@ -880,28 +964,32 @@ fn end_section(body: &mut String, sect: &str) {
     body.push_str(&format!("<w:p><w:pPr>{sect}</w:pPr></w:p>"));
 }
 
+/// Reads one of the app's font files (by its path within `ui`), to go in
+/// the Word file.
+pub type FontFiles<'a> = &'a dyn Fn(&str) -> Option<Vec<u8>>;
+
 /// The document as the bytes of a `.docx` file (a bulletin set up for
 /// book fold).
-pub fn to_docx(doc: &Doc) -> Result<Vec<u8>, String> {
-    build(doc, false, None)
+pub fn to_docx(doc: &Doc, files: FontFiles) -> Result<Vec<u8>, String> {
+    build(doc, false, None, files)
 }
 
 /// The bulletin as a `.docx` file with its pages as fitted.
-pub fn to_docx_fitted(doc: &Doc, fitted: &Fitted) -> Result<Vec<u8>, String> {
+pub fn to_docx_fitted(doc: &Doc, fitted: &Fitted, files: FontFiles) -> Result<Vec<u8>, String> {
     let mut doc = doc.clone();
     for j in &fitted.joined {
         if let Some(p) = doc.entries.get_mut(j.at.0).and_then(|e| e.pieces.get_mut(j.at.1)) {
             j.apply(p);
         }
     }
-    build(&doc, false, Some(fitted))
+    build(&doc, false, Some(fitted), files)
 }
 
 /// The document as a `.docx` file to turn into a PDF: a bulletin's pages
 /// one to a page, each its own size (the PDF is then laid out as a
 /// booklet, [`crate::booklet`]).
-pub fn to_docx_for_pdf(doc: &Doc) -> Result<Vec<u8>, String> {
-    build(doc, true, None)
+pub fn to_docx_for_pdf(doc: &Doc, files: FontFiles) -> Result<Vec<u8>, String> {
+    build(doc, true, None, files)
 }
 
 /// The back page from a Word file, if the bulletin has one.
@@ -915,9 +1003,15 @@ fn back_page(doc: &Doc) -> Result<Option<BackPage>, String> {
     BackPage::read(&bytes).map(Some).map_err(|e| format!("could not use the back page {name}: {e}"))
 }
 
-fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>) -> Result<Vec<u8>, String> {
+fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>, files: FontFiles) -> Result<Vec<u8>, String> {
     let paper = doc.back.as_ref().map(|p| p.paper).unwrap_or_default();
     let mut page = Page::for_kind(doc.kind, paper);
+    page.fonts = doc.fonts;
+    if let Some(f) = doc.fonts.text {
+        page.font = f.family;
+        page.hang = (page.hang as f32 * f.columns()) as u32;
+    }
+    let embed = doc.fonts.chosen().next().is_some();
     // For a PDF, each page as it is: not half a sheet.
     if for_pdf {
         page.landscape = false;
@@ -1008,9 +1102,11 @@ fn build(doc: &Doc, for_pdf: bool, fitted: Option<&Fitted>) -> Result<Vec<u8>, S
 <w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r></w:p></w:ftr>"
     );
     let book_fold = if doc.kind == DocKind::Bulletin && !for_pdf { "<w:bookFoldPrinting/>" } else { "" };
+    // (Kept when the file is saved again in Word.)
+    let embed_fonts = if embed { "<w:embedTrueTypeFonts/>" } else { "" };
     let settings = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\
-<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{book_fold}\
+<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{embed_fonts}{book_fold}\
 <w:defaultTabStop w:val=\"720\"/><w:compat><w:compatSetting w:name=\"compatibilityMode\" \
 w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>"
     );
@@ -1027,6 +1123,9 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
             i + 1,
             m.name
         ));
+    }
+    if embed {
+        rels.push_str("<Relationship Id=\"rIdFonts\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable\" Target=\"fontTable.xml\"/>");
     }
     for r in back_page.iter().flat_map(|b| &b.rels) {
         let mode = if r.external { " TargetMode=\"External\"" } else { "" };
@@ -1049,9 +1148,13 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
 <Override PartName=\"/word/settings.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml\"/>\
 <Override PartName=\"/word/footer1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml\"/>",
     );
+    if embed {
+        content_types.push_str("<Default Extension=\"odttf\" ContentType=\"application/vnd.openxmlformats-officedocument.obfuscatedFont\"/>\
+<Override PartName=\"/word/fontTable.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml\"/>");
+    }
     if let Some(b) = &back_page {
         for (ext, ct) in &b.defaults {
-            if !matches!(ext.as_str(), "png" | "jpeg" | "xml" | "rels") {
+            if !matches!(ext.as_str(), "png" | "jpeg" | "xml" | "rels" | "odttf") {
                 content_types.push_str(&format!(
                     "<Default Extension=\"{}\" ContentType=\"{}\"/>",
                     escape(ext),
@@ -1105,6 +1208,14 @@ w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:
     add("word/settings.xml", settings.as_bytes())?;
     add("word/footer1.xml", footer.as_bytes())?;
     add("word/_rels/document.xml.rels", rels.as_bytes())?;
+    if embed {
+        let (table, rels, parts) = font_table(&doc.fonts, files);
+        add("word/fontTable.xml", table.as_bytes())?;
+        add("word/_rels/fontTable.xml.rels", rels.as_bytes())?;
+        for (path, bytes) in &parts {
+            add(path, bytes)?;
+        }
+    }
     for m in &w.media {
         add(&format!("word/media/{}", m.name), &m.bytes)?;
     }
@@ -1260,7 +1371,7 @@ mod tests {
             }
             out
         };
-        let made = to_docx_fitted(&d, &f).unwrap();
+        let made = to_docx_fitted(&d, &f, &|_| None).unwrap();
         let xml = part(&made, "word/document.xml");
         // The title starts a page; then two blank ones, and the back page.
         assert_eq!(xml.matches("<w:pageBreakBefore/>").count(), 4);
@@ -1274,7 +1385,7 @@ mod tests {
         // All in one paragraph.
         f.joined[0].lines = None;
         f.joined[0].between = " ".into();
-        let xml = part(&to_docx_fitted(&d, &f).unwrap(), "word/document.xml");
+        let xml = part(&to_docx_fitted(&d, &f, &|_| None).unwrap(), "word/document.xml");
         assert!(text(&xml).contains("one two three four five"));
     }
 
@@ -1286,8 +1397,14 @@ mod tests {
         let file = dir.join("back.docx");
         std::fs::write(&file, crate::backpage::tests::sample()).unwrap();
         let parish = ParishInfo { name: "St. Example".into(), back_page: Some(file), ..Default::default() };
-        let doc = Doc { kind: DocKind::Bulletin, cover: Cover::plain("T"), entries: vec![], back: Some(parish) };
-        let x = to_docx(&doc).unwrap();
+        let doc = Doc {
+            kind: DocKind::Bulletin,
+            cover: Cover::plain("T"),
+            entries: vec![],
+            back: Some(parish),
+            fonts: Fonts::default(),
+        };
+        let x = to_docx(&doc, &|_| None).unwrap();
         let body = part(&x, "word/document.xml");
         assert!(body.contains(">This Week<") && !body.contains("St. Example"), "{body}");
         assert!(body.contains("xmlns:w14=") && body.contains("mc:Ignorable=\"w14\""));
@@ -1296,13 +1413,62 @@ mod tests {
         assert!(rels.contains("Target=\"bk/media/image1.png\"") && rels.contains("TargetMode=\"External\""), "{rels}");
         assert!(part(&x, "word/settings.xml").contains("bookFoldPrinting"));
         // For a PDF: one page to a page, no book fold.
-        let p = to_docx_for_pdf(&doc).unwrap();
+        let p = to_docx_for_pdf(&doc, &|_| None).unwrap();
         assert!(!part(&p, "word/settings.xml").contains("bookFoldPrinting"));
         assert!(!part(&p, "word/document.xml").contains("w:orient"));
         // A file that isn't there says so.
         let gone =
             Doc { back: Some(ParishInfo { back_page: Some(dir.join("gone.docx")), ..Default::default() }), ..doc };
-        assert!(to_docx(&gone).unwrap_err().contains("gone.docx"));
+        assert!(to_docx(&gone, &|_| None).unwrap_err().contains("gone.docx"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_chosen_font_goes_in_the_file() {
+        let part = |bytes: &[u8], name: &str| {
+            let mut z = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+            let mut out = Vec::new();
+            std::io::Read::read_to_end(&mut z.by_name(name).ok()?, &mut out).unwrap();
+            Some(out)
+        };
+        let text = |bytes: &[u8], name: &str| part(bytes, name).map(|b| String::from_utf8(b).unwrap());
+        let make = |font: Option<&str>, header: Option<&str>| {
+            let parish = ParishInfo {
+                font: font.map(String::from),
+                header_font: header.map(String::from),
+                ..Default::default()
+            };
+            let doc = crate::bulletin::bulletin(&crate::Service::default(), &parish);
+            let file = |f: &str| Some([f.as_bytes(), &[0; 64]].concat());
+            to_docx(&doc, &file).unwrap()
+        };
+        // Garamond as it always was: Word's own, nothing in the file.
+        let usual = make(None, None);
+        assert!(part(&usual, "word/fontTable.xml").is_none());
+        assert!(!text(&usual, "word/settings.xml").unwrap().contains("embedTrueTypeFonts"));
+        let styles = text(&usual, "word/styles.xml").unwrap();
+        assert!(styles.contains("w:ascii=\"Garamond\"") && !styles.contains("exact"));
+
+        let x = make(Some("lora"), Some("open-sans"));
+        let styles = text(&x, "word/styles.xml").unwrap();
+        assert_eq!(styles.matches("w:ascii=\"Lora\"").count(), 1);
+        assert_eq!(styles.matches("w:ascii=\"Open Sans\"").count(), 2, "the title and the sections");
+        assert!(styles.contains("w:line=\"300\" w:lineRule=\"exact\""));
+        let table = text(&x, "word/fontTable.xml").unwrap();
+        assert_eq!(table.matches("w:fontKey=").count(), 8);
+        // The key undoes what was done to the file.
+        let key = table.split("w:embedRegular r:id=\"rId1\" w:fontKey=\"{").nth(1).unwrap().split('}').next().unwrap();
+        let hex = key.replace('-', "");
+        let key: Vec<u8> = (0..16).rev().map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
+        let mut font = part(&x, "word/fonts/font1.odttf").unwrap();
+        assert!(!font.starts_with(b"fonts/lora"));
+        font.iter_mut().take(32).enumerate().for_each(|(i, b)| *b ^= key[i % 16]);
+        assert!(font.starts_with(b"fonts/lora/Lora-Regular.ttf\0"));
+
+        // Only the headers': the text is as it was.
+        let x = make(None, Some("cabin"));
+        let styles = text(&x, "word/styles.xml").unwrap();
+        assert!(styles.contains("w:ascii=\"Garamond\"") && styles.matches("w:ascii=\"Cabin\"").count() == 2);
+        assert_eq!(text(&x, "word/fontTable.xml").unwrap().matches("w:fontKey=").count(), 4);
     }
 }

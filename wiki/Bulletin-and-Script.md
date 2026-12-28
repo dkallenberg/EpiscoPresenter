@@ -166,7 +166,8 @@ beyond what the parish's use of the translation allows.
   service's; a regular service can have its own, and Parish details holds
   the parish's usual one.
 * The service starts on the first page, under the title, in Garamond 12 pt
-  with half-inch margins (unless the cover is a title page, below).
+  with half-inch margins (unless the cover is a title page, or another font
+  is chosen, both below).
 * **The header image and cover** and **the back page** are in **⚙ Settings →
   Service settings → Bulletin**: both are below.
 * **Page breaks** show in the preview where Word will start each page: a
@@ -205,8 +206,9 @@ beyond what the parish's use of the translation allows.
   on its real pages, side by side as the folded bulletin opens, with any
   blank pages where they fall. **Save PDF for printing…** saves those same
   pages as a booklet, made by the app itself: neither Word nor LibreOffice is
-  needed. It is in EB Garamond, which comes with the app, so its lines and
-  pages can differ a little from Word's. The window follows changes made in
+  needed. Garamond here is EB Garamond, which comes with the app, so lines and
+  pages can differ a little from Word's (less so in a [font you
+  choose](#fonts)). The window follows changes made in
   the Bulletin tab; the text is not edited there.
   * **Page breaks** are chosen for the whole bulletin at once: a title stays
     with its text, a short item is kept whole, the people's answer stays with
@@ -235,6 +237,30 @@ beyond what the parish's use of the translation allows.
     **Word document (.docx)** and **PDF for printing** save those pages too.
     Until then they are made as before. **Fit to pages…** is in that menu as
     well.
+
+### Fonts
+
+The bulletin and script are in Garamond unless you choose another of the 24
+fonts that come with the app, 12 serif and 12 sans serif:
+
+* **For the parish**: **Parish details → Bulletin**, **Font of the bulletin
+  and script**. **Font of the headers** is for the cover's title, the section
+  headings and *To Our Visitors and Guests*; it is the same as the text
+  unless you choose one.
+* **For one service**: **⚙ Settings → Service settings → Bulletin**.
+
+The list shows each font's name in the font itself, and how much wider it
+sets than Garamond: a wider font can need more pages, so look at the number
+of pages after a change, and at **Fit to pages…** if the service uses it.
+
+A Word file has the chosen fonts inside it, so it looks the same on a
+computer without them. (It is larger for that: up to a few MB.) Garamond itself,
+the usual, is not put in the file: Word uses its own. Choose **EB Garamond**
+to have the app's instead.
+
+The slides have their own fonts, in [Slide layouts](Slide-Layouts-and-Backgrounds),
+and the website bulletin is in the site's. A back page from Word keeps the
+fonts it was made with.
 
 ### The header image and cover
 

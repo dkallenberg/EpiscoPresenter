@@ -18,6 +18,8 @@ import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 import { paginate } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
+import { loadFonts } from "/js/docfonts.js";
+import { parishFonts } from "/js/control/fonts.js";
 import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
 
 const STYLES = [
@@ -135,6 +137,7 @@ async function refresh(v) {
     return;
   }
   v.stale = false;
+  const mine = (v.drawing = (v.drawing ?? 0) + 1);
   // Never redraw under someone's cursor: wait until they leave the line.
   if (v.editing && v.page.contains(v.editing)) {
     v.pending = true;
@@ -156,7 +159,16 @@ async function refresh(v) {
   renderTodo(v);
   if (html == null) return;
   const top = v.scroll.scrollTop;
-  v.page.innerHTML = html;
+  // Its fonts first, or it would be measured in others.
+  const made = document.createElement("div");
+  made.innerHTML = html;
+  await loadFonts(made.querySelector("article.doc"));
+  if (mine !== v.drawing) return;
+  if (v.editing && v.page.contains(v.editing)) {
+    v.pending = true;
+    return;
+  }
+  v.page.replaceChildren(...made.childNodes);
   for (const img of v.page.querySelectorAll("img[data-path]")) img.src = assetUrl(null, img.dataset.path);
   fitCoverPicture(v.page);
   fitCoverCaption(v.page);
@@ -830,6 +842,7 @@ export async function openParish(pane = "main") {
   const info = (await call("parish_get")) ?? {};
   let logo = info.logo ?? null;
   let backPage = info.back_page ?? null;
+  const fonts = await parishFonts(info);
   const input = (key, placeholder) => el("input", { value: info[key] ?? "", placeholder });
   const area = (key, rows, placeholder) => el("textarea", { rows, placeholder }, info[key] ?? "");
   const f = {
@@ -954,6 +967,8 @@ export async function openParish(pane = "main") {
         field("Cover title", f.liturgy_title),
         field("The logo on the bulletin cover (unless a service has its own way)", f.cover_layout),
         field("Bulletin paper (unless a service has its own)", f.paper),
+        el("div.field", {}, el("span", {}, "Font of the bulletin and script (unless a service has its own)"), fonts.text),
+        el("div.field", {}, el("span", {}, "Font of the headers (the title and section headings)"), fonts.heads),
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
@@ -1002,7 +1017,7 @@ export async function openParish(pane = "main") {
           "button.primary",
           {
             onclick: async () => {
-              const out = { logo, back_page: backPage, prayer_list: prayerPane.value() };
+              const out = { logo, back_page: backPage, prayer_list: prayerPane.value(), ...fonts.value() };
               for (const [k, n] of Object.entries(f)) out[k] = n.value;
               out.services = services
                 .filter((r) => /^\d{2}:\d{2}$/.test(r.time ?? ""))

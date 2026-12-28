@@ -233,6 +233,8 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::set_cue_bulletin,
             bulletin::set_cue_script,
             bulletin::set_service_paper,
+            bulletin::bulletin_fonts,
+            bulletin::set_service_fonts,
             bulletin::set_service_cover,
             bulletin::set_service_cover_size,
             bulletin::set_service_cover_caption,

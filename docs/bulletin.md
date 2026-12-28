@@ -281,7 +281,8 @@ do ✓" when it is ready.
   it. It is set up for **book fold**: Word shows the folded pages and, on
   a two-sided printer, prints them in booklet order on 11 × 17, legal or
   letter paper to fold in half. The service starts on the first page,
-  under the title, in Garamond 12 pt with 0.5 in margins. (LibreOffice and Google Docs ignore book fold and show the
+  under the title, in Garamond 12 pt (or the font chosen in Parish details or Service
+  settings, which goes inside the file) with 0.5 in margins. (LibreOffice and Google Docs ignore book fold and show the
   pages as landscape sheets.) Edit the Word file freely for last touches.
 
 **Edit the text in place**, like a word processor, in both the Bulletin

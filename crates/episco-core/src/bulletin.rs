@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::calendar::{liturgical_day, Date};
 use crate::category::ElementCategory;
 use crate::document::{split_indent, with_indent, Block, LiturgyDocument, Span};
+use crate::fonts::Fonts;
 use crate::role::Role;
 use crate::service::{Cue, CueContent, Service};
 use crate::shows::Place;
@@ -100,6 +101,12 @@ pub struct ParishInfo {
     pub speaker_labels: SpeakerLabels,
     /// The sheet the bulletin is printed on and folded.
     pub paper: BulletinPaper,
+    /// The font of the bulletin and script ([`crate::fonts`]; `None`:
+    /// Garamond), and of their headers (`None`: the same).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header_font: Option<String>,
     /// The parish's regular services: day, time, rite, music, paper.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub services: Vec<crate::regular::RegularService>,
@@ -595,6 +602,7 @@ pub struct Doc {
     /// The bulletin's back page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub back: Option<ParishInfo>,
+    pub fonts: Fonts,
 }
 
 // ---------------------------------------------------------------------------
@@ -1491,7 +1499,13 @@ pub fn bulletin(service: &Service, parish: &ParishInfo) -> Doc {
         )
         .chain(postlude_entry(service, false))
         .collect();
-    Doc { kind: DocKind::Bulletin, cover: cover(service, parish), entries, back: Some(parish.clone()) }
+    Doc {
+        kind: DocKind::Bulletin,
+        cover: cover(service, parish),
+        entries,
+        back: Some(parish.clone()),
+        fonts: Fonts::of(Some(service), parish),
+    }
 }
 
 /// The style an item has in the website bulletin unless chosen there: every
@@ -1534,7 +1548,14 @@ pub fn web(service: &Service, parish: &ParishInfo) -> Doc {
         )
         .chain(postlude_entry(service, false))
         .collect();
-    Doc { kind: DocKind::Web, cover: cover(service, parish), entries, back: Some(parish.clone()) }
+    // (In the site's own font.)
+    Doc {
+        kind: DocKind::Web,
+        cover: cover(service, parish),
+        entries,
+        back: Some(parish.clone()),
+        fonts: Fonts::default(),
+    }
 }
 
 /// The style an item has in the script unless the plan says otherwise:
@@ -1571,10 +1592,10 @@ pub fn script_style_of(cue: &Cue) -> BulletinStyle {
 
 /// One item alone, as the bulletin prints it in full or the script prints
 /// it, without a cover: the Library's preview.
-pub fn item_html(cue: &Cue, kind: DocKind, root: Option<&Path>) -> String {
+pub fn item_html(cue: &Cue, kind: DocKind, root: Option<&Path>, fonts: Fonts) -> String {
     let script = kind == DocKind::Script;
     let style = if script { script_style_of(cue) } else { BulletinStyle::Full };
-    let doc = Doc { kind, cover: Cover::plain(""), entries: vec![entry(cue, style, script, root)], back: None };
+    let doc = Doc { kind, cover: Cover::plain(""), entries: vec![entry(cue, style, script, root)], back: None, fonts };
     let html = to_html(&doc);
     // No cover for one item.
     match (html.find("<header class=\"cover\">"), html.find("</header>")) {
@@ -1608,7 +1629,7 @@ pub fn script(service: &Service, parish: &ParishInfo) -> Doc {
     if cover.layout.is_title_page() {
         cover.layout = CoverLayout::Above;
     }
-    Doc { kind: DocKind::Script, cover, entries, back: None }
+    Doc { kind: DocKind::Script, cover, entries, back: None, fonts: Fonts::of(Some(service), parish) }
 }
 
 // ---------------------------------------------------------------------------
@@ -1855,7 +1876,7 @@ pub fn to_html(doc: &Doc) -> String {
         (DocKind::Bulletin, None) => format!(" paper-{}", BulletinPaper::default().key()),
         _ => String::new(),
     };
-    h.push_str(&format!("<article class=\"doc {kind}{paper}\">"));
+    h.push_str(&format!("<article class=\"doc {kind}{paper}\"{}>", doc.fonts.attributes()));
     // Cover
     let c = &doc.cover;
     let layout = if c.logo.is_some() { c.layout } else { CoverLayout::Above };
@@ -2349,6 +2370,7 @@ mod tests {
                 None,
             )],
             back: None,
+            fonts: Fonts::default(),
         });
         assert!(html.contains("class=\"verse level\""), "{html}");
     }
@@ -2430,8 +2452,14 @@ mod tests {
             full.pieces
         );
         assert!(matches!(&full.pieces[4], Piece::Speech { label: Some(l), .. } if l == "Deacon"));
-        assert!(to_html(&Doc { kind: DocKind::Bulletin, cover: Cover::plain(""), entries: vec![full], back: None })
-            .contains("The text of Matthew 25:1-13 goes here"));
+        assert!(to_html(&Doc {
+            kind: DocKind::Bulletin,
+            cover: Cover::plain(""),
+            entries: vec![full],
+            back: None,
+            fonts: Fonts::default()
+        })
+        .contains("The text of Matthew 25:1-13 goes here"));
 
         let r = entry(&gospel, BulletinStyle::Responses, false, None);
         let said: Vec<String> = r.pieces[1..]
@@ -2478,6 +2506,7 @@ mod tests {
             cover: cover(&Service::default(), &ParishInfo::default()),
             entries: vec![entry(&c, BulletinStyle::Full, true, None)],
             back: None,
+            fonts: Fonts::default(),
         });
         assert!(html.contains("data-src=\"0\">The people respond."), "{html}");
         assert!(
@@ -2542,7 +2571,7 @@ mod tests {
             assert_ne!(lines[0][0].src.unwrap().block, lines[1][0].src.unwrap().block);
             let html = to_html(&doc);
             assert!(html.contains("against you.</b></span> <span"), "run on with a space: {html}");
-            let docx = crate::docx::to_docx(&doc).unwrap();
+            let docx = crate::docx::to_docx(&doc, &|_| None).unwrap();
             assert!(docx.len() > 1000);
         }
         // On the slides the two parts stay on their own slides.
@@ -2670,7 +2699,7 @@ mod tests {
             assert_eq!(lines[1][0].text, "the Father, the Almighty,");
             let html = to_html(&doc);
             assert!(html.contains("<span class=\"ln\" style=\"--in:2\">"), "{html}");
-            let docx = crate::docx::to_docx(&doc).unwrap();
+            let docx = crate::docx::to_docx(&doc, &|_| None).unwrap();
             assert!(!docx.is_empty());
             if let Ok(p) = std::env::var("DOCX_OUT") {
                 std::fs::write(p, &docx).unwrap();
@@ -2798,9 +2827,9 @@ mod tests {
     #[test]
     fn one_item_printed_alone() {
         let c = cue("---\ntitle: Collect for Purity\ncitation: BCP 323\n---\n[Celebrant] Almighty God.\n[Rubric] *Then the Gloria.*\n");
-        let b = item_html(&c, DocKind::Bulletin, None);
+        let b = item_html(&c, DocKind::Bulletin, None, Fonts::default());
         assert!(!b.contains("cover") && b.contains("Almighty God.") && b.contains("data-src=\"0:0\""), "{b}");
-        let s = item_html(&c, DocKind::Script, None);
+        let s = item_html(&c, DocKind::Script, None, Fonts::default());
         assert!(s.contains("class=\"doc script\"") && s.contains("Then the Gloria"), "{s}");
     }
 
@@ -2854,7 +2883,7 @@ mod tests {
                 .count();
             assert_eq!(n, 1, "{between:?}");
             // Each line still edits its own block.
-            let html = item_html(&s.cues[0], DocKind::Bulletin, None);
+            let html = item_html(&s.cues[0], DocKind::Bulletin, None, Fonts::default());
             assert!(html.contains("data-src=\"0:1\"") && html.matches("class=\"num\">1<").count() == 1, "{html}");
         }
     }
@@ -2926,7 +2955,7 @@ mod tests {
             ),
             "{html}"
         );
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
 
         // A service's own picture on its own title page; the service starts
         // on the next page, and the back page keeps the parish logo.
@@ -2943,7 +2972,7 @@ mod tests {
         );
         assert!(html.contains("</header><hr class=\"page-break\">"), "{html}");
         assert!(!html.contains("cover-caption"));
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         // With a caption under the picture (its lines kept).
         s.cover_caption = Some("  May angels lead you\ninto paradise. ".into());
         let b = bulletin(&s, &parish);
@@ -2952,14 +2981,14 @@ mod tests {
             html.contains("</div><p class=\"cover-caption\">May angels lead you<br>into paradise.</p></div><div class=\"titles\">"),
             "{html}"
         );
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         // Or above the titles: medium unless chosen.
         s.cover_layout = Some(CoverLayout::TitlePageTop);
         assert!(to_html(&bulletin(&s, &parish)).contains("<header class=\"cover title-page top size-medium\">"));
         s.cover_size = Some(CoverSize::Large);
         let b = bulletin(&s, &parish);
         assert!(to_html(&b).contains("<header class=\"cover title-page top size-large\">"));
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         assert_eq!(script(&s, &parish).cover.layout, CoverLayout::Above);
         s.cover_layout = Some(CoverLayout::TitlePage);
         let mut asked = Vec::new();
