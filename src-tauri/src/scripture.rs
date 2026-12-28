@@ -94,11 +94,17 @@ pub fn fill_documents(app: &AppHandle, docs: &mut [LiturgyDocument], version: Bi
 pub fn fill_service(app: &AppHandle, service: &mut Service) {
     let version = service.bible.unwrap_or_default();
     let Some(bible) = bible(app, version) else { return };
+    fill_from(service, &bible, version);
+}
+
+fn fill_from(service: &mut Service, bible: &BibleText, version: BibleVersion) {
     let ids: Vec<String> = service.cues.iter().map(|c| c.id.clone()).collect();
     for id in ids {
         let Some(mut doc) = service.cue(&id).and_then(|c| c.document()).cloned() else { continue };
-        if let Ok(true) = fill(&mut doc, &bible, version) {
-            let _ = service.set_document(&id, doc);
+        if let Ok(true) = fill(&mut doc, bible, version) {
+            if let Err(e) = service.set_document(&id, doc) {
+                tracing::warn!("{e}");
+            }
         }
     }
 }
@@ -207,4 +213,55 @@ pub fn reading_fill(
         })?;
     }
     Ok(FillResult { filled, failed })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::occasions::{Occasion, Options};
+
+    /// A Bible of these books, each verse "Verse c:v of Book.".
+    fn sample_bible() -> BibleText {
+        let mut books = serde_json::Map::new();
+        let mut names: Vec<String> =
+            ["Genesis", "Isaiah", "Matthew", "Luke", "John"].iter().map(|s| s.to_string()).collect();
+        // A whole Bible has more books.
+        names.extend((0..20).map(|i| format!("Book{i}")));
+        for name in names {
+            let chapters = (1..=22).map(|c| {
+                let verses = (1..=80)
+                    .map(|v| (v.to_string(), format!("Verse {c}:{v} of {name}, and so on. ").into()))
+                    .collect::<serde_json::Map<_, _>>();
+                (c.to_string(), verses.into())
+            });
+            books.insert(name.clone(), serde_json::Value::Object(chapters.collect()));
+        }
+        BibleText::from_json(&serde_json::Value::Object(books).to_string()).unwrap()
+    }
+
+    #[test]
+    fn the_nine_lessons_take_their_text() {
+        let bible = sample_bible();
+        for communion in [false, true] {
+            let occasion = Options { occasion: Occasion::LessonsAndCarols, communion, ..Default::default() };
+            let mut s = crate::services::build_for_test(
+                "2026-12-27".parse().unwrap(),
+                crate::services::ServiceOptions { occasion, ..Default::default() },
+            );
+            fill_from(&mut s, &bible, BibleVersion::default());
+            let lessons: Vec<&LiturgyDocument> =
+                s.cues.iter().filter_map(|c| c.document()).filter(|d| is_reading(d)).collect();
+            assert_eq!(lessons.len(), 9);
+            for d in lessons {
+                assert!(has_text(d), "{} has no text", d.meta.title);
+            }
+            // The Bidding Prayer can be edited; the Prayer Book's texts can't.
+            let locked = |t: &str| {
+                let c = s.cues.iter().find(|c| c.title.starts_with(t)).unwrap_or_else(|| panic!("no {t}"));
+                c.document().unwrap().meta.is_prayer_book_text()
+            };
+            assert!(!locked("The Bidding Prayer"));
+            assert!(locked("Salutation"));
+        }
+    }
 }
