@@ -17,6 +17,8 @@ compiled into the app.
   469-489) and Rite Two (`burial-2-*`, 491-505), converted from www.bcponline.org (see
   tools/bcp/). `bishop: true` marks the bishop's parts; `bulletin: full`
   prints them in full in bulletins.
+* `occasions/lessons-and-carols-*.ewm` — Lessons and Carols for Christmas:
+  the Bidding Prayer and the Nine Lessons (`fixed: true` keeps them in a copy).
 * `office/*.ewm` (Rite Two) and `office/rite1/*.ewm` (Rite One) — Daily
   Morning and Evening Prayer (BCP 37-135): the Opening Sentences, the
   Confession, the Invitatories, the Venite, Jubilate, Christ our Passover and

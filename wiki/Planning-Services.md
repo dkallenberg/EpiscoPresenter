@@ -96,6 +96,13 @@ choose the hymns.
   canticles of the Daily Office Lectionary for the date, the Creed, the
   Prayers, the Collect of the Day and the collect for the day of the week,
   a Prayer for Mission and the dismissal. The leader is the *Officiant*.
+* **Lessons and Carols**, for Christmas: the Bidding Prayer and the Nine
+  Lessons, with a carol to choose after each of the first eight, and the
+  day's Collect. Tick **With Holy Eucharist** to add Communion: the Ninth
+  Lesson is then the Gospel (John 1:1-18), and the Creed, the Prayers of the
+  People, the Peace and the Eucharist follow. It has no sermon or
+  Confession; add them from the Library if you want them. A copy of the
+  service keeps the Nine Lessons, and its carols are on **To do** again.
 * **The Celebration and Blessing of a Marriage** and **the Burial of the
   Dead** (in Rite I or Rite II), each with or without Holy Communion (tick
   **With Holy Communion**).
@@ -155,28 +162,6 @@ places. Everything chosen week by week starts empty, so it is on **To do**
 again: the hymns (but a sung Sanctus), the preacher, the anthems' titles and
 composers, the prelude and postlude, and the announcements' Google Slides
 link. The psalm is the new day's, with no antiphon or setting chosen yet.
-
-**Lessons and Carols.** A ready-made template, *Lessons and Carols with
-Holy Eucharist* (Rite II, for the First Sunday after Christmas Day), comes
-with the project but isn't installed with the app. To add it:
-
-1. On the project's
-   [GitHub page](https://github.com/dkallenberg/EpiscoPresenter), click
-   **Code → Download ZIP** and open the ZIP file.
-2. Find the folder `examples/templates/lessons-and-carols-eucharist`.
-3. Copy that whole folder into the `templates` folder of the parish
-   library. With Google Drive, upload it at **drive.google.com** into the
-   parish folder's `templates` folder; it reaches every computer by
-   itself. With GitHub, quit EpiscoBulletin, copy it into `templates` in
-   the app's copy of the library (see
-   [where the app keeps its copy](Parish-Library-on-GitHub#where-the-app-keeps-its-copy)),
-   and open EpiscoBulletin again: it sends it to GitHub. With a folder on
-   this computer, copy it there.
-
-It is then listed with your other templates. Its Nine Lessons stay as they
-are each year: the day's Collect, and the day's Gospel read as the Ninth
-Lesson, come from the lectionary, and the day's other readings and psalm
-are left out. The carols are on **To do** each year.
 
 ## Propers for another day
 

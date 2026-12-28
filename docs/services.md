@@ -94,13 +94,15 @@ made before this have no Prayers of the People: add a form from the Library.
 order. Ash Wednesday, Palm Sunday, Maundy Thursday, Good Friday and Holy
 Saturday are suggested from the date. The Great Vigil of Easter and the
 **Event (not a service)** starts with one blank item of slides instead of
-an order (see [slides-and-video.md](slides-and-video.md)). **Morning Prayer**, **Evening Prayer**, ordinations of a Deacon, Priest or Bishop, **Marriage** and **Burial** are chosen by hand. These use the
-Prayer Book's own order instead of a template:
+an order (see [slides-and-video.md](slides-and-video.md)). **Morning Prayer**, **Evening Prayer**, **Lessons and Carols**, ordinations of a Deacon, Priest or Bishop, **Marriage** and **Burial** are chosen by hand. These use the
+Prayer Book's own order (Lessons and Carols, the traditional one) instead of
+a template:
 
 | Service | Order (BCP) |
 | --- | --- |
 | Morning Prayer (37, 75) | Opening Hymn, the season's Opening Sentences (Advent, Christmas, Epiphany, Lent, Holy Week, Easter, Trinity Sunday, holy days, Thanksgiving Day, or "at any time"), Confession of Sin, the Invitatory (without its "Alleluia" in Lent and Holy Week), the Venite (Christ our Passover in Easter Week), the Psalms, two Lessons each followed by a Canticle, a sermon on Sundays and holy days, the Apostles' Creed, the Prayers (Lord's Prayer and Suffrages A), the Collect of the Day, the collect for the day of the week, a Prayer for Mission, Hymn or Anthem, the General Thanksgiving, a Prayer of St. Chrysostom, Let us bless the Lord (with Alleluias from Easter Day to Pentecost) and the Grace |
 | Evening Prayer (61, 115) | Opening Hymn, Opening Sentences, Confession of Sin, the Invitatory, O Gracious Light, then as Morning Prayer, with the evening collects |
+| Lessons and Carols | Processional Carol, the Bidding Prayer, the Lord's Prayer, eight Lessons each followed by a Carol, the Ninth Lesson (John 1:1-14), Salutation, Collect of the Day, Closing Hymn, dismissal; **With Holy Eucharist**: Processional Carol, Acclamation, the Bidding Prayer, Salutation, Collect of the Day, the eight Lessons and Carols, the Holy Gospel (John 1:1-18), Creed, Prayers of the People, the Peace, the Eucharist. The texts are for Christmas, whatever the date |
 | Ash Wednesday (264) | Salutation, Collect and readings, sermon, Invitation to a Holy Lent, Imposition of Ashes, Psalm 51, Litany of Penitence, the Peace, the Eucharist |
 | Palm Sunday (270) | The Liturgy of the Palms, procession, Collect and readings with the Passion Gospel's announcement, sermon, Creed, Confession, the Eucharist |
 | Maundy Thursday (274) | The usual order with the Washing of Feet after the sermon |
