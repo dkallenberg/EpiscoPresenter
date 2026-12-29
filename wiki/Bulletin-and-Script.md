@@ -244,7 +244,7 @@ The bulletin and script are in Garamond unless you choose another of the 24
 fonts that come with the app, 12 serif and 12 sans serif:
 
 * **For this service**: **Font**, above the page in the Bulletin tab, opens
-  the list beside it. Click a font and the bulletin changes to it; the list
+  the list at the right, in place of **To do** until you close it. Click a font and the bulletin changes to it; the list
   stays open to try others. The script changes too.
 * **Headers**, next to it, is for the cover's title, the section headings and
   *To Our Visitors and Guests*; it is the same as the text unless you choose

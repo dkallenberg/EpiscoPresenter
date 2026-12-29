@@ -118,7 +118,7 @@ function makeView(kind) {
     if (entry) app.select(entry.dataset.cue);
     if (missing && entry) openReadings(entry.dataset.cue);
   });
-  host.replaceChildren(toolbar, el("div.doc-body", {}, fonts?.panel, scroll, todo));
+  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, fonts?.panel, todo));
   const v = { kind, host, time, paper, fonts, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
