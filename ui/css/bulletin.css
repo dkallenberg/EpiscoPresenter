@@ -233,6 +233,18 @@
 .back-page-row .field { flex: 1; }
 
 /* Choosing a font (fonts.js): each in itself. */
+.doc-toolbar .font-pick { width: auto; max-width: 220px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.doc-toolbar .font-pick::after { float: none; margin-left: 8px; }
+.doc-toolbar .font-pick[aria-expanded="true"] { outline: 2px solid var(--accent, #d9a43a); }
+/* The Bulletin tab's list, beside the page it changes. */
+.font-panel { width: 250px; flex: none; overflow: auto; padding: 3px; }
+.font-panel[hidden] { display: none; }
+.font-list.font-panel .fonts { grid-template-columns: 1fr; }
+.font-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
+  position: sticky; top: -3px; z-index: 1; padding: 3px 0; background: var(--bg, #17181c); }
+/* (Room for the whole page meanwhile.) */
+.doc-body:has(.font-panel:not([hidden])) .doc-todo { display: none; }
+.font-panel-head h3 { margin: 0; font-size: 15px; }
 .font-pick { display: block; width: 100%; text-align: left; font-size: 16px; }
 .font-pick::after { content: "▾"; float: right; opacity: .6; }
 .font-list h4 { margin: 12px 0 4px; font-size: 13px; }

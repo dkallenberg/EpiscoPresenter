@@ -243,11 +243,14 @@ beyond what the parish's use of the translation allows.
 The bulletin and script are in Garamond unless you choose another of the 24
 fonts that come with the app, 12 serif and 12 sans serif:
 
-* **For the parish**: **Parish details → Bulletin**, **Font of the bulletin
-  and script**. **Font of the headers** is for the cover's title, the section
-  headings and *To Our Visitors and Guests*; it is the same as the text
-  unless you choose one.
-* **For one service**: **⚙ Settings → Service settings → Bulletin**.
+* **For this service**: **Font**, above the page in the Bulletin tab, opens
+  the list beside it. Click a font and the bulletin changes to it; the list
+  stays open to try others. The script changes too.
+* **Headers**, next to it, is for the cover's title, the section headings and
+  *To Our Visitors and Guests*; it is the same as the text unless you choose
+  one.
+* **For every service**: **Parish details → Bulletin** has the parish's
+  usual fonts, for services without their own.
 
 The list shows each font's name in the font itself, and how much wider it
 sets than Garamond: a wider font can need more pages, so look at the number

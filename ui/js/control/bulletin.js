@@ -19,7 +19,7 @@ import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/pray
 import { paginate } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
 import { loadFonts } from "/js/docfonts.js";
-import { parishFonts } from "/js/control/fonts.js";
+import { parishFonts, serviceFonts } from "/js/control/fonts.js";
 import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
 
 const STYLES = [
@@ -76,6 +76,7 @@ function makeView(kind) {
           [["tabloid", "11 × 17"], ["legal", "8½ × 14"], ["letter", "8½ × 11"]].map(([v, l]) => el("option", { value: v }, l)),
         )
       : null;
+  const fonts = kind === "bulletin" ? serviceFonts() : null;
   const toolbar = el(
     "div.doc-toolbar",
     {},
@@ -87,6 +88,7 @@ function makeView(kind) {
           {},
           web ? "For the parish website. Choices here don't change the printed bulletin." : "Every word, with rubrics in red.",
         ),
+    ...(fonts?.nodes ?? []),
     el(
       "div.seg.doc-format",
       { title: "Click into any text to edit it. Changes go into the item itself, so the slides change too." },
@@ -116,8 +118,8 @@ function makeView(kind) {
     if (entry) app.select(entry.dataset.cue);
     if (missing && entry) openReadings(entry.dataset.cue);
   });
-  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  host.replaceChildren(toolbar, el("div.doc-body", {}, fonts?.panel, scroll, todo));
+  const v = { kind, host, time, paper, fonts, item, page, scroll, todo, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -149,6 +151,7 @@ async function refresh(v) {
   if (document.activeElement !== v.time) v.time.value = s?.time ?? "";
   v.time.disabled = !s;
   if (!s) {
+    v.fonts?.show(null, {});
     v.page.replaceChildren(el("p.doc-empty", {}, "Open or start a service to see its bulletin."));
     renderItem();
     return;
@@ -223,6 +226,7 @@ async function renderTodo(v) {
   const s = app.service;
   if (!s) return v.todo.replaceChildren();
   const parish = (await call("parish_get")) ?? {};
+  v.fonts?.show(s, parish);
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
