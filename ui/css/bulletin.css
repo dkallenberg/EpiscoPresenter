@@ -13,7 +13,7 @@
   border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); font: 13px -apple-system, "Segoe UI", sans-serif; }
 .doc-item-bar[hidden] { display: none; }
 /* Beside the page: what is left to do and, for the bulletin, the fonts. */
-.doc-side { width: 280px; flex: none; min-height: 0; display: flex; flex-direction: column; }
+.doc-side { width: 250px; flex: none; min-height: 0; display: flex; flex-direction: column; }
 .doc-side .dialog-tabs { width: auto; flex: none; margin: 0 3px 8px; align-self: stretch; }
 .doc-side .dialog-tabs button { flex: 1; }
 .doc-side > [role="tabpanel"], .doc-side > .doc-todo { flex: 1; min-height: 0; overflow: auto; }

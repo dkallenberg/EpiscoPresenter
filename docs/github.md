@@ -18,7 +18,7 @@ computers whole, or not at all:
 
 * A computer that cannot fetch part of a save changes nothing and tries
   again a few seconds later. It never has half a service.
-* The planner knows when a save has gone: **⇡ Not sent yet** beside a
+* EpiscoBulletin knows when a save has gone: **⇡ Not sent yet** beside a
   service on the Services screen until it is on GitHub, and **⚙ Settings →
   Parish library** says **✓ In step with GitHub** or what is wrong.
 * Every earlier version stays in the repository's history (on github.com,

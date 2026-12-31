@@ -1,7 +1,7 @@
 # Plan: names in the Prayers of the People
 
 Status: **built** (the places for names, the prayer list, weaving, the screens). What changed from the plan is noted below. Based on a friend's *Prayers of the People
-Weaver* (a one-page web tool): the Planner takes its idea of a parish prayer
+Weaver* (a one-page web tool): EpiscoBulletin takes its idea of a parish prayer
 list whose names are worked into the prayers, but keeps its own Prayer Book
 texts. The Weaver's prayer texts, except Form III, are not the Prayer Book's
 words, and its share link puts names in a web address and sends them to an
@@ -15,7 +15,7 @@ outside QR service. Neither is carried over.
 | How long a name stays on the list | **A Parish setup option:** never dropped (the default), or dropped after a set number of weeks. Each name shows how many weeks it has been on the list, and **To do** asks for the list to be checked for each service |
 | Website bulletin and the names of the sick | **Printed by default.** A Parish setup option leaves them out |
 | One list or one per service time | **One parish list by default.** A Parish setup option gives each regular service its own list |
-| A place left blank | **The petition exactly as the Planner's Prayer Book text has it:** nothing is added or removed |
+| A place left blank | **The petition exactly as EpiscoBulletin's Prayer Book text has it:** nothing is added or removed |
 
 ## Where the names go
 
@@ -111,11 +111,11 @@ current library text, character for character.
   and the presentation computer already read that item, so they need no
   change (the website bulletin gets the "leave out the sick" setting).
 * If the prayers were edited by hand since they were last woven, the
-  Planner asks before rebuilding them.
+  EpiscoBulletin asks before rebuilding them.
 * The parish's own Prayers of the People (`user:` items) can use the same
   placeholders.
 
-### 6. Planner screens (`ui/js/control/`)
+### 6. EpiscoBulletin screens (`ui/js/control/`)
 
 * **Prayer list…** beside Parish details: the groups and names (one list,
   or a tab per regular service), **Import Weaver list…**.

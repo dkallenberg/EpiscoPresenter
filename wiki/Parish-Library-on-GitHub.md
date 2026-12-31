@@ -112,8 +112,8 @@ What's different:
 
 * **⇡ Not sent yet** beside a service on the Services screen: its changes
   are only on this computer so far. They go within a few seconds while the
-  computer is online; keep the app open until the badge goes. Closing the
-  planner sooner asks first: **Close when uploaded**, **Close anyway**, or
+  computer is online; keep the app open until the badge goes. Closing
+  EpiscoBulletin sooner asks first: **Close when uploaded**, **Close anyway**, or
   **Keep open**.
 * **⚙ Settings → Parish library…** says **✓ In step with GitHub · checked
   10:42**, *⇡ 3 changes not sent yet*, or what is wrong. In EpiscoBulletin,
@@ -175,14 +175,14 @@ the computer and go up as soon as the new key is in.
 ### ⇡ Not sent yet doesn't go away
 
 Check the message in **⚙ Settings → Parish library…** (above). Otherwise,
-leave the planner open with the computer awake until the badge goes:
+leave EpiscoBulletin open with the computer awake until the badge goes:
 changes on a computer that was shut down or put to sleep go up only once
 it's back on.
 
 Also check that the computer's date and time are right (set automatically).
 In older versions, one file dated ahead of the computer's clock held back
-every change on that computer, with no message: install the newest planner
-if the badge still won't go.
+every change on that computer, with no message: install the newest
+EpiscoBulletin if the badge still won't go.
 
 ### The service didn't arrive on the presentation computer
 
