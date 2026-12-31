@@ -236,6 +236,7 @@ fn builder() -> tauri::Builder<tauri::Wry> {
             bulletin::set_service_cover,
             bulletin::set_service_cover_size,
             bulletin::set_service_cover_caption,
+            bulletin::bulletin_set_cover_line,
             bulletin::set_service_cover_image,
             bulletin::clear_service_cover_image,
             bulletin::set_service_time,

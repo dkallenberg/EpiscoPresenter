@@ -241,6 +241,14 @@ beyond what the parish's use of the translation allows.
 
 ### The header image and cover
 
+**To change the words**, click the title, the day or the date and time at the
+top of the bulletin and type, as anywhere else on the page. (A title page's
+caption too; **Return** starts a new line in it.) It changes this service
+only, in its bulletin, script and website bulletin. Clear a line to go back
+to its usual words. If you then change the service's date or time, a day or
+date you typed goes back to the usual one, so the header never shows the old
+date.
+
 Point at the header at the top of the bulletin (the picture, title, day and
 date) and click **Edit header image and cover…**. The window that opens is
 for this service only; **Save** puts its choices on the bulletin. The

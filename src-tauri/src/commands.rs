@@ -586,7 +586,13 @@ pub fn set_service_details(engine: State<'_, Engine>, details: ServiceDetails) -
     let clean = |v: Option<String>| v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     engine.edit_service(|s| {
         s.title = details.title.trim().to_string();
-        s.date = clean(details.date);
+        let date = clean(details.date);
+        // Lines typed into the bulletin's header name the old day.
+        if s.date != date {
+            s.cover_day = None;
+            s.cover_when = None;
+        }
+        s.date = date;
         s.season = details.season;
         s.color = details.color.or_else(|| details.season.map(Season::default_color));
         s.announcements_deck = clean(details.announcements_deck);

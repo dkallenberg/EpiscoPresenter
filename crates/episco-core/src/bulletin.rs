@@ -757,6 +757,7 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         None if parish.liturgy_title.trim().is_empty() => "The Holy Eucharist".to_string(),
         None => parish.liturgy_title.trim().to_string(),
     };
+    let typed = |line: &Option<String>| line.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
     let day = date.and_then(|d| {
         let name = liturgical_day(d).name;
         if name.eq_ignore_ascii_case(&title) {
@@ -771,6 +772,9 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         Some(t) => format!("{} at {t}", long_date(d)),
         None => long_date(d),
     });
+    // The lines as typed into the header, if they were.
+    let day = typed(&service.cover_day).or(day);
+    let when = typed(&service.cover_when).or(when);
     // The service's own picture, if its file is there; else the parish's.
     let own = service
         .cover_image
@@ -1668,6 +1672,44 @@ fn tidy(spans: Vec<Span>) -> Vec<Span> {
         }
     }
     out
+}
+
+/// A line of the bulletin's header, typed into in the preview.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverLine {
+    Title,
+    Day,
+    When,
+    Caption,
+}
+
+/// Sets a line of the header for this service. Cleared, or typed as it
+/// would be anyway, the title, day and date go back to the usual ones; a
+/// cleared caption is taken off.
+pub fn set_cover_line(service: &mut Service, parish: &ParishInfo, line: CoverLine, text: &str) {
+    let tidy = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line == CoverLine::Caption {
+        let lines: Vec<String> = text.lines().map(tidy).filter(|l| !l.is_empty()).collect();
+        service.cover_caption = (!lines.is_empty()).then(|| lines.join("\n"));
+        return;
+    }
+    let field = |s: &mut Service, v: Option<String>| match line {
+        CoverLine::Title => s.liturgy = v,
+        CoverLine::Day => s.cover_day = v,
+        _ => s.cover_when = v,
+    };
+    field(service, None);
+    let usual = cover(service, parish);
+    let usual = match line {
+        CoverLine::Title => Some(usual.title),
+        CoverLine::Day => usual.day,
+        _ => usual.when,
+    };
+    let text = tidy(text);
+    if !text.is_empty() && usual.as_deref() != Some(text.as_str()) {
+        field(service, Some(text));
+    }
 }
 
 /// Applies an edit from the preview to an item's document.
@@ -2896,6 +2938,40 @@ mod tests {
         let mut t = Service::default();
         t.insert_cue(0, cue("---\ntitle: Entrance Hymn\ntype: hymn\n---\n"));
         assert_eq!(script_default(&t.cues[0]), BulletinStyle::Title);
+    }
+
+    #[test]
+    fn the_header_can_be_typed_into() {
+        let parish = ParishInfo { liturgy_title: "Holy Eucharist".into(), ..Default::default() };
+        let mut s = Service { date: Some("2027-01-03".into()), time: Some("10:30".into()), ..Default::default() };
+        let usual = cover(&s, &parish);
+        let lines = |s: &Service| {
+            let c = cover(s, &parish);
+            (c.title, c.day.unwrap(), c.when.unwrap())
+        };
+        set_cover_line(&mut s, &parish, CoverLine::Title, " Lessons  and Carols ");
+        set_cover_line(&mut s, &parish, CoverLine::Day, "for Christmastide");
+        set_cover_line(&mut s, &parish, CoverLine::When, "Sunday, January 3, at 10:30");
+        let typed = ("Lessons and Carols".into(), "for Christmastide".into(), "Sunday, January 3, at 10:30".into());
+        assert_eq!(lines(&s), typed);
+        assert_eq!(script(&s, &parish).cover.day.as_deref(), Some("for Christmastide"), "the script's too");
+        // Saved with the service.
+        let dir = std::env::temp_dir().join(format!("episco-header-{}", std::process::id()));
+        s.save_to(&dir.join("service.toml")).unwrap();
+        let back = Service::load_plan(dir.join("service.toml")).unwrap().service;
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(lines(&back), typed);
+        // Cleared, or as it would be anyway: the usual lines, not kept.
+        set_cover_line(&mut s, &parish, CoverLine::Title, "Holy Eucharist");
+        set_cover_line(&mut s, &parish, CoverLine::Day, " ");
+        set_cover_line(&mut s, &parish, CoverLine::When, usual.when.as_deref().unwrap());
+        assert_eq!(cover(&s, &parish), usual);
+        assert_eq!((&s.liturgy, &s.cover_day, &s.cover_when), (&None, &None, &None));
+        // A caption keeps its lines.
+        set_cover_line(&mut s, &parish, CoverLine::Caption, "May angels \n\n lead you ");
+        assert_eq!(s.cover_caption.as_deref(), Some("May angels\nlead you"));
+        set_cover_line(&mut s, &parish, CoverLine::Caption, "");
+        assert_eq!(s.cover_caption, None);
     }
 
     #[test]

@@ -415,6 +415,23 @@ pub fn set_service_cover_caption(engine: State<'_, Engine>, caption: Option<Stri
     })
 }
 
+/// Writes a line typed into the bulletin's header (its title, day, date or
+/// caption) to this service.
+#[tauri::command]
+pub fn bulletin_set_cover_line(
+    app: AppHandle,
+    engine: State<'_, Engine>,
+    line: bulletin::CoverLine,
+    text: String,
+) -> CmdResult<()> {
+    let parish = parish(&app);
+    engine.edit_service(|s| {
+        bulletin::set_cover_line(s, &parish, line, &text);
+        s.modified = true;
+        Ok(())
+    })
+}
+
 /// A picked picture inside the parish library folder: one outside it is
 /// copied into its `media` folder, so every computer can find it.
 pub(crate) fn into_library(root: &Path, file: &Path) -> CmdResult<PathBuf> {
@@ -571,6 +588,10 @@ pub fn set_service_time(engine: State<'_, Engine>, time: Option<String>) -> CmdR
         bulletin::time_phrase(t).ok_or_else(|| format!("“{t}” is not a time like 08:00 or 10:30"))?;
     }
     engine.edit_service(|s| {
+        // A date line typed into the header has the old time in it.
+        if s.time != time {
+            s.cover_when = None;
+        }
         s.time = time;
         s.modified = true;
         Ok(())

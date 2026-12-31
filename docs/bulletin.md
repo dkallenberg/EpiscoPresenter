@@ -208,6 +208,13 @@ do ✓" when it is ready.
   beyond what the parish's use of the translation allows.
 * **Service time** goes on the cover: *November 9, 2025 at 8 o'clock in the
   morning*. The cover also names the Sunday from the date.
+* **The header's words** (the title, the day, the date and time, and a title
+  page's caption) are typed into on the page, like the items, for this
+  service only (`bulletin_set_cover_line`). They are kept in the plan as
+  `liturgy`, `cover_day`, `cover_when` and `cover_caption`; cleared, a line
+  goes back to its usual words. Changing the service's date drops a typed day
+  and date, and changing its time a typed date; a copy or a template starts
+  without them.
 * **Speaker labels** (*People*, *All*, *Celebrant*…) print once at the
   start of each block by the same speaker, in the bulletin and the script:
   the Creed's paragraphs share one *All*, and a rubric in the middle does
