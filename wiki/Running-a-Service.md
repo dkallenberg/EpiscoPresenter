@@ -107,7 +107,7 @@ removes it.
 ## Announcements
 
 Put the parish's Google Slides link in **⚙ Settings → Service settings →
-Screens → Announcements deck**. Share the deck as **Anyone with the link can view**.
+Slides and screens → Announcements deck**. Share the deck as **Anyone with the link can view**.
 
 * The slides loop **Before the service**, a slide every 9 seconds.
 * An **Announcements** item set to **One time through** has a card for each

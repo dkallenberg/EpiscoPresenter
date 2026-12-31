@@ -250,7 +250,7 @@ do ✓" when it is ready.
   **Paper** is this service's (the parish's is the usual one).
 * **Header image and cover** (point at the header in the Bulletin tab, then
   **Edit header image and cover…**, or **⚙ Settings → Service settings →
-  Bulletin**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
+  Cover and back page**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
@@ -269,7 +269,7 @@ do ✓" when it is ready.
   phone, website, email and logo (PNG or JPEG); its **Bulletin** tab the
   cover title, cover logo, paper, speaker labels, the back page from a Word
   file, the welcome for visitors and the music licence notice. A service
-  can use its own Word back page, or none, in **Service settings → Bulletin**, under
+  can use its own Word back page, or none, in **Service settings → Cover and back page**, under
   **Bulletin back page** (with **Edit in Word**). Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
   clergy, staff and regular preachers (title, name, position), each with a
   **Preaches** tick for those offered as a sermon's preacher; an older

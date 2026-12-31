@@ -169,7 +169,7 @@ beyond what the parish's use of the translation allows.
   with half-inch margins (unless the cover is a title page, or another font
   is chosen, both below).
 * **The header image and cover** and **the back page** are in **⚙ Settings →
-  Service settings → Bulletin**: both are below.
+  Service settings → Cover and back page**: both are below.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -272,7 +272,7 @@ fonts it was made with.
 Point at the header at the top of the bulletin (the picture, title, day and
 date) and click **Edit header image and cover…**. The window that opens is
 for this service only; **Save** puts its choices on the bulletin. The
-same choices are in **⚙ Settings → Service settings → Bulletin**.
+same choices are in **⚙ Settings → Service settings → Cover and back page**.
 
 * **Header image**: **Choose…** uses a different picture in place of the parish
   logo (PNG or JPEG). It opens the media library, showing the pictures
@@ -375,7 +375,7 @@ page. Its tabs:
 The bulletin's last page is the parish's back page from Word, if Parish
 details → Bulletin has one (**Back page from a Word file**); without one,
 the welcome and contact details made from Parish details. Each service can
-change this in **⚙ Settings → Service settings → Bulletin**, under
+change this in **⚙ Settings → Service settings → Cover and back page**, under
 **Bulletin back page**:
 
 * **The parish's** (the usual).

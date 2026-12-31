@@ -13,7 +13,7 @@
   border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); font: 13px -apple-system, "Segoe UI", sans-serif; }
 .doc-item-bar[hidden] { display: none; }
 /* Beside the page: what is left to do and, for the bulletin, the fonts. */
-.doc-side { width: 240px; flex: none; min-height: 0; display: flex; flex-direction: column; }
+.doc-side { width: 280px; flex: none; min-height: 0; display: flex; flex-direction: column; }
 .doc-side .dialog-tabs { width: auto; flex: none; margin: 0 3px 8px; align-self: stretch; }
 .doc-side .dialog-tabs button { flex: 1; }
 .doc-side > [role="tabpanel"], .doc-side > .doc-todo { flex: 1; min-height: 0; overflow: auto; }
@@ -238,6 +238,30 @@
 .back-page-row .field { flex: 1; }
 
 /* Choosing a font (fonts.js): each in itself. */
+/* The Service tab beside the bulletin: sections that fold. */
+.more { display: inline; }
+.service-panel { padding: 0 3px 8px; font-size: 13px; }
+.service-panel .more { display: none; }
+.service-sections { border: 0; margin: 0; padding: 0; min-width: 0; }
+.service-sections > button { margin-top: 12px; }
+.service-panel details { border-bottom: 1px solid var(--line, #444); }
+.service-panel summary { display: flex; align-items: baseline; gap: 8px; padding: 10px 2px; font-weight: 600; cursor: pointer; list-style: none; }
+.service-panel summary::-webkit-details-marker { display: none; }
+.service-panel summary::before { content: "▸"; width: 10px; opacity: .6; }
+.service-panel details[open] > summary::before { content: "▾"; }
+.service-panel summary small { margin-left: auto; min-width: 0; font-weight: 400; font-size: 12px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.service-panel details[open] > summary small { display: none; }
+.service-panel details > .settings-pane { padding: 0 2px 14px; }
+.service-panel .settings-pane { gap: 10px; }
+.service-panel .settings-pane p { margin: 0; }
+.service-panel .look-row { grid-template-columns: minmax(0, 1fr); }
+.service-panel .look-row.pairs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.service-panel .look-row.pairs > :nth-child(2) { grid-column: 1 / -1; order: 1; }
+.service-panel .settings-rites { flex-wrap: nowrap; }
+.service-panel .settings-rites .field { flex: 1; min-width: 0; }
+.service-panel .parish-logo-row, .service-panel .back-page-row { flex-wrap: wrap; }
+.service-panel .back-page-row .field { flex-basis: 100%; }
+
 /* The Font tab beside the bulletin: the text's or the headers', and the list. */
 .font-panel { padding: 0 3px 3px; }
 .font-list.font-panel .fonts { grid-template-columns: 1fr; }

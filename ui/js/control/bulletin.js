@@ -20,6 +20,7 @@ import { paginate } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
 import { loadFonts } from "/js/docfonts.js";
 import { parishFonts, serviceFonts } from "/js/control/fonts.js";
+import { serviceSettings } from "/js/control/looks.js";
 import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
 
 const STYLES = [
@@ -40,6 +41,17 @@ const KINDS = {
 /** EpiscoBulletin: brings the Bulletin, the app's main screen, to the front. */
 export function showBulletin() {
   document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+}
+
+/** The Service tab beside the bulletin, open at a section of the service's
+ *  settings ("service", "texts", "music", "bulletin" or "screens"). */
+export async function showServiceTab(section) {
+  showBulletin();
+  const v = views.bulletin;
+  if (!v) return;
+  await v.settings.show(app.service, (await call("parish_get")) ?? {});
+  v.tabs.show("service");
+  v.settings.open(section);
 }
 
 const views = {};
@@ -117,10 +129,12 @@ function makeView(kind) {
     if (entry) app.select(entry.dataset.cue);
     if (missing && entry) openReadings(entry.dataset.cue);
   });
-  // Beside the bulletin, what is left to do and the fonts, a tab each.
-  const tabs = fonts && tabbed([["todo", "To do", todo], ["font", "Font", fonts.panel]]).bar;
-  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, el("aside.doc-side", {}, tabs, todo, fonts?.panel)));
-  const v = { kind, host, time, paper, fonts, item, page, scroll, todo, todoTab: tabs?.firstElementChild, stale: true, editing: null, pending: false };
+  // Beside the bulletin, what is left to do, the service's settings and the
+  // fonts, a tab each.
+  const settings = kind === "bulletin" ? serviceSettings() : null;
+  const tabs = fonts && tabbed([["todo", "To do", todo], ["service", "Service", settings.panel], ["font", "Font", fonts.panel]]);
+  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, el("aside.doc-side", {}, tabs?.bar, todo, settings?.panel, fonts?.panel)));
+  const v = { kind, host, time, paper, fonts, settings, tabs, item, page, scroll, todo, todoTab: tabs?.bar.firstElementChild, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -153,6 +167,7 @@ async function refresh(v) {
   v.time.disabled = !s;
   if (!s) {
     v.fonts?.show(null, {});
+    v.settings?.show(null, {});
     v.page.replaceChildren(el("p.doc-empty", {}, "Open or start a service to see its bulletin."));
     renderItem();
     return;
@@ -235,6 +250,7 @@ async function renderTodo(v) {
   }
   const parish = (await call("parish_get")) ?? {};
   v.fonts?.show(s, parish);
+  v.settings?.show(s, parish);
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
@@ -805,7 +821,7 @@ async function exportPdf(kind, prayersOnly = false) {
   toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
 }
 
-/** Service settings → Bulletin → back page: the parish's Word file (Parish details),
+/** Service settings → Cover and back page → back page: the parish's Word file (Parish details),
  *  a Word file for this service only, or none (made from the parish
  *  details). Each choice is kept at once. */
 export function backPageSetting() {
@@ -839,12 +855,14 @@ export function backPageSetting() {
     select.dataset.was = now;
     edit.hidden = now === "none" || (!own && !parishFile);
   };
-  call("parish_get").then((p) => ((parishFile = p?.back_page?.split(/[\\/]/).pop() ?? null), refresh()));
+  const usual = (parish) => ((parishFile = parish?.back_page?.split(/[\\/]/).pop() ?? null), refresh());
+  call("parish_get").then(usual);
   const onChange = (what) => what === "service" && refresh();
   app.on(onChange);
   refresh();
   return {
     node: el("div.back-page-row", {}, el("label.field", {}, el("span", {}, "Bulletin back page"), select), edit),
+    usual, // the parish's details, changed
     dispose: () => app.listeners.delete(onChange),
   };
 }
@@ -985,7 +1003,7 @@ export async function openParish(pane = "main") {
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
-          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Bulletin." },
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Cover and back page." },
           el("span", {}, "Back page from a Word file (.docx)"),
           el(
             "div.parish-logo-row",

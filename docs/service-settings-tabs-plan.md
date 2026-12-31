@@ -74,3 +74,11 @@ Step 1 can go in by itself; steps 2 to 4 belong together. No Rust changes.
   `coverFields()` (`ui/js/control/cover.js`). In Service settings they wait
   for its Save.
 * The back page still changes at once, and its tab says so.
+
+## Since then
+
+In EpiscoBulletin the settings are the **Service** tab beside the bulletin, in
+sections that fold, each change kept at once; EpiscoPresenter, with no
+bulletin, keeps the window. Both are made from the same controls
+(`settingsFields` in `looks.js`), and the tabs are now **Day**, **Texts**,
+**Music**, **Cover and back page** and **Slides and screens**.
