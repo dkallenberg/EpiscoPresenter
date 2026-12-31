@@ -21,7 +21,7 @@ import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
 import { loadFonts } from "/js/docfonts.js";
 import { parishFonts, serviceFonts } from "/js/control/fonts.js";
 import { serviceSettings } from "/js/control/looks.js";
-import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
+import { COVER_LAYOUTS, addCoverButton, addCoverWords } from "/js/control/cover.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -41,6 +41,35 @@ const KINDS = {
 /** EpiscoBulletin: brings the Bulletin, the app's main screen, to the front. */
 export function showBulletin() {
   document.querySelector('.tabs button[data-tab="bulletin"]')?.click();
+}
+
+// The header's lines, typed into for this service (bulletin.rs CoverLine).
+const COVER_LINES = [
+  ["above", ".cover-above"],
+  ["title", "h1"],
+  ["day", ".day"],
+  ["when", ".when"],
+  ["caption", ".cover-caption"],
+];
+/** Those that can be left out, and have as many lines as are typed. */
+const freeLine = (line) => line === "above" || line === "caption";
+
+/** Makes a line of the header one to type into. */
+function editCover(n, line) {
+  n.classList.add("ed-cover");
+  n.dataset.cover = line;
+  n.title = freeLine(line) ? "Click to change it. Clear it to take it off." : "Click to change it for this service. Clear it to go back to the usual words.";
+  n.contentEditable = "true";
+  n.spellcheck = true;
+  n.dataset.orig = n.innerHTML;
+}
+
+/** A new line in the header, with the caret in it; gone again if nothing
+ *  is typed (the page is drawn again on leaving it). */
+function beginCover(n, line) {
+  editCover(n, line);
+  n.dataset.typed = "1";
+  n.focus();
 }
 
 /** The Service tab beside the bulletin, open at a section of the service's
@@ -255,7 +284,14 @@ async function draw(v) {
     if (post) entries[entries.length - 1].after(post);
   }
   if (!app.readonly) {
-    if (v.kind === "bulletin") addCoverButton(v.page);
+    if (v.kind === "bulletin") {
+      addCoverButton(v.page);
+      addCoverWords(v.page, beginCover);
+    }
+    for (const [line, at] of COVER_LINES) {
+      const n = v.page.querySelector(`header.cover ${at}`);
+      if (n) editCover(n, line);
+    }
     for (const n of v.page.querySelectorAll(".ed, .entry[data-cue] .ed-title")) {
       // The Prelude (no item of its own) is set in Service settings.
       if (!n.closest("[data-cue]")) continue;
@@ -303,7 +339,7 @@ async function renderTodo(v) {
     const t = styles.get(c.id)?.todo;
     if (!t) continue;
     items.push([
-      `${c.title}: ${t.toLowerCase()}`,
+      `${c.title}: ${t[0].toLowerCase()}${t.slice(1)}`,
       () => {
         app.select(c.id);
         openTodo(c, styles.get(c.id));
@@ -344,8 +380,15 @@ export function domSpans(node, fmt = { bold: false, italic: false }, out = []) {
   return out;
 }
 
-/** Where a line came from: its item and its block / line in the item. */
+/** A header line's words, with its line breaks (a caption's, or those above the picture). */
+export function coverText(node) {
+  return [...node.childNodes].map((n) => (n.nodeType === Node.TEXT_NODE ? n.nodeValue : n.tagName === "BR" ? "\n" : coverText(n))).join("");
+}
+
+/** Where a line came from: its item and its block / line in the item, or
+ *  which of the header's lines it is. */
 function origin(node) {
+  if (node.dataset.cover) return { cover: node.dataset.cover };
   const cue = node.closest("[data-cue]")?.dataset.cue;
   if (!cue) return null;
   if (node.classList.contains("ed-title")) return { cue, title: true };
@@ -389,6 +432,10 @@ async function commit(node) {
   const o = origin(node);
   if (!o) return true;
   node.dataset.orig = node.innerHTML;
+  if (o.cover) {
+    node.dataset.typed = "1";
+    return (await call("bulletin_set_cover_line", { line: o.cover, text: coverText(node) })) !== undefined;
+  }
   if (o.title) return (await call("bulletin_set_title", { id: o.cue, title: node.textContent })) !== undefined;
   const edit = { action: "set", spans: domSpans(node) };
   return (await call("bulletin_edit", { id: o.cue, block: o.block, line: o.line, edit })) !== undefined;
@@ -406,7 +453,7 @@ async function restructure(v, node, edit, focus) {
 
 function wireEditing(v) {
   const page = v.page;
-  const editable = (t) => t?.closest?.(".ed[contenteditable=true], .ed-title[contenteditable=true]");
+  const editable = (t) => t?.closest?.(".ed[contenteditable=true], .ed-title[contenteditable=true], .ed-cover[contenteditable=true]");
   const autosave = debounce((n) => commit(n), 1200);
   page.addEventListener("focusin", (e) => {
     const n = editable(e.target);
@@ -421,6 +468,8 @@ function wireEditing(v) {
     const next = editable(e.relatedTarget);
     if (v.editing === n) v.editing = next && page.contains(next) ? next : null;
     await commit(n);
+    // The header as it now is: a line cleared has its usual words again.
+    if (n.dataset.typed) v.pending = true;
     if (v.pending && !v.editing) refresh(v);
   });
   page.addEventListener("input", (e) => {
@@ -444,7 +493,8 @@ function wireEditing(v) {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (o.title || o.line == null) return n.blur();
+      if (freeLine(o.cover)) return document.execCommand("insertLineBreak");
+      if (o.cover || o.title || o.line == null) return n.blur();
       autosave.cancel();
       // Split the line at the caret: the rest becomes a new line after it.
       const sel = getSelection();

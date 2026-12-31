@@ -1119,6 +1119,9 @@ fn clear_weekly(service: &mut Service) {
     service.announcements_deck = None;
     service.deck_slides = None;
     service.prayer_names = None;
+    // The header's day and date, if typed in, were that service's.
+    service.cover_day = None;
+    service.cover_when = None;
     for music in [&mut service.prelude, &mut service.postlude].into_iter().flatten() {
         music.title.clear();
         music.composer.clear();

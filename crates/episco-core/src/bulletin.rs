@@ -573,10 +573,13 @@ pub struct Cover {
     pub layout: CoverLayout,
     /// Its size, above the title on a title page.
     pub size: CoverSize,
-    /// A line or two under the picture on a title page ("May angels lead
-    /// you into paradise.").
+    /// A line or two under the picture ("May angels lead you into
+    /// paradise."); not printed without one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
+    /// Words above the picture, across the top of the header.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub above: Option<String>,
 }
 
 impl Cover {
@@ -590,6 +593,7 @@ impl Cover {
             layout: CoverLayout::Above,
             size: CoverSize::Medium,
             caption: None,
+            above: None,
         }
     }
 }
@@ -765,6 +769,7 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         None if parish.liturgy_title.trim().is_empty() => "The Holy Eucharist".to_string(),
         None => parish.liturgy_title.trim().to_string(),
     };
+    let typed = |line: &Option<String>| line.as_deref().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
     let day = date.and_then(|d| {
         let name = liturgical_day(d).name;
         if name.eq_ignore_ascii_case(&title) {
@@ -779,6 +784,10 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         Some(t) => format!("{} at {t}", long_date(d)),
         None => long_date(d),
     });
+    // The lines as typed into the header, if they were.
+    let day = typed(&service.cover_day).or(day);
+    let when = typed(&service.cover_when).or(when);
+    let (caption, above) = (typed(&service.cover_caption), typed(&service.cover_above));
     // The service's own picture, if its file is there; else the parish's.
     let own = service
         .cover_image
@@ -787,8 +796,7 @@ fn cover(service: &Service, parish: &ParishInfo) -> Cover {
         .filter(|p| p.is_file());
     let logo = own.or_else(|| parish.logo.clone());
     let layout = service.cover_layout.unwrap_or(parish.cover_layout);
-    let caption = service.cover_caption.as_deref().map(str::trim).filter(|c| !c.is_empty()).map(str::to_string);
-    Cover { title, day, when, logo, layout, size: service.cover_size.unwrap_or_default(), caption }
+    Cover { title, day, when, logo, layout, size: service.cover_size.unwrap_or_default(), caption, above }
 }
 
 // ---------------------------------------------------------------------------
@@ -1633,6 +1641,8 @@ pub fn script(service: &Service, parish: &ParishInfo) -> Doc {
     if cover.layout.is_title_page() {
         cover.layout = CoverLayout::Above;
     }
+    // Nor the words around the bulletin's picture.
+    (cover.above, cover.caption) = (None, None);
     Doc { kind: DocKind::Script, cover, entries, back: None, fonts: Fonts::of(Some(service), parish) }
 }
 
@@ -1693,6 +1703,49 @@ fn tidy(spans: Vec<Span>) -> Vec<Span> {
         }
     }
     out
+}
+
+/// A line of the bulletin's header, typed into in the preview.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CoverLine {
+    Title,
+    Day,
+    When,
+    Caption,
+    Above,
+}
+
+/// Sets a line of the header for this service. Cleared, or typed as it
+/// would be anyway, the title, day and date go back to the usual ones; the
+/// words above and under the picture, cleared, are taken off.
+pub fn set_cover_line(service: &mut Service, parish: &ParishInfo, line: CoverLine, text: &str) {
+    let tidy = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
+    if matches!(line, CoverLine::Caption | CoverLine::Above) {
+        let lines: Vec<String> = text.lines().map(tidy).filter(|l| !l.is_empty()).collect();
+        let words = (!lines.is_empty()).then(|| lines.join("\n"));
+        match line {
+            CoverLine::Above => service.cover_above = words,
+            _ => service.cover_caption = words,
+        }
+        return;
+    }
+    let field = |s: &mut Service, v: Option<String>| match line {
+        CoverLine::Title => s.liturgy = v,
+        CoverLine::Day => s.cover_day = v,
+        _ => s.cover_when = v,
+    };
+    field(service, None);
+    let usual = cover(service, parish);
+    let usual = match line {
+        CoverLine::Title => Some(usual.title),
+        CoverLine::Day => usual.day,
+        _ => usual.when,
+    };
+    let text = tidy(text);
+    if !text.is_empty() && usual.as_deref() != Some(text.as_str()) {
+        field(service, Some(text));
+    }
 }
 
 /// Applies an edit from the preview to an item's document.
@@ -1906,30 +1959,30 @@ pub fn to_html(doc: &Doc) -> String {
     if let Some(w) = &c.when {
         titles.push_str(&format!("<p class=\"when\">{}</p>", escape(w)));
     }
+    // The words above the picture, and its caption (none without a picture).
+    let words = |class: &str, t: Option<&str>| {
+        t.map(|t| format!("<p class=\"{class}\">{}</p>", t.lines().map(escape).collect::<Vec<_>>().join("<br>")))
+            .unwrap_or_default()
+    };
+    let above = words("cover-above", c.above.as_deref());
+    let caption = words("cover-caption", c.caption.as_deref().filter(|_| c.logo.is_some()));
     match layout {
-        CoverLayout::Above => h.push_str(&format!("<header class=\"cover\">{}{titles}</header>", picture("logo"))),
+        CoverLayout::Above => {
+            h.push_str(&format!("<header class=\"cover\">{above}{}{caption}{titles}</header>", picture("logo")))
+        }
         // The picture as tall as the titles: their height in ems (the
         // title on one line; the preview measures it again once drawn).
         CoverLayout::Beside => {
             let lines = usize::from(c.day.is_some()) + usize::from(c.when.is_some());
             let em = 3.1 + 1.7 * lines as f32;
             h.push_str(&format!(
-                "<header class=\"cover beside\"><div class=\"cover-pic\" style=\"height:{em:.1}em\">{}</div><div class=\"titles\">{titles}</div></header>",
+                "<header class=\"cover beside\">{above}<div class=\"cover-side\"><div class=\"cover-pic\" style=\"height:{em:.1}em\">{}</div>{caption}</div><div class=\"titles\">{titles}</div></header>",
                 picture("logo")
             ));
         }
         // The page to itself: the picture at the left, the page's height,
         // the titles centred beside it.
         CoverLayout::TitlePage | CoverLayout::TitlePageTop => {
-            // The picture, and its caption under it.
-            let caption = c
-                .caption
-                .as_deref()
-                .map(|t| {
-                    let lines: Vec<String> = t.lines().map(escape).collect();
-                    format!("<p class=\"cover-caption\">{}</p>", lines.join("<br>"))
-                })
-                .unwrap_or_default();
             let side = format!(
                 "<div class=\"cover-side\"><div class=\"cover-pic\">{}</div>{caption}</div>",
                 picture("cover-art")
@@ -1939,7 +1992,7 @@ pub fn to_html(doc: &Doc) -> String {
                 _ => format!("top size-{}", c.size.key()),
             };
             h.push_str(&format!(
-                "<header class=\"cover title-page {class}\">{side}<div class=\"titles\">{titles}</div></header>"
+                "<header class=\"cover title-page {class}\">{above}{side}<div class=\"titles\">{titles}</div></header>"
             ));
             h.push_str("<hr class=\"page-break\">");
         }
@@ -2090,11 +2143,12 @@ const WEB_CSS: &str = "\
 .episco-bulletin .cover p{margin:.2em 0;font-size:1.1em}\
 .episco-bulletin .cover .when{font-style:italic}\
 .episco-bulletin img.logo{display:block;max-width:min(60%,220px);height:auto;margin:0 auto 1em}\
-.episco-bulletin .cover.beside{display:flex;align-items:center;gap:1em}\
-.episco-bulletin .cover.beside .cover-pic{flex:none;max-width:35%}\
+.episco-bulletin .cover-above{flex:0 0 100%}\
+.episco-bulletin .cover.beside{display:flex;flex-wrap:wrap;align-items:center;gap:1em}\
+.episco-bulletin .cover.beside .cover-side{flex:none;max-width:35%}\
 .episco-bulletin .cover.beside img.logo{height:100%;width:auto;max-width:100%;object-fit:contain;margin:0}\
 .episco-bulletin .cover.beside .titles{flex:1;min-width:0}\
-.episco-bulletin .cover.title-page.left{display:flex;align-items:center;gap:1em}\
+.episco-bulletin .cover.title-page.left{display:flex;flex-wrap:wrap;align-items:center;gap:1em}\
 .episco-bulletin .cover.title-page.left .cover-side{flex:none;max-width:45%}\
 .episco-bulletin .cover-caption{font-style:italic;font-size:1.25em;text-align:center;margin:.5em 0 0}\
 .episco-bulletin .cover.top .cover-caption{margin-bottom:1em}\
@@ -2984,6 +3038,82 @@ mod tests {
     }
 
     #[test]
+    fn the_header_can_be_typed_into() {
+        let parish = ParishInfo { liturgy_title: "Holy Eucharist".into(), ..Default::default() };
+        let mut s = Service { date: Some("2027-01-03".into()), time: Some("10:30".into()), ..Default::default() };
+        let usual = cover(&s, &parish);
+        let lines = |s: &Service| {
+            let c = cover(s, &parish);
+            (c.title, c.day.unwrap(), c.when.unwrap())
+        };
+        set_cover_line(&mut s, &parish, CoverLine::Title, " Lessons  and Carols ");
+        set_cover_line(&mut s, &parish, CoverLine::Day, "for Christmastide");
+        set_cover_line(&mut s, &parish, CoverLine::When, "Sunday, January 3, at 10:30");
+        let typed = ("Lessons and Carols".into(), "for Christmastide".into(), "Sunday, January 3, at 10:30".into());
+        assert_eq!(lines(&s), typed);
+        assert_eq!(script(&s, &parish).cover.day.as_deref(), Some("for Christmastide"), "the script's too");
+        // Saved with the service.
+        let dir = std::env::temp_dir().join(format!("episco-header-{}", std::process::id()));
+        s.save_to(&dir.join("service.toml")).unwrap();
+        let back = Service::load_plan(dir.join("service.toml")).unwrap().service;
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(lines(&back), typed);
+        // Cleared, or as it would be anyway: the usual lines, not kept.
+        set_cover_line(&mut s, &parish, CoverLine::Title, "Holy Eucharist");
+        set_cover_line(&mut s, &parish, CoverLine::Day, " ");
+        set_cover_line(&mut s, &parish, CoverLine::When, usual.when.as_deref().unwrap());
+        assert_eq!(cover(&s, &parish), usual);
+        assert_eq!((&s.liturgy, &s.cover_day, &s.cover_when), (&None, &None, &None));
+        // A caption keeps its lines.
+        set_cover_line(&mut s, &parish, CoverLine::Caption, "May angels \n\n lead you ");
+        assert_eq!(s.cover_caption.as_deref(), Some("May angels\nlead you"));
+        set_cover_line(&mut s, &parish, CoverLine::Caption, "");
+        assert_eq!(s.cover_caption, None);
+    }
+
+    #[test]
+    fn words_go_above_and_under_the_headers_picture() {
+        let dir = std::env::temp_dir().join(format!("episco-words-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend([0, 0, 0, 2, 0, 0, 0, 3]);
+        let logo = dir.join("logo.png");
+        std::fs::write(&logo, &png).unwrap();
+        let mut parish = ParishInfo { logo: Some(logo), ..Default::default() };
+        let mut s = Service { date: Some("2027-01-03".into()), ..Default::default() };
+        set_cover_line(&mut s, &parish, CoverLine::Above, "St. James\nSouth Bend");
+        set_cover_line(&mut s, &parish, CoverLine::Caption, "The shell of St. James");
+        let (above, caption) = (
+            "<p class=\"cover-above\">St. James<br>South Bend</p>",
+            "<p class=\"cover-caption\">The shell of St. James</p>",
+        );
+        use CoverLayout as L;
+        for layout in [L::Above, L::Beside, L::TitlePage, L::TitlePageTop] {
+            s.cover_layout = Some(layout);
+            let b = bulletin(&s, &parish);
+            let html = to_html(&b);
+            let at = |t: &str| html.find(t).unwrap_or_else(|| panic!("no {t} in {html}"));
+            assert!(at(above) < at("<img") && at("<img") < at(caption) && at(caption) < at("<h1>"), "{layout:?}");
+            let word = crate::docx::to_docx(&b, &|_| None).unwrap();
+            assert!(!word.is_empty());
+            // Neither is in the script.
+            let script = to_html(&script(&s, &parish));
+            assert!(!script.contains("cover-above") && !script.contains("cover-caption"));
+        }
+        // No picture: no caption under it.
+        parish.logo = None;
+        let html = to_html(&bulletin(&s, &parish));
+        assert!(html.contains(above) && !html.contains("cover-caption"));
+        // Saved with the service.
+        s.save_to(&dir.join("service.toml")).unwrap();
+        let back = Service::load_plan(dir.join("service.toml")).unwrap().service;
+        assert_eq!((back.cover_above, back.cover_caption), (s.cover_above.clone(), s.cover_caption.clone()));
+        std::fs::remove_dir_all(&dir).unwrap();
+        set_cover_line(&mut s, &parish, CoverLine::Above, " ");
+        assert_eq!(s.cover_above, None);
+    }
+
+    #[test]
     fn the_cover_picture_goes_where_chosen() {
         let dir = std::env::temp_dir().join(format!("episco-cover-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("media")).unwrap();
@@ -3007,7 +3137,7 @@ mod tests {
         let html = to_html(&b);
         assert!(
             html.contains(
-                "<header class=\"cover beside\"><div class=\"cover-pic\" style=\"height:6.5em\"><img class=\"logo\""
+                "<header class=\"cover beside\"><div class=\"cover-side\"><div class=\"cover-pic\" style=\"height:6.5em\"><img class=\"logo\""
             ),
             "{html}"
         );

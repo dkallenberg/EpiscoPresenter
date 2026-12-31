@@ -137,7 +137,10 @@ into 5½ × 8½ pages; also in Parish details),
 **To do**, beside the page, lists what the service still needs: the
 parish's name and details, the service time, the announcements' Google
 Slides link, a reading's text, a hymn not yet chosen, the psalm's music
-(unless it is said), the preacher, an anthem, the prelude and postlude.
+(unless it is said), the preacher, an anthem, the prelude and postlude, and
+a Eucharistic Prayer with its names not filled in (Prayer B's "[N. and]";
+Prayer D's "(NN. and)", "[Remember N.]" and "(with N.)"), which opens in the
+Editor.
 Each line opens a small window in the middle with just what it needs
 (ui/js/control/todo.js); Save fills it in and closes. A hymn is found in
 the Library by number or title, with its verses sung, or added new in the
@@ -205,6 +208,13 @@ do ✓" when it is ready.
   beyond what the parish's use of the translation allows.
 * **Service time** goes on the cover: *November 9, 2025 at 8 o'clock in the
   morning*. The cover also names the Sunday from the date.
+* **The header's words** (the title, the day, the date and time, the text
+  above the picture and its caption) are typed into on the page, like the items, for this
+  service only (`bulletin_set_cover_line`). They are kept in the plan as
+  `liturgy`, `cover_day`, `cover_when` and `cover_caption`; cleared, a line
+  goes back to its usual words. Changing the service's date drops a typed day
+  and date, and changing its time a typed date; a copy or a template starts
+  without them.
 * **Speaker labels** (*People*, *All*, *Celebrant*…) print once at the
   start of each block by the same speaker, in the bulletin and the script:
   the Creed's paragraphs share one *All*, and a rubric in the middle does
@@ -254,9 +264,11 @@ do ✓" when it is ready.
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
-  above** the titles, **Picture size** Small, Medium (at first) or Large. Either
-  title page can have a **Caption** in italics under the picture
-  (`cover_caption`). Saved in
+  above** the titles, **Picture size** Small, Medium (at first) or Large. Any of
+  them can have a **Caption** in italics under the picture (`cover_caption`)
+  and **text above the picture** across the top (`cover_above`), typed on the
+  page at **+ Add a caption** and **+ Add text above the picture** (not
+  printed) or in that window. The script has neither. Saved in
   the plan as `cover_layout` (and `cover_size`) when it is not the parish's
   usual way (Parish details). **Choose…** opens the media
   chooser filtered to #CoverArt (Import… there tags new pictures #CoverArt)

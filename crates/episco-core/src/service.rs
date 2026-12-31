@@ -123,9 +123,19 @@ pub struct Service {
     /// The picture's size above the title on a title page (`None`: medium).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover_size: Option<crate::bulletin::CoverSize>,
-    /// A caption under the picture on a title page.
+    /// A caption under the cover's picture.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover_caption: Option<String>,
+    /// Words above the cover's picture, across the top of the header.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_above: Option<String>,
+    /// The cover's day and date lines as typed into the bulletin's header,
+    /// in place of those made from the date and time (its title, as typed,
+    /// is `liturgy`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_day: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_when: Option<String>,
     /// The bulletin's cover picture in place of the parish logo
     /// (`library:…` inside the parish library folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1058,6 +1068,9 @@ impl Service {
             cover_layout: plan.cover_layout,
             cover_size: plan.cover_size,
             cover_caption: plan.cover_caption.filter(|c| !c.trim().is_empty()),
+            cover_above: plan.cover_above.filter(|c| !c.trim().is_empty()),
+            cover_day: plan.cover_day.filter(|c| !c.trim().is_empty()),
+            cover_when: plan.cover_when.filter(|c| !c.trim().is_empty()),
             cover_image: plan.cover_image.filter(|p| !p.trim().is_empty()),
             bulletin_fit: plan.bulletin_fit,
             back_page: plan.back_page.filter(|p| !p.trim().is_empty()),
@@ -1253,6 +1266,9 @@ impl Service {
             cover_layout: self.cover_layout,
             cover_size: self.cover_size,
             cover_caption: self.cover_caption.clone(),
+            cover_above: self.cover_above.clone(),
+            cover_day: self.cover_day.clone(),
+            cover_when: self.cover_when.clone(),
             cover_image: self.cover_image.clone(),
             bulletin_fit: self.bulletin_fit.clone(),
             back_page: self.back_page.clone(),
@@ -1344,9 +1360,17 @@ struct ServicePlan {
     /// The picture's size above the title on a title page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_size: Option<crate::bulletin::CoverSize>,
-    /// A caption under the picture on a title page.
+    /// A caption under the cover's picture.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_caption: Option<String>,
+    /// Words above the cover's picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_above: Option<String>,
+    /// The cover's day and date lines, when typed in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_day: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    cover_when: Option<String>,
     /// The bulletin's cover picture, when not the parish logo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_image: Option<String>,
