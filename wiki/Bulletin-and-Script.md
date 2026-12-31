@@ -15,7 +15,7 @@ screen keeps the slide before while the other moves on.
 
 ## To do
 
-Beside the bulletin, **To do** lists what the service still needs. Click a
+Beside the bulletin, the **To do** tab lists what the service still needs. Click a
 line and a small window opens in the middle with just what that line needs;
 **Save** fills it in and closes it, and the line leaves the list. Each
 window also has a link to the full screen behind it.
@@ -245,12 +245,12 @@ fonts that come with the app, 12 serif and 13 sans serif (among them
 OpenDyslexic, made for readers with dyslexia, and Atkinson Hyperlegible Next,
 for low vision):
 
-* **For this service**: **Font**, above the page in the Bulletin tab, opens
-  the list at the right, in place of **To do** until you close it. Click a font and the bulletin changes to it; the list
-  stays open to try others. The script changes too.
-* **Headers**, next to it, is for the cover's title, the section headings and
-  *To Our Visitors and Guests*; it is the same as the text unless you choose
-  one.
+* **For this service**: the **Font** tab at the right of the bulletin, next to
+  **To do**. Click a font and the bulletin changes to it; try as many as you
+  like. The script changes too.
+* **Text** and **Headers**, at the top of the tab, say which you are choosing.
+  The headers are the cover's title, the section headings and *To Our Visitors
+  and Guests*; they are the same as the text unless you choose one.
 * **For every service**: **Parish details → Bulletin** has the parish's
   usual fonts, for services without their own.
 

@@ -12,8 +12,13 @@
   padding: 4px 6px 4px 10px; background: var(--panel, #24262d); color: var(--text, #e8e8ea); border: 1px solid var(--line, #444);
   border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); font: 13px -apple-system, "Segoe UI", sans-serif; }
 .doc-item-bar[hidden] { display: none; }
-/* What is left to do, beside the page. */
-.doc-todo { width: 240px; flex: none; overflow: auto; padding: 4px 4px 4px 0; font-size: 13px; }
+/* Beside the page: what is left to do and, for the bulletin, the fonts. */
+.doc-side { width: 240px; flex: none; min-height: 0; display: flex; flex-direction: column; }
+.doc-side .dialog-tabs { width: auto; flex: none; margin: 0 3px 8px; align-self: stretch; }
+.doc-side .dialog-tabs button { flex: 1; }
+.doc-side > [role="tabpanel"], .doc-side > .doc-todo { flex: 1; min-height: 0; overflow: auto; }
+.doc-side > [hidden] { display: none; }
+.doc-todo { padding: 4px 4px 4px 0; font-size: 13px; }
 .doc-todo h4 { margin: 4px 0 8px; font-size: 13px; }
 .doc-todo ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .doc-todo li { padding: 6px 8px; border-radius: 6px; background: rgba(217, 164, 58, 0.12); border-left: 3px solid var(--accent, #d9a43a); }
@@ -233,18 +238,14 @@
 .back-page-row .field { flex: 1; }
 
 /* Choosing a font (fonts.js): each in itself. */
-.doc-toolbar .font-pick { width: auto; max-width: 220px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.doc-toolbar .font-pick::after { float: none; margin-left: 8px; }
-.doc-toolbar .font-pick[aria-expanded="true"] { outline: 2px solid var(--accent, #d9a43a); }
-/* The Bulletin tab's list, beside the page it changes, in the place of what
-   is left to do. */
-.font-panel { width: 240px; box-sizing: border-box; flex: none; overflow: auto; padding: 3px; }
-.font-panel[hidden] { display: none; }
+/* The Font tab beside the bulletin: the text's or the headers', and the list. */
+.font-panel { padding: 0 3px 3px; }
 .font-list.font-panel .fonts { grid-template-columns: 1fr; }
-.font-panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;
-  position: sticky; top: -3px; z-index: 1; padding: 3px 0; background: var(--bg, #17181c); }
-.doc-body:has(.font-panel:not([hidden])) .doc-todo { display: none; }
-.font-panel-head h3 { margin: 0; font-size: 15px; }
+.font-whiches { display: grid; gap: 6px; position: sticky; top: 0; z-index: 1; padding: 3px 0 8px; background: var(--bg, #17181c); }
+.font-which { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; text-align: left; }
+.font-which span { flex: none; width: 56px; font-size: 12px; opacity: .75; }
+.font-which b { font-weight: 400; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.font-which[aria-pressed="true"] { outline: 2px solid var(--accent, #d9a43a); }
 .font-pick { display: block; width: 100%; text-align: left; font-size: 16px; }
 .font-pick::after { content: "▾"; float: right; opacity: .6; }
 .font-list h4 { margin: 12px 0 4px; font-size: 13px; }

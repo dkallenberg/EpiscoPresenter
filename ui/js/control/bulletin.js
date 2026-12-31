@@ -57,7 +57,7 @@ function makeView(kind) {
   const item = el("div.doc-item-bar", { hidden: true });
   const page = el("div.doc-page");
   const scroll = el("div.doc-scroll", {}, page);
-  const todo = el("aside.doc-todo");
+  const todo = el("div.doc-todo");
   const web = kind === "web";
   const exportLabel = "Copy for Squarespace";
   const paper =
@@ -88,7 +88,6 @@ function makeView(kind) {
           {},
           web ? "For the parish website. Choices here don't change the printed bulletin." : "Every word, with rubrics in red.",
         ),
-    ...(fonts?.nodes ?? []),
     el(
       "div.seg.doc-format",
       { title: "Click into any text to edit it. Changes go into the item itself, so the slides change too." },
@@ -118,8 +117,10 @@ function makeView(kind) {
     if (entry) app.select(entry.dataset.cue);
     if (missing && entry) openReadings(entry.dataset.cue);
   });
-  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, fonts?.panel, todo));
-  const v = { kind, host, time, paper, fonts, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  // Beside the bulletin, what is left to do and the fonts, a tab each.
+  const tabs = fonts && tabbed([["todo", "To do", todo], ["font", "Font", fonts.panel]]).bar;
+  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, el("aside.doc-side", {}, tabs, todo, fonts?.panel)));
+  const v = { kind, host, time, paper, fonts, item, page, scroll, todo, todoTab: tabs?.firstElementChild, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
   v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
   wireEditing(v);
@@ -224,7 +225,14 @@ async function refresh(v) {
 /** What is still to do before Sunday, beside the page; each opens the place to do it. */
 async function renderTodo(v) {
   const s = app.service;
-  if (!s) return v.todo.replaceChildren();
+  const titled = (title) => {
+    if (v.todoTab) v.todoTab.textContent = title;
+    return v.todoTab ? null : el("h4", {}, title);
+  };
+  if (!s) {
+    titled("To do");
+    return v.todo.replaceChildren();
+  }
   const parish = (await call("parish_get")) ?? {};
   v.fonts?.show(s, parish);
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
@@ -251,8 +259,9 @@ async function renderTodo(v) {
   // The names read in the Prayers of the People (prayerlist.js).
   const prayers = await prayerTodo();
   if (prayers) items.push(prayers);
+  const title = titled(items.length ? `To do (${items.length})` : "To do");
   v.todo.replaceChildren(
-    el("h4", {}, items.length ? `To do (${items.length})` : "To do"),
+    ...(title ? [title] : []),
     items.length
       ? el("ul", {}, items.map(([text, go]) => el("li", {}, el("button.link", { onclick: go }, text))))
       : el("p.muted.small", {}, "Nothing left to do ✓"),

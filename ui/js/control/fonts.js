@@ -114,42 +114,38 @@ export async function parishFonts(info) {
   };
 }
 
-/** The Bulletin tab's choice for the open service: its buttons for the
- *  toolbar (`nodes`), and the list, beside the page (`panel`), which stays
- *  open while fonts are tried. `show(service, parish)`: what is chosen. */
+/** The Font tab beside the bulletin (`panel`), for the open service: which
+ *  font is being chosen, the text's or the headers', and the list, the page
+ *  changing with each one tried. `show(service, parish)`: what is chosen. */
 export function serviceFonts() {
   let list = [];
-  let what = null; // the list open: "text" or "heads"
+  let what = "text"; // the font being chosen: "text" or "heads"
   let now = { text: USUAL, heads: SAME };
-  let usual = { ...now };
-  const TITLES = { text: "Font", heads: "Header font" };
-  const panel = el("aside.font-panel.font-list", { hidden: true });
-  const button = (k, title) => el("button.font-pick", { type: "button", title, disabled: true, "aria-expanded": "false", onclick: () => open(what === k ? null : k) });
+  let usual = null; // the parish's
+  const button = (k, title) => el("button.font-which", { type: "button", title, onclick: () => (what = k) && fill() });
   const buttons = {
     text: button("text", "The font of this service's bulletin and script (the parish's usual one is in Parish details)"),
     heads: button("heads", "The font of the title and the section headings"),
   };
+  const names = { text: el("b"), heads: el("b") };
+  buttons.text.append(el("span", {}, "Text"), names.text);
+  buttons.heads.append(el("span", {}, "Headers"), names.heads);
+  const all = el("div");
+  const panel = el("div.font-panel.font-list", {}, el("div.font-whiches", {}, buttons.text, buttons.heads), all);
   const draw = () => {
     for (const k of ["text", "heads"]) {
-      label(buttons[k], list, now[k]);
-      buttons[k].setAttribute("aria-expanded", String(what === k));
+      label(names[k], list, now[k]);
+      buttons[k].setAttribute("aria-pressed", String(what === k));
     }
-    for (const b of panel.querySelectorAll("[data-font]")) b.setAttribute("aria-pressed", String(b.dataset.font === now[what]));
+    for (const b of all.querySelectorAll("[data-font]")) {
+      b.setAttribute("aria-pressed", String(b.dataset.font === now[what]));
+      b.disabled = !app.service || app.readonly;
+    }
   };
-  const open = (k) => {
-    const from = what;
-    what = k;
-    panel.hidden = !k;
-    if (k) {
-      panel.setAttribute("aria-label", TITLES[k]);
-      panel.replaceChildren(
-        el("div.font-panel-head", {}, el("h3", {}, TITLES[k]), el("button.small", { type: "button", title: "Close", onclick: () => open(null) }, "✕")),
-        ...choices(list, k, now[k], usual[k], pick),
-      );
-    }
+  const fill = () => {
+    all.replaceChildren(...choices(list, what, now[what], usual[what], pick));
+    panel.scrollTop = 0;
     draw();
-    if (k) panel.querySelector('[aria-pressed="true"]')?.focus();
-    else if (from) buttons[from].focus();
   };
   const pick = async (key) => {
     const was = now;
@@ -162,32 +158,24 @@ export function serviceFonts() {
       draw();
     }
   };
-  panel.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") return open(null);
-    // Up and down through the list.
+  // Up and down through the list.
+  all.addEventListener("keydown", (e) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-    const all = [...panel.querySelectorAll("[data-font]")];
-    const at = all.indexOf(document.activeElement);
+    const fonts = [...all.querySelectorAll("[data-font]")];
+    const at = fonts.indexOf(document.activeElement);
     if (!step || at < 0) return;
     e.preventDefault();
-    all[at + step]?.focus();
+    fonts[at + step]?.focus();
   });
   return {
-    nodes: [
-      el("div.field.inline", {}, el("span", {}, "Font"), buttons.text),
-      el("div.field.inline", {}, el("span", {}, "Headers"), buttons.heads),
-    ],
     panel,
     async show(service, parish) {
       list = await load();
       const next = { text: parish.font ?? USUAL, heads: parish.header_font ?? SAME };
-      const moved = next.text !== usual.text || next.heads !== usual.heads;
+      const moved = next.text !== usual?.text || next.heads !== usual?.heads;
       usual = next;
       now = { text: service?.font ?? usual.text, heads: service?.header_font ?? usual.heads };
-      const off = !service || app.readonly;
-      buttons.text.disabled = buttons.heads.disabled = off;
-      if (what && off) open(null);
-      else if (what && moved) open(what);
+      if (moved) fill();
       else draw();
     },
   };
