@@ -85,9 +85,16 @@ fn example_service_makes_word_files() {
         welcome: "We are glad you are here.".into(),
         ..Default::default()
     };
+    // To look at a font (its key): EPISCO_FONT, and EPISCO_HEADER_FONT.
+    let parish = ParishInfo {
+        font: std::env::var("EPISCO_FONT").ok(),
+        header_font: std::env::var("EPISCO_HEADER_FONT").ok(),
+        ..parish
+    };
+    let font = |f: &str| std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../ui").join(f)).ok();
     for (name, doc) in [("bulletin", bulletin(&service, &parish)), ("script", script(&service, &parish))] {
         assert!(!doc.entries.is_empty());
-        let bytes = episco_core::docx::to_docx(&doc).unwrap();
+        let bytes = episco_core::docx::to_docx(&doc, &font).unwrap();
         assert!(bytes.starts_with(b"PK"));
         if let Ok(dir) = std::env::var("EPISCO_DOCX_OUT") {
             std::fs::write(Path::new(&dir).join(format!("{name}.docx")), &bytes).unwrap();
