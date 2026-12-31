@@ -138,8 +138,9 @@ into 5½ × 8½ pages; also in Parish details),
 parish's name and details, the service time, the announcements' Google
 Slides link, a reading's text, a hymn not yet chosen, the psalm's music
 (unless it is said), the preacher, an anthem, the prelude and postlude, and
-a Eucharistic Prayer with its saint's name not filled in ("[N. and]"), which
-opens in the Editor.
+a Eucharistic Prayer with its names not filled in (Prayer B's "[N. and]";
+Prayer D's "(NN. and)", "[Remember N.]" and "(with N.)"), which opens in the
+Editor.
 Each line opens a small window in the middle with just what it needs
 (ui/js/control/todo.js); Save fills it in and closes. A hymn is found in
 the Library by number or title, with its verses sung, or added new in the

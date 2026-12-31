@@ -607,15 +607,36 @@ pub struct CueBulletin {
     protected: bool,
 }
 
-/// The Prayer Book's place for a saint's name, not filled in ("with [N. and]
-/// all your saints"). The first bracket may be missing, as in the built-in
-/// Eucharistic Prayer B. Rubrics don't count.
-fn has_saint_brackets(b: &episco_core::Block) -> bool {
+/// The places for names a Eucharistic Prayer still has, not filled in, as To
+/// do says it: Prayer B's saint ("with [N. and] all your saints"; the first
+/// bracket may be missing, as in the built-in text), or Prayer D's "(NN.
+/// and)", "[Remember N.]" and "(with N.)". An initial in a name ("James N.
+/// Smith") has no bracket by it. Rubrics don't count.
+fn names_left(doc: &episco_core::LiturgyDocument) -> Option<String> {
     use episco_core::Block;
-    matches!(b, Block::Paragraph { role, .. } if !role.as_ref().is_some_and(|r| r.is_rubric())) && {
+    let (mut saint, mut others) = (false, false);
+    for b in &doc.blocks {
+        if !matches!(b, Block::Paragraph { role, .. } if !role.as_ref().is_some_and(|r| r.is_rubric())) {
+            continue;
+        }
         let text = b.plain_text();
         let words: Vec<&str> = text.split_whitespace().collect();
-        words.windows(2).any(|w| matches!(w[0], "N." | "[N.") && w[1].starts_with("and]"))
+        for (i, w) in words.iter().enumerate() {
+            let name = w.trim_start_matches(['[', '(']);
+            let after = name.strip_prefix("NN.").or_else(|| name.strip_prefix("N."));
+            let Some(after) = after.filter(|a| !a.starts_with(char::is_alphanumeric)) else { continue };
+            let next = words.get(i + 1).copied().unwrap_or("");
+            if matches!(*w, "N." | "[N.") && next.starts_with("and]") {
+                saint = true;
+            } else if name.len() < w.len() || after.starts_with([']', ')']) || next.starts_with("and)") {
+                others = true;
+            }
+        }
+    }
+    match (saint, others) {
+        (_, true) => Some("Fill in the names at “N.” and “NN.”, or take them out".into()),
+        (true, false) => Some("Name the saint at “[N. and]”, or take it out".into()),
+        _ => None,
     }
 }
 
@@ -650,9 +671,7 @@ pub fn todo(c: &episco_core::Cue) -> Option<String> {
         ElementCategory::Anthem => {
             (doc.meta.title.trim().is_empty() && doc.meta.extra("composer").is_none()).then(|| "Name the anthem".into())
         }
-        ElementCategory::EucharisticPrayer => {
-            doc.blocks.iter().any(has_saint_brackets).then(|| "Name the saint at “[N. and]”, or take it out".into())
-        }
+        ElementCategory::EucharisticPrayer => names_left(doc),
         _ => None,
     }
 }
@@ -757,14 +776,20 @@ mod tests {
     }
 
     #[test]
-    fn the_saint_not_named_in_the_eucharistic_prayer_is_left_to_do() {
+    fn names_not_filled_in_a_eucharistic_prayer_are_left_to_do() {
         let left = Some("Name the saint at “[N. and]”, or take it out");
         let built_in = |id: &str| {
             let doc = crate::library::builtin_doc(id).unwrap();
             todo(&episco_core::Cue::liturgy("ep", doc, None, Default::default()))
         };
         assert_eq!(built_in("eucharistic-prayer-b").as_deref(), left);
-        assert_eq!(built_in("eucharistic-prayer-a"), None);
+        let names = Some("Fill in the names at “N.” and “NN.”, or take them out");
+        assert_eq!(built_in("eucharistic-prayer-d").as_deref(), names);
+        for id in
+            ["eucharistic-prayer-a", "eucharistic-prayer-c", "rite1/eucharistic-prayer-1", "rite1/eucharistic-prayer-2"]
+        {
+            assert_eq!(built_in(id), None, "{id}");
+        }
         assert_eq!(built_in("sursum-corda"), None);
 
         let prayer = |words: &str| {
@@ -776,6 +801,11 @@ mod tests {
         assert_eq!(prayer("[Celebrant] where, with [N.\nand] all your saints").as_deref(), left);
         assert_eq!(prayer("[Celebrant] where, with James and all your saints"), None);
         assert_eq!(prayer("[Celebrant] where, with all your saints"), None);
+        // Each of Prayer D's places on its own.
+        assert_eq!(prayer("[Celebrant] [Remember (NN. and) all who minister in your Church.]").as_deref(), names);
+        assert_eq!(prayer("[Celebrant] [Remember all your people.] [Remember *N.*]").as_deref(), names);
+        assert_eq!(prayer("[Celebrant] apostles, and martyrs, (with N.) and] all the saints").as_deref(), names);
+        assert_eq!(prayer("[Celebrant] [Remember James N. Smith and all who minister]"), None, "an initial");
         assert_eq!(prayer("[Rubric] *Name a saint at [N. and]*"), None);
     }
 }

@@ -38,9 +38,9 @@ window also has a link to the full screen behind it.
 * **The preacher:** one of the parish's preachers, or **Someone else**.
 * **An anthem, the prelude or the postlude:** title and composer. Pieces
   used in earlier services are offered as you type, and fill in the composer.
-* **The saint in the Eucharistic Prayer:** Prayer B's "with [N. and] all
-  your saints" is listed until a saint is named there or the brackets are
-  taken out. It opens the Editor: **Make a parish version to edit**, then
+* **Names in the Eucharistic Prayer:** Prayer B's "with [N. and] all your
+  saints", and Prayer D's "(NN. and)", "[Remember N.]" and "(with N.)", are
+  listed until the names are filled in or taken out. It opens the Editor: **Make a parish version to edit**, then
   change the words.
 * **The prayer list:** the names read in the Prayers of the People for
   this service, one to a line, with the petition each goes in and the
