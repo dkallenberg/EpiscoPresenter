@@ -26,6 +26,7 @@ pub mod document;
 pub mod docx;
 pub mod ewm;
 pub mod fit;
+pub mod fonts;
 pub mod hymn;
 pub mod lectionary;
 pub mod look;

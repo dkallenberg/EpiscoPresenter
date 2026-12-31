@@ -111,6 +111,12 @@ pub struct Service {
     /// service, or chosen in the Bulletin tab).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paper: Option<crate::bulletin::BulletinPaper>,
+    /// The font of the bulletin and script, and of their headers, when not
+    /// the parish's ([`crate::fonts`]: a font's key, or `USUAL` / `SAME`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header_font: Option<String>,
     /// Where the bulletin's cover picture goes, when not as the parish has it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cover_layout: Option<crate::bulletin::CoverLayout>,
@@ -617,6 +623,9 @@ impl Cue {
             && document.meta.extra(SLIDE_VERSE_NUMBERS) != Some("true"))
         .then(|| crate::bible::hide_verse_numbers(document));
         let document: &LiturgyDocument = numberless.as_ref().unwrap_or(document);
+        // The space between paragraphs is for the page only.
+        let close = crate::document::without_blank_lines(document);
+        let document: &LiturgyDocument = close.as_ref().unwrap_or(document);
         let fitted = crate::fit::fit(document, sanctuary, stream, &keep);
         *slides = fitted.steps;
         *stream_slides = fitted.stream;
@@ -1054,6 +1063,8 @@ impl Service {
             prayer_names: plan.prayer_names,
             preface: plan.preface.filter(|p| !p.trim().is_empty()),
             paper: plan.paper,
+            font: plan.font.filter(|f| !f.trim().is_empty()),
+            header_font: plan.header_font.filter(|f| !f.trim().is_empty()),
             cover_layout: plan.cover_layout,
             cover_size: plan.cover_size,
             cover_caption: plan.cover_caption.filter(|c| !c.trim().is_empty()),
@@ -1250,6 +1261,8 @@ impl Service {
             prayer_names: self.prayer_names.clone(),
             preface: self.preface.clone(),
             paper: self.paper,
+            font: self.font.clone(),
+            header_font: self.header_font.clone(),
             cover_layout: self.cover_layout,
             cover_size: self.cover_size,
             cover_caption: self.cover_caption.clone(),
@@ -1336,6 +1349,11 @@ struct ServicePlan {
     /// The bulletin's paper, when not the parish's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     paper: Option<crate::bulletin::BulletinPaper>,
+    /// The bulletin's and script's fonts, when not the parish's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    header_font: Option<String>,
     /// Where the bulletin's cover picture goes, when not the parish's way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     cover_layout: Option<crate::bulletin::CoverLayout>,

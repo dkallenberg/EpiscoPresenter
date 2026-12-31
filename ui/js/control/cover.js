@@ -1,5 +1,5 @@
 // The bulletin's cover: this service's picture, where it goes, its size and
-// its caption. They are in Service settings → Bulletin, and in a dialog box
+// its caption. They are in Service settings → Cover and back page, and in a dialog box
 // of their own, opened by the button that shows on pointing at the header
 // of the Bulletin's preview.
 
@@ -66,7 +66,7 @@ export async function openCover() {
   if (!cover) return;
   popup({
     title: "Header image and cover",
-    about: "For this service's bulletin; also in Service settings → Bulletin. The parish's logo and its usual cover are in Parish details.",
+    about: "For this service's bulletin; also in Service settings → Cover and back page. The parish's logo and its usual cover are in Parish details.",
     help: "Bulletin-and-Script#the-header-image-and-cover",
     body: cover.nodes,
     save: cover.save,
@@ -74,8 +74,9 @@ export async function openCover() {
 }
 
 /** The open service's cover: its fields (`nodes`), and `save()`, which
- *  keeps what changed and resolves false if something was refused. */
-export async function coverFields() {
+ *  keeps what changed and resolves false if something was refused.
+ *  `onchange` is told of each change (to save it at once). */
+export async function coverFields(onchange = () => {}) {
   const parish = (await call("parish_get")) ?? {};
   const s = app.service;
   if (!s) return null;
@@ -85,7 +86,7 @@ export async function coverFields() {
 
   const thumb = el("img.cover-thumb", { alt: "" });
   const name = el("span.muted.small.back-file");
-  const reset = el("button", { onclick: () => ((image = null), show()), title: "Use the parish logo on the cover again" }, "✕ Parish logo");
+  const reset = el("button", { onclick: () => ((image = null), show(), onchange()), title: "Use the parish logo on the cover again" }, "✕ Parish logo");
   const choose = el(
     "button",
     {
@@ -93,15 +94,15 @@ export async function coverFields() {
       onclick: async () => {
         // From the media library's #CoverArt.
         const path = await pickMedia({ kind: "image", tag: "CoverArt", exts: ["png", "jpg", "jpeg"], otherFile: false, title: "Choose a picture for this service's cover" });
-        if (path) ((image = path), show());
+        if (path) ((image = path), show(), onchange());
       },
     },
     "Choose…",
   );
-  const layout = el("select", { onchange: () => show() }, COVER_LAYOUTS.map(([v, l]) => el("option", { value: v, selected: v === was.layout }, v === usual ? `${l} (the parish's usual)` : l)));
-  const size = el("select", {}, [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v, selected: v === was.size }, l)));
-  const caption = el("textarea", { rows: 2, value: was.caption, placeholder: "e.g. May angels lead you into paradise." });
-  const above = el("textarea", { rows: 2, value: was.above, placeholder: "e.g. The Cathedral of St. James" });
+  const layout = el("select", { onchange: () => (show(), onchange()) }, COVER_LAYOUTS.map(([v, l]) => el("option", { value: v, selected: v === was.layout }, v === usual ? `${l} (the parish's usual)` : l)));
+  const size = el("select", { onchange: () => onchange() }, [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v, selected: v === was.size }, l)));
+  const caption = el("textarea", { rows: 2, onchange: () => onchange(), value: was.caption, placeholder: "e.g. May angels lead you into paradise." });
+  const above = el("textarea", { rows: 2, onchange: () => onchange(), value: was.above, placeholder: "e.g. The Cathedral of St. James" });
   const field = (label, control) => el("label.field", {}, el("span", {}, label), control);
   const sizeField = field("Picture size", size);
   const captionField = field("Caption under the picture (leave empty for none)", caption);
@@ -119,6 +120,15 @@ export async function coverFields() {
   show();
 
   return {
+    /** Whether these fields still show what the service and parish have. */
+    current: (s, p) =>
+      (p.logo ?? null) === (parish.logo ?? null) &&
+      (p.cover_layout ?? "above") === usual &&
+      was.layout === (s.cover_layout ?? usual) &&
+      was.size === (s.cover_size ?? "medium") &&
+      was.caption === (s.cover_caption ?? "") &&
+      was.above === (s.cover_above ?? "") &&
+      was.image === (s.cover_image ?? null),
     nodes: [
       el("div.field", {}, el("span", {}, "Header image (PNG or JPEG)"), el("div.parish-logo-row", {}, thumb, name, choose, reset)),
       field("Where it goes", layout),
@@ -134,6 +144,7 @@ export async function coverFields() {
       if (size.value !== was.size && !(await ok(call("set_service_cover_size", { size: size.value === "medium" ? null : size.value })))) return false;
       if (caption.value !== was.caption && !(await ok(call("set_service_cover_caption", { caption: caption.value.trim() || null })))) return false;
       if (above.value !== was.above && !(await ok(call("bulletin_set_cover_line", { line: "above", text: above.value })))) return false;
+      Object.assign(was, { image, layout: layout.value, size: size.value, caption: caption.value.trim(), above: above.value.trim() });
       return true;
     },
   };

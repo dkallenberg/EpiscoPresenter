@@ -117,6 +117,41 @@ pub fn parish_set(app: AppHandle, engine: State<'_, Engine>, mut info: ParishInf
     Ok(parish_resolved(&app))
 }
 
+/// The app's own font files, for the Word files.
+pub(crate) fn font_files(app: &AppHandle) -> impl Fn(&str) -> Option<Vec<u8>> {
+    let pages = app.asset_resolver();
+    move |file| {
+        // (A page not found is given as the start page.)
+        let font = pages.get(file.to_string()).map(|a| a.bytes).filter(|b| b.starts_with(&[0, 1, 0, 0]));
+        if font.is_none() {
+            tracing::warn!("the font {file} is missing: the Word file goes without it");
+        }
+        font
+    }
+}
+
+/// The fonts the bulletin and script can be set in.
+#[tauri::command]
+pub fn bulletin_fonts() -> &'static [episco_core::fonts::Font] {
+    &episco_core::fonts::FONTS
+}
+
+/// Sets this service's font for the bulletin and script, and their headers'
+/// (`None`: the parish's).
+#[tauri::command]
+pub fn set_service_fonts(
+    engine: State<'_, Engine>,
+    font: Option<String>,
+    header_font: Option<String>,
+) -> CmdResult<()> {
+    engine.edit_service(|s| {
+        s.font = font;
+        s.header_font = header_font;
+        s.modified = true;
+        Ok(())
+    })
+}
+
 /// Asks for a logo picture (PNG or JPEG: Word cannot take the others).
 #[tauri::command]
 pub async fn parish_pick_logo(app: AppHandle) -> Option<PathBuf> {
@@ -230,7 +265,7 @@ pub async fn bulletin_export(
     let prayers = prayers_only.unwrap_or(false) && kind == DocKind::Script;
     let doc = build_script(&app, &engine, kind, prayers)?;
     let service = engine.service().ok_or("no service is open")?;
-    let bytes = episco_core::docx::to_docx(&doc)?;
+    let bytes = episco_core::docx::to_docx(&doc, &font_files(&app))?;
     let dir = crate::storage::data_dir(&app, "bulletins")?;
     let _ = std::fs::create_dir_all(&dir);
     let stem = if prayers {
@@ -264,7 +299,7 @@ pub async fn bulletin_pdf(
     let prayers = prayers_only.unwrap_or(false) && kind == DocKind::Script;
     let doc = build_script(&app, &engine, kind, prayers)?;
     let service = engine.service().ok_or("no service is open")?;
-    let docx = episco_core::docx::to_docx_for_pdf(&doc)?;
+    let docx = episco_core::docx::to_docx_for_pdf(&doc, &font_files(&app))?;
     let dir = crate::storage::data_dir(&app, "bulletins")?;
     let _ = std::fs::create_dir_all(&dir);
     let stem = if prayers {

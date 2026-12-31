@@ -11,11 +11,11 @@ the sanctuary on the left and the live stream on the right, each slide next
 to its live-stream version. A slide marked *holds* is a step where that
 screen keeps the slide before while the other moves on.
 
-![The Bulletin: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do list on the right](images/bulletin.png)
+![The Bulletin: the service on the left, the bulletin in the middle with the bar for choosing how an item prints, and the To do, Service and Font tabs on the right, To do open](images/bulletin.png)
 
 ## To do
 
-Beside the bulletin, **To do** lists what the service still needs. Click a
+Beside the bulletin, the **To do** tab lists what the service still needs. Click a
 line and a small window opens in the middle with just what that line needs;
 **Save** fills it in and closes it, and the line leaves the list. Each
 window also has a link to the full screen behind it.
@@ -128,7 +128,8 @@ Click into any line of the Bulletin or Script and type, as in a word
 processor:
 
 * **Enter** starts a new line; **Backspace** at the start of a line joins
-  it to the line before.
+  it to the line before. An empty line puts space between two paragraphs;
+  it is for the page only, and the slides leave it out.
 * **Ctrl/⌘ B** and **Ctrl/⌘ I** (or the **B** and **I** buttons) for bold
   and italic.
 * **Esc** undoes the changes to the line you're in.
@@ -169,9 +170,10 @@ beyond what the parish's use of the translation allows.
   service's; a regular service can have its own, and Parish details holds
   the parish's usual one.
 * The service starts on the first page, under the title, in Garamond 12 pt
-  with half-inch margins (unless the cover is a title page, below).
+  with half-inch margins (unless the cover is a title page, or another font
+  is chosen, both below).
 * **The header image and cover** and **the back page** are in **⚙ Settings →
-  Service settings → Bulletin**: both are below.
+  Service settings → Cover and back page**: both are below.
 * **Page breaks** show in the preview where Word will start each page: a
   line across the page with the next page's number (solid where a new page
   is always started, such as the back page; dashed where the page is
@@ -208,8 +210,9 @@ beyond what the parish's use of the translation allows.
   on its real pages, side by side as the folded bulletin opens, with any
   blank pages where they fall. **Save PDF for printing…** saves those same
   pages as a booklet, made by the app itself: neither Word nor LibreOffice is
-  needed. It is in EB Garamond, which comes with the app, so its lines and
-  pages can differ a little from Word's. The window follows changes made in
+  needed. Garamond here is EB Garamond, which comes with the app, so lines and
+  pages can differ a little from Word's (less so in a [font you
+  choose](#fonts)). The window follows changes made in
   the Bulletin tab; the text is not edited there.
   * **Page breaks** are chosen for the whole bulletin at once: a title stays
     with its text, a short item is kept whole, the people's answer stays with
@@ -239,6 +242,35 @@ beyond what the parish's use of the translation allows.
     Until then they are made as before. **Fit to pages…** is in that menu as
     well.
 
+### Fonts
+
+The bulletin and script are in Garamond unless you choose another of the 25
+fonts that come with the app, 12 serif and 13 sans serif (among them
+OpenDyslexic, made for readers with dyslexia, and Atkinson Hyperlegible Next,
+for low vision):
+
+* **For this service**: the **Font** tab at the right of the bulletin, next to
+  **To do**. Click a font and the bulletin changes to it; try as many as you
+  like. The script changes too.
+* **Text** and **Headers**, at the top of the tab, say which you are choosing.
+  The headers are the cover's title, the section headings and *To Our Visitors
+  and Guests*; they are the same as the text unless you choose one.
+* **For every service**: **Parish details → Bulletin** has the parish's
+  usual fonts, for services without their own.
+
+The list shows each font's name in the font itself, and how much wider it
+sets than Garamond: a wider font can need more pages, so look at the number
+of pages after a change, and at **Fit to pages…** if the service uses it.
+
+A Word file has the chosen fonts inside it, so it looks the same on a
+computer without them. (It is larger for that: up to a few MB.) Garamond itself,
+the usual, is not put in the file: Word uses its own. Choose **EB Garamond**
+to have the app's instead.
+
+The slides have their own fonts, in [Slide layouts](Slide-Layouts-and-Backgrounds),
+and the website bulletin is in the site's. A back page from Word keeps the
+fonts it was made with.
+
 ### The header image and cover
 
 **To change the words**, click the title, the day or the date and time at the
@@ -258,7 +290,7 @@ below. A picture on a title page is made smaller if the words need the room.
 Point at the header at the top of the bulletin (the picture, title, day and
 date) and click **Edit header image and cover…**. The window that opens is
 for this service only; **Save** puts its choices on the bulletin. The
-same choices are in **⚙ Settings → Service settings → Bulletin**.
+same choices are in **⚙ Settings → Service settings → Cover and back page**.
 
 * **Header image**: **Choose…** uses a different picture in place of the parish
   logo (PNG or JPEG). It opens the media library, showing the pictures
@@ -362,7 +394,7 @@ page. Its tabs:
 The bulletin's last page is the parish's back page from Word, if Parish
 details → Bulletin has one (**Back page from a Word file**); without one,
 the welcome and contact details made from Parish details. Each service can
-change this in **⚙ Settings → Service settings → Bulletin**, under
+change this in **⚙ Settings → Service settings → Cover and back page**, under
 **Bulletin back page**:
 
 * **The parish's** (the usual).

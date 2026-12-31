@@ -1039,8 +1039,10 @@ pub fn library_print(
     id: String,
     kind: episco_core::bulletin::DocKind,
 ) -> CmdResult<String> {
+    let parish = crate::bulletin::parish(&app);
+    let fonts = episco_core::fonts::Fonts::of(engine.service().as_deref(), &parish);
     let cue = library_preview(app, engine, id)?;
-    Ok(episco_core::bulletin::item_html(&cue, kind, crate::storage::root().as_deref()))
+    Ok(episco_core::bulletin::item_html(&cue, kind, crate::storage::root().as_deref(), fonts))
 }
 
 /// Writes an edit typed into the Library's printed preview back to the

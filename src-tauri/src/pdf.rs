@@ -242,9 +242,10 @@ mod tests {
             cover: episco_core::bulletin::Cover::plain("A Test"),
             entries: vec![],
             back: None,
+            fonts: Default::default(),
         };
         let docx = dir.join("t.docx");
-        std::fs::write(&docx, episco_core::docx::to_docx_for_pdf(&doc).unwrap()).unwrap();
+        std::fs::write(&docx, episco_core::docx::to_docx_for_pdf(&doc, &|_| None).unwrap()).unwrap();
         let pdf = with_libreoffice(&lo, &docx, &dir).unwrap();
         assert!(std::fs::read(pdf).unwrap().starts_with(b"%PDF"));
         let _ = std::fs::remove_dir_all(dir);

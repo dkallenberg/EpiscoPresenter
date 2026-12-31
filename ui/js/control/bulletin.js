@@ -18,6 +18,9 @@ import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 import { paginate } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
+import { loadFonts } from "/js/docfonts.js";
+import { parishFonts, serviceFonts } from "/js/control/fonts.js";
+import { serviceSettings } from "/js/control/looks.js";
 import { COVER_LAYOUTS, addCoverButton, addCoverWords } from "/js/control/cover.js";
 
 const STYLES = [
@@ -69,6 +72,17 @@ function beginCover(n, line) {
   n.focus();
 }
 
+/** The Service tab beside the bulletin, open at a section of the service's
+ *  settings ("service", "texts", "music", "bulletin" or "screens"). */
+export async function showServiceTab(section) {
+  showBulletin();
+  const v = views.bulletin;
+  if (!v) return;
+  await v.settings.show(app.service, (await call("parish_get")) ?? {});
+  v.tabs.show("service");
+  v.settings.open(section);
+}
+
 const views = {};
 let styles = new Map(); // cue id → {style, default}
 
@@ -84,7 +98,7 @@ function makeView(kind) {
   const item = el("div.doc-item-bar", { hidden: true });
   const page = el("div.doc-page");
   const scroll = el("div.doc-scroll", {}, page);
-  const todo = el("aside.doc-todo");
+  const todo = el("div.doc-todo");
   const web = kind === "web";
   const exportLabel = "Copy for Squarespace";
   const paper =
@@ -103,6 +117,7 @@ function makeView(kind) {
           [["tabloid", "11 × 17"], ["legal", "8½ × 14"], ["letter", "8½ × 11"]].map(([v, l]) => el("option", { value: v }, l)),
         )
       : null;
+  const fonts = kind === "bulletin" ? serviceFonts() : null;
   const toolbar = el(
     "div.doc-toolbar",
     {},
@@ -143,10 +158,21 @@ function makeView(kind) {
     if (entry) app.select(entry.dataset.cue);
     if (missing && entry) openReadings(entry.dataset.cue);
   });
-  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, todo));
-  const v = { kind, host, time, paper, item, page, scroll, todo, stale: true, editing: null, pending: false };
+  // Beside the bulletin, what is left to do, the service's settings and the
+  // fonts, a tab each.
+  const settings = kind === "bulletin" ? serviceSettings() : null;
+  const tabs = fonts && tabbed([["todo", "To do", todo], ["service", "Service", settings.panel], ["font", "Font", fonts.panel]]);
+  host.replaceChildren(toolbar, el("div.doc-body", {}, scroll, el("aside.doc-side", {}, tabs?.bar, todo, settings?.panel, fonts?.panel)));
+  const v = { kind, host, time, paper, fonts, settings, tabs, item, page, scroll, todo, todoTab: tabs?.bar.firstElementChild, stale: true, editing: null, pending: false };
   // The printed pages' breaks (not the website's, which has none).
-  v.repage = web ? () => {} : debounce(() => paginate(page, kind), 150);
+  v.repage = web
+    ? () => {}
+    : debounce(() => {
+        // The breaks are taken away and put back: the view stays where it is.
+        const top = scroll.scrollTop;
+        paginate(page, kind);
+        scroll.scrollTop = top;
+      }, 150);
   wireEditing(v);
   // Typing moves the breaks; so does a picture once it has loaded.
   page.addEventListener("input", () => v.repage());
@@ -157,13 +183,46 @@ function makeView(kind) {
 
 const visible = (v) => document.getElementById(`tab-${v.kind}`)?.classList.contains("active");
 
-async function refresh(v) {
+/** Draws the document again. Done once it is up to date: if another drawing
+ *  began meanwhile, once that one is done. */
+function refresh(v) {
+  const drawn = draw(v);
+  if (v) v.latest = drawn;
+  return drawn;
+}
+
+/** The pictures already loaded go into the new page `made` in place of the
+ *  same ones there: loaded again, they would have no height at first, and the
+ *  page would jump. */
+function keepPictures(page, made) {
+  const old = new Map();
+  for (const img of page.querySelectorAll("img[data-path]")) {
+    if (img.complete && !img.naturalWidth) continue; // did not load: try again
+    const key = img.dataset.path;
+    if (!old.has(key)) old.set(key, []);
+    old.get(key).push(img);
+  }
+  for (const img of made.querySelectorAll("img[data-path]")) {
+    const url = assetUrl(null, img.dataset.path);
+    const kept = old.get(img.dataset.path)?.shift();
+    if (kept?.getAttribute("src") !== url) {
+      img.src = url;
+      continue;
+    }
+    for (const a of [...kept.attributes]) if (a.name !== "src") kept.removeAttribute(a.name);
+    for (const a of img.attributes) kept.setAttribute(a.name, a.value);
+    img.replaceWith(kept);
+  }
+}
+
+async function draw(v) {
   if (!v) return;
   if (!visible(v)) {
     v.stale = true;
     return;
   }
   v.stale = false;
+  const mine = (v.drawing = (v.drawing ?? 0) + 1);
   // Never redraw under someone's cursor: wait until they leave the line.
   if (v.editing && v.page.contains(v.editing)) {
     v.pending = true;
@@ -175,6 +234,8 @@ async function refresh(v) {
   if (document.activeElement !== v.time) v.time.value = s?.time ?? "";
   v.time.disabled = !s;
   if (!s) {
+    v.fonts?.show(null, {});
+    v.settings?.show(null, {});
     v.page.replaceChildren(el("p.doc-empty", {}, "Open or start a service to see its bulletin."));
     renderItem();
     return;
@@ -184,9 +245,18 @@ async function refresh(v) {
   showMissing();
   renderTodo(v);
   if (html == null) return;
+  // Its fonts first, or it would be measured in others.
+  const made = document.createElement("div");
+  made.innerHTML = html;
+  await loadFonts(made.querySelector("article.doc"));
+  if (mine !== v.drawing) return v.latest;
+  if (v.editing && v.page.contains(v.editing)) {
+    v.pending = true;
+    return;
+  }
   const top = v.scroll.scrollTop;
-  v.page.innerHTML = html;
-  for (const img of v.page.querySelectorAll("img[data-path]")) img.src = assetUrl(null, img.dataset.path);
+  keepPictures(v.page, made);
+  v.page.replaceChildren(...made.childNodes);
   fitCoverPicture(v.page);
   fitCoverCaption(v.page);
   // A prelude or postlude not named yet, or left out: its place, to fill
@@ -245,8 +315,17 @@ async function refresh(v) {
 /** What is still to do before Sunday, beside the page; each opens the place to do it. */
 async function renderTodo(v) {
   const s = app.service;
-  if (!s) return v.todo.replaceChildren();
+  const titled = (title) => {
+    if (v.todoTab) v.todoTab.textContent = title;
+    return v.todoTab ? null : el("h4", {}, title);
+  };
+  if (!s) {
+    titled("To do");
+    return v.todo.replaceChildren();
+  }
   const parish = (await call("parish_get")) ?? {};
+  v.fonts?.show(s, parish);
+  v.settings?.show(s, parish);
   if (v.paper && document.activeElement !== v.paper) v.paper.value = s.paper ?? parish.paper ?? "tabloid";
   const items = [];
   // Each line opens a small pop-up with just what it needs (todo.js).
@@ -271,8 +350,9 @@ async function renderTodo(v) {
   // The names read in the Prayers of the People (prayerlist.js).
   const prayers = await prayerTodo();
   if (prayers) items.push(prayers);
+  const title = titled(items.length ? `To do (${items.length})` : "To do");
   v.todo.replaceChildren(
-    el("h4", {}, items.length ? `To do (${items.length})` : "To do"),
+    ...(title ? [title] : []),
     items.length
       ? el("ul", {}, items.map(([text, go]) => el("li", {}, el("button.link", { onclick: go }, text))))
       : el("p.muted.small", {}, "Nothing left to do ✓"),
@@ -330,7 +410,9 @@ const caretOffset = (node) => {
 function focusAt(v, cue, src, offset) {
   const node = v.page.querySelector(`[data-cue="${CSS.escape(cue)}"] [data-src="${src}"]`);
   if (!node) return;
-  node.focus();
+  // Only as far as needed to see it.
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ block: "nearest" });
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
   let left = offset;
   let t;
@@ -439,10 +521,12 @@ function wireEditing(v) {
       await restructure(v, n, edit, { src: `${o.block}:${o.line + 1}`, offset: 0 });
       return;
     }
-    if (e.key === "Backspace" && o.line > 0 && getSelection().isCollapsed && caretOffset(n) === 0) {
+    if (e.key === "Backspace" && o.line != null && getSelection().isCollapsed && caretOffset(n) === 0) {
       e.preventDefault();
       autosave.cancel();
       await commit(n);
+      // The first line of a slide's part: takes away an empty line before it.
+      if (o.line === 0) return restructure(v, n, { action: "join_previous" }, { src: `${o.block}:0`, offset: 0 });
       const prev = page.querySelector(`[data-cue="${CSS.escape(o.cue)}"] [data-src="${o.block}:${o.line - 1}"]`);
       await restructure(v, n, { action: "join_previous" }, { src: `${o.block}:${o.line - 1}`, offset: prev?.textContent.length ?? 0 });
     }
@@ -830,7 +914,7 @@ async function exportPdf(kind, prayersOnly = false) {
   toast(kind === "bulletin" ? `Saved ${name}. Print it on both sides, flipping on the short edge, then fold.` : `Saved ${name}.`);
 }
 
-/** Service settings → Bulletin → back page: the parish's Word file (Parish details),
+/** Service settings → Cover and back page → back page: the parish's Word file (Parish details),
  *  a Word file for this service only, or none (made from the parish
  *  details). Each choice is kept at once. */
 export function backPageSetting() {
@@ -864,12 +948,14 @@ export function backPageSetting() {
     select.dataset.was = now;
     edit.hidden = now === "none" || (!own && !parishFile);
   };
-  call("parish_get").then((p) => ((parishFile = p?.back_page?.split(/[\\/]/).pop() ?? null), refresh()));
+  const usual = (parish) => ((parishFile = parish?.back_page?.split(/[\\/]/).pop() ?? null), refresh());
+  call("parish_get").then(usual);
   const onChange = (what) => what === "service" && refresh();
   app.on(onChange);
   refresh();
   return {
     node: el("div.back-page-row", {}, el("label.field", {}, el("span", {}, "Bulletin back page"), select), edit),
+    usual, // the parish's details, changed
     dispose: () => app.listeners.delete(onChange),
   };
 }
@@ -880,6 +966,7 @@ export async function openParish(pane = "main") {
   const info = (await call("parish_get")) ?? {};
   let logo = info.logo ?? null;
   let backPage = info.back_page ?? null;
+  const fonts = await parishFonts(info);
   const input = (key, placeholder) => el("input", { value: info[key] ?? "", placeholder });
   const area = (key, rows, placeholder) => el("textarea", { rows, placeholder }, info[key] ?? "");
   const f = {
@@ -1004,10 +1091,12 @@ export async function openParish(pane = "main") {
         field("Cover title", f.liturgy_title),
         field("The logo on the bulletin cover (unless a service has its own way)", f.cover_layout),
         field("Bulletin paper (unless a service has its own)", f.paper),
+        el("div.field", {}, el("span", {}, "Font of the bulletin and script (unless a service has its own)"), fonts.text),
+        el("div.field", {}, el("span", {}, "Font of the headers (the title and section headings)"), fonts.heads),
         field("Speaker labels (People, All, Celebrant…) in the bulletin and script", f.speaker_labels),
         el(
           "div.field.wide",
-          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Bulletin." },
+          { title: "A page laid out in Word (announcements, a calendar, a map) printed as the bulletin's last page, in place of the welcome and contact details. A service can have its own, or none, in Service settings → Cover and back page." },
           el("span", {}, "Back page from a Word file (.docx)"),
           el(
             "div.parish-logo-row",
@@ -1052,7 +1141,7 @@ export async function openParish(pane = "main") {
           "button.primary",
           {
             onclick: async () => {
-              const out = { logo, back_page: backPage, prayer_list: prayerPane.value() };
+              const out = { logo, back_page: backPage, prayer_list: prayerPane.value(), ...fonts.value() };
               for (const [k, n] of Object.entries(f)) out[k] = n.value;
               out.services = services
                 .filter((r) => /^\d{2}:\d{2}$/.test(r.time ?? ""))

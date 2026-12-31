@@ -260,7 +260,7 @@ do ✓" when it is ready.
   **Paper** is this service's (the parish's is the usual one).
 * **Header image and cover** (point at the header in the Bulletin tab, then
   **Edit header image and cover…**, or **⚙ Settings → Service settings →
-  Bulletin**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
+  Cover and back page**; `ui/js/control/cover.js`): the logo above the title, beside it (as tall
   as the title, day and date, centred beside it), or a title page (the first
   page to itself; the service starts on the next): **picture at the left**,
   the page's full height, the titles centred beside it, or **picture
@@ -281,7 +281,7 @@ do ✓" when it is ready.
   phone, website, email and logo (PNG or JPEG); its **Bulletin** tab the
   cover title, cover logo, paper, speaker labels, the back page from a Word
   file, the welcome for visitors and the music licence notice. A service
-  can use its own Word back page, or none, in **Service settings → Bulletin**, under
+  can use its own Word back page, or none, in **Service settings → Cover and back page**, under
   **Bulletin back page** (with **Edit in Word**). Its **Services** tab holds the regular services. Its **Staff & preachers** tab lists the
   clergy, staff and regular preachers (title, name, position), each with a
   **Preaches** tick for those offered as a sermon's preacher; an older
@@ -293,11 +293,13 @@ do ✓" when it is ready.
   it. It is set up for **book fold**: Word shows the folded pages and, on
   a two-sided printer, prints them in booklet order on 11 × 17, legal or
   letter paper to fold in half. The service starts on the first page,
-  under the title, in Garamond 12 pt with 0.5 in margins. (LibreOffice and Google Docs ignore book fold and show the
+  under the title, in Garamond 12 pt (or the font chosen in the Bulletin tab or
+  Parish details, which goes inside the file) with 0.5 in margins. (LibreOffice and Google Docs ignore book fold and show the
   pages as landscape sheets.) Edit the Word file freely for last touches.
 
 **Edit the text in place**, like a word processor, in both the Bulletin
-and the Script: click into any line and type. **Enter** starts a new line,
+and the Script: click into any line and type. **Enter** starts a new line
+(an empty line puts space between paragraphs, on the page but not the slides),
 **Backspace** at the start of a line joins it to the one before,
 **Ctrl/⌘ B** and **Ctrl/⌘ I** (or the **B** and **I** buttons) make bold
 and italic, and **Esc** undoes the changes to the line you are in. Click an

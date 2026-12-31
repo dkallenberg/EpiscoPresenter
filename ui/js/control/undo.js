@@ -55,7 +55,9 @@ export function initUndo() {
       const redo = (key === "z" && e.shiftKey) || (key === "y" && e.ctrlKey && !e.metaKey);
       if (key !== "z" && !redo) return;
       // A text box keeps its own undo; so does a bulletin line being typed.
-      if (e.target.closest?.("input, textarea, select, .doc-view [contenteditable='true']")) return;
+      // (The Service tab's choices and boxes have none, and are kept at once.)
+      const choice = e.target.closest?.(".service-panel select, .service-panel input[type='checkbox']");
+      if (!choice && e.target.closest?.("input, textarea, select, .doc-view [contenteditable='true']")) return;
       if (document.querySelector(".modal-overlay, .layout-tool")) return;
       e.preventDefault();
       undo(redo);

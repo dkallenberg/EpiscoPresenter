@@ -209,7 +209,7 @@ saved to the library until it is given one.
 hymn**: a picture of its music and words (from `music/Hymn`). The bulletin
 (in Full text) and the script print the picture in place of the words; the
 screens show the words. The script's choice for a hymn is made on the
-Script tab, like the bulletin's (see the planner guide).
+Script tab, like the bulletin's (see [the bulletin guide](bulletin.md)).
 
 ### Music with its words
 

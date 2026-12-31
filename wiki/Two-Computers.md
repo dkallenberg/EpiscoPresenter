@@ -29,8 +29,8 @@ local network and accept incoming connections. Choose **Allow** on both.
 Also set up the **parish library folder** on the live-stream computer
 (**⚙ Settings → Parish library folder…**, the same as the sanctuary
 computer's). Pictures, PDFs and videos are
-shown from each computer's own copy, and services marked ready in the
-planner are copied to both.
+shown from each computer's own copy, and services marked ready in
+EpiscoBulletin are copied to both.
 
 The window titles say which part each computer plays: **Sanctuary
 (Leader)** and **Live Stream (Follower)**. The follower shows the leader's

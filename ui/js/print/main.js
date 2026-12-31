@@ -3,6 +3,7 @@
 
 import { assetUrl, listen, setLibraryRoot } from "/js/bridge.js";
 import { call, debounce, el, toast } from "/js/control/util.js";
+import { loadFonts } from "/js/docfonts.js";
 import { choices, plan } from "/js/print/breaks.js";
 import { blanksFor, layOut, survey } from "/js/print/sheets.js";
 import { saysOf } from "/js/print/tighten.js";
@@ -31,7 +32,7 @@ async function ready(doc) {
       await img.decode().catch(() => missing.push(img.dataset.path?.split(/[\\/]/).pop() ?? "a picture"));
     }),
   );
-  await Promise.all(["", "bold ", "italic ", "italic bold "].map((s) => document.fonts.load(`${s}12pt Garamond`, "aé—ā")));
+  await loadFonts(doc, "Garamond");
   await document.fonts.ready;
   return missing;
 }

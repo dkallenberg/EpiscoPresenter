@@ -92,7 +92,7 @@ computer.
 * In EpiscoBulletin the top bar shows, beside **Saved ✓**, whether the open
   service has reached Drive: **Uploading to Drive…**, then **Uploaded to
   Drive ✓**. Wait for *Uploaded* before shutting the computer down.
-* Closing the planner before everything has gone asks first: **Close when
+* Closing EpiscoBulletin before everything has gone asks first: **Close when
   uploaded**, **Close anyway**, or **Keep open**.
 * **⚙ Settings → Parish library…** says **✓ In step with Google Drive**
   and when it last checked, or **⚠** and what is wrong.

@@ -17,7 +17,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::{liturgical_day, Date};
 use crate::category::ElementCategory;
-use crate::document::{split_indent, with_indent, Block, LiturgyDocument, Span};
+use crate::document::{is_blank_line, split_indent, with_indent, Block, LiturgyDocument, Span};
+use crate::fonts::Fonts;
 use crate::role::Role;
 use crate::service::{Cue, CueContent, Service};
 use crate::shows::Place;
@@ -100,6 +101,12 @@ pub struct ParishInfo {
     pub speaker_labels: SpeakerLabels,
     /// The sheet the bulletin is printed on and folded.
     pub paper: BulletinPaper,
+    /// The font of the bulletin and script ([`crate::fonts`]; `None`:
+    /// Garamond), and of their headers (`None`: the same).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header_font: Option<String>,
     /// The parish's regular services: day, time, rite, music, paper.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub services: Vec<crate::regular::RegularService>,
@@ -599,6 +606,7 @@ pub struct Doc {
     /// The bulletin's back page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub back: Option<ParishInfo>,
+    pub fonts: Fonts,
 }
 
 // ---------------------------------------------------------------------------
@@ -1388,10 +1396,14 @@ fn ends(word: &str, marks: &[char]) -> bool {
     word.trim_end_matches(['"', '\'', '”', '’', ')']).ends_with(marks)
 }
 
-/// The words of a speech's last paragraph: from its last line not run on.
+/// The words of a speech's last paragraph: from its last line not run on
+/// (nor empty, with nothing after it).
 fn last_paragraph(p: &Piece) -> String {
     let Piece::Speech { lines, joins, .. } = p else { return String::new() };
-    let start = (0..lines.len()).rev().find(|i| !joins.contains(i)).unwrap_or(0);
+    let start = (0..lines.len())
+        .rev()
+        .find(|&i| !joins.contains(&i) && lines[i..].iter().flatten().any(|r| !r.text.trim().is_empty()))
+        .unwrap_or(0);
     join_lines(&lines[start..])
 }
 
@@ -1499,7 +1511,13 @@ pub fn bulletin(service: &Service, parish: &ParishInfo) -> Doc {
         )
         .chain(postlude_entry(service, false))
         .collect();
-    Doc { kind: DocKind::Bulletin, cover: cover(service, parish), entries, back: Some(parish.clone()) }
+    Doc {
+        kind: DocKind::Bulletin,
+        cover: cover(service, parish),
+        entries,
+        back: Some(parish.clone()),
+        fonts: Fonts::of(Some(service), parish),
+    }
 }
 
 /// The style an item has in the website bulletin unless chosen there: every
@@ -1542,7 +1560,14 @@ pub fn web(service: &Service, parish: &ParishInfo) -> Doc {
         )
         .chain(postlude_entry(service, false))
         .collect();
-    Doc { kind: DocKind::Web, cover: cover(service, parish), entries, back: Some(parish.clone()) }
+    // (In the site's own font.)
+    Doc {
+        kind: DocKind::Web,
+        cover: cover(service, parish),
+        entries,
+        back: Some(parish.clone()),
+        fonts: Fonts::default(),
+    }
 }
 
 /// The style an item has in the script unless the plan says otherwise:
@@ -1579,10 +1604,10 @@ pub fn script_style_of(cue: &Cue) -> BulletinStyle {
 
 /// One item alone, as the bulletin prints it in full or the script prints
 /// it, without a cover: the Library's preview.
-pub fn item_html(cue: &Cue, kind: DocKind, root: Option<&Path>) -> String {
+pub fn item_html(cue: &Cue, kind: DocKind, root: Option<&Path>, fonts: Fonts) -> String {
     let script = kind == DocKind::Script;
     let style = if script { script_style_of(cue) } else { BulletinStyle::Full };
-    let doc = Doc { kind, cover: Cover::plain(""), entries: vec![entry(cue, style, script, root)], back: None };
+    let doc = Doc { kind, cover: Cover::plain(""), entries: vec![entry(cue, style, script, root)], back: None, fonts };
     let html = to_html(&doc);
     // No cover for one item.
     match (html.find("<header class=\"cover\">"), html.find("</header>")) {
@@ -1618,7 +1643,7 @@ pub fn script(service: &Service, parish: &ParishInfo) -> Doc {
     }
     // Nor the words around the bulletin's picture.
     (cover.above, cover.caption) = (None, None);
-    Doc { kind: DocKind::Script, cover, entries, back: None }
+    Doc { kind: DocKind::Script, cover, entries, back: None, fonts: Fonts::of(Some(service), parish) }
 }
 
 // ---------------------------------------------------------------------------
@@ -1779,7 +1804,16 @@ pub fn edit_line(
                     joined.extend(cur);
                     lines[j - 1] = tidy(joined);
                 }
-                LineEdit::JoinPrevious => {}
+                // At the start of a slide's part: an empty line left at the
+                // end of the part before it goes.
+                LineEdit::JoinPrevious => {
+                    let before = doc.blocks[..block].iter_mut().rev().find(|b| !matches!(b, Block::SlideBreak));
+                    if let Some(Block::Paragraph { lines, .. }) = before {
+                        if lines.len() > 1 && lines.last().is_some_and(|l| is_blank_line(l)) {
+                            lines.pop();
+                        }
+                    }
+                }
                 LineEdit::Remove => {
                     lines.remove(j);
                     remove_block = lines.is_empty();
@@ -1908,7 +1942,7 @@ pub fn to_html(doc: &Doc) -> String {
         (DocKind::Bulletin, None) => format!(" paper-{}", BulletinPaper::default().key()),
         _ => String::new(),
     };
-    h.push_str(&format!("<article class=\"doc {kind}{paper}\">"));
+    h.push_str(&format!("<article class=\"doc {kind}{paper}\"{}>", doc.fonts.attributes()));
     // Cover
     let c = &doc.cover;
     let layout = if c.logo.is_some() { c.layout } else { CoverLayout::Above };
@@ -2403,6 +2437,7 @@ mod tests {
                 None,
             )],
             back: None,
+            fonts: Fonts::default(),
         });
         assert!(html.contains("class=\"verse level\""), "{html}");
     }
@@ -2484,8 +2519,14 @@ mod tests {
             full.pieces
         );
         assert!(matches!(&full.pieces[4], Piece::Speech { label: Some(l), .. } if l == "Deacon"));
-        assert!(to_html(&Doc { kind: DocKind::Bulletin, cover: Cover::plain(""), entries: vec![full], back: None })
-            .contains("The text of Matthew 25:1-13 goes here"));
+        assert!(to_html(&Doc {
+            kind: DocKind::Bulletin,
+            cover: Cover::plain(""),
+            entries: vec![full],
+            back: None,
+            fonts: Fonts::default()
+        })
+        .contains("The text of Matthew 25:1-13 goes here"));
 
         let r = entry(&gospel, BulletinStyle::Responses, false, None);
         let said: Vec<String> = r.pieces[1..]
@@ -2532,6 +2573,7 @@ mod tests {
             cover: cover(&Service::default(), &ParishInfo::default()),
             entries: vec![entry(&c, BulletinStyle::Full, true, None)],
             back: None,
+            fonts: Fonts::default(),
         });
         assert!(html.contains("data-src=\"0\">The people respond."), "{html}");
         assert!(
@@ -2571,6 +2613,49 @@ mod tests {
     }
 
     #[test]
+    fn paragraphs_made_in_the_preview_are_there_when_reopened() {
+        let doc: LiturgyDocument =
+            "---\ntitle: The Bidding Prayer\n---\n[Celebrant] Dear People of God.\n\n---\n\n[Celebrant] Let us hear. But first, let us pray.\n\n---\n\n[Celebrant] Finally, let us remember.\n"
+                .parse()
+                .unwrap();
+        let html = |d: &LiturgyDocument| {
+            let c = Cue::liturgy("", d.clone(), None, CueOverrides::default());
+            item_html(&c, DocKind::Script, None, Fonts::default())
+        };
+        let span = |s: &str| vec![Span::plain(s)];
+        let split = |d: &LiturgyDocument, b, l, a: Vec<Span>, z: &str| {
+            edit_line(d, b, Some(l), LineEdit::Split { spans: a, rest: span(z) }).unwrap()
+        };
+        // Enter before the second slide's words; twice in the middle of them.
+        let made = split(&doc, 2, 0, vec![], "Let us hear. But first, let us pray.");
+        let made = split(&made, 2, 1, span("Let us hear."), "But first, let us pray.");
+        let made = split(&made, 2, 2, vec![], "But first, let us pray.");
+        assert!(
+            html(&made).contains("People of God.</span><br><span class=\"ed\" data-src=\"2:0\"></span><br><span"),
+            "{}",
+            html(&made)
+        );
+        let reopened: LiturgyDocument = crate::ewm::to_string(&made).parse().unwrap();
+        assert_eq!(reopened, made);
+        assert_eq!(html(&reopened), html(&made));
+        // The space is for the page: the slides have only the words.
+        let mut s = Service::default();
+        s.insert_cue(0, Cue::liturgy("", reopened, None, CueOverrides::default()));
+        let CueContent::Liturgy { slides, .. } = &s.cues[0].content else { panic!() };
+        let texts: Vec<String> = slides.iter().map(|x| x.blocks[0].plain_text()).collect();
+        assert_eq!(
+            texts,
+            ["Dear People of God.", "Let us hear.\nBut first, let us pray.", "Finally, let us remember."]
+        );
+
+        // Enter at the end of a slide's words, and Backspace to take it back.
+        let after = edit_line(&doc, 0, Some(0), LineEdit::Split { spans: span("Dear People of God."), rest: vec![] });
+        let back = edit_line(&after.unwrap(), 2, Some(0), LineEdit::JoinPrevious).unwrap();
+        assert_eq!(back, doc);
+        assert_eq!(edit_line(&doc, 2, Some(0), LineEdit::JoinPrevious).unwrap(), doc);
+    }
+
+    #[test]
     fn a_prayer_split_across_slides_reads_as_one() {
         let confession = cue("---\ntitle: Confession of Sin\ncitation: BCP 360\nbulletin: full\n---\n[Deacon] Let us confess our sins.\n[All] **Most merciful God, we confess that we have sinned against you.**\n\n---\n\n[All] **We are truly sorry and we humbly repent.**\n\n---\n\n[Priest] Almighty God have mercy on you.\n[People] **Amen.**\n");
         let mut s = Service::default();
@@ -2596,7 +2681,7 @@ mod tests {
             assert_ne!(lines[0][0].src.unwrap().block, lines[1][0].src.unwrap().block);
             let html = to_html(&doc);
             assert!(html.contains("against you.</b></span> <span"), "run on with a space: {html}");
-            let docx = crate::docx::to_docx(&doc).unwrap();
+            let docx = crate::docx::to_docx(&doc, &|_| None).unwrap();
             assert!(docx.len() > 1000);
         }
         // On the slides the two parts stay on their own slides.
@@ -2724,7 +2809,7 @@ mod tests {
             assert_eq!(lines[1][0].text, "the Father, the Almighty,");
             let html = to_html(&doc);
             assert!(html.contains("<span class=\"ln\" style=\"--in:2\">"), "{html}");
-            let docx = crate::docx::to_docx(&doc).unwrap();
+            let docx = crate::docx::to_docx(&doc, &|_| None).unwrap();
             assert!(!docx.is_empty());
             if let Ok(p) = std::env::var("DOCX_OUT") {
                 std::fs::write(p, &docx).unwrap();
@@ -2852,9 +2937,9 @@ mod tests {
     #[test]
     fn one_item_printed_alone() {
         let c = cue("---\ntitle: Collect for Purity\ncitation: BCP 323\n---\n[Celebrant] Almighty God.\n[Rubric] *Then the Gloria.*\n");
-        let b = item_html(&c, DocKind::Bulletin, None);
+        let b = item_html(&c, DocKind::Bulletin, None, Fonts::default());
         assert!(!b.contains("cover") && b.contains("Almighty God.") && b.contains("data-src=\"0:0\""), "{b}");
-        let s = item_html(&c, DocKind::Script, None);
+        let s = item_html(&c, DocKind::Script, None, Fonts::default());
         assert!(s.contains("class=\"doc script\"") && s.contains("Then the Gloria"), "{s}");
     }
 
@@ -2908,7 +2993,7 @@ mod tests {
                 .count();
             assert_eq!(n, 1, "{between:?}");
             // Each line still edits its own block.
-            let html = item_html(&s.cues[0], DocKind::Bulletin, None);
+            let html = item_html(&s.cues[0], DocKind::Bulletin, None, Fonts::default());
             assert!(html.contains("data-src=\"0:1\"") && html.matches("class=\"num\">1<").count() == 1, "{html}");
         }
     }
@@ -3009,7 +3094,7 @@ mod tests {
             let html = to_html(&b);
             let at = |t: &str| html.find(t).unwrap_or_else(|| panic!("no {t} in {html}"));
             assert!(at(above) < at("<img") && at("<img") < at(caption) && at(caption) < at("<h1>"), "{layout:?}");
-            let word = crate::docx::to_docx(&b).unwrap();
+            let word = crate::docx::to_docx(&b, &|_| None).unwrap();
             assert!(!word.is_empty());
             // Neither is in the script.
             let script = to_html(&script(&s, &parish));
@@ -3056,7 +3141,7 @@ mod tests {
             ),
             "{html}"
         );
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
 
         // A service's own picture on its own title page; the service starts
         // on the next page, and the back page keeps the parish logo.
@@ -3073,7 +3158,7 @@ mod tests {
         );
         assert!(html.contains("</header><hr class=\"page-break\">"), "{html}");
         assert!(!html.contains("cover-caption"));
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         // With a caption under the picture (its lines kept).
         s.cover_caption = Some("  May angels lead you\ninto paradise. ".into());
         let b = bulletin(&s, &parish);
@@ -3082,14 +3167,14 @@ mod tests {
             html.contains("</div><p class=\"cover-caption\">May angels lead you<br>into paradise.</p></div><div class=\"titles\">"),
             "{html}"
         );
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         // Or above the titles: medium unless chosen.
         s.cover_layout = Some(CoverLayout::TitlePageTop);
         assert!(to_html(&bulletin(&s, &parish)).contains("<header class=\"cover title-page top size-medium\">"));
         s.cover_size = Some(CoverSize::Large);
         let b = bulletin(&s, &parish);
         assert!(to_html(&b).contains("<header class=\"cover title-page top size-large\">"));
-        assert!(crate::docx::to_docx(&b).is_ok());
+        assert!(crate::docx::to_docx(&b, &|_| None).is_ok());
         assert_eq!(script(&s, &parish).cover.layout, CoverLayout::Above);
         s.cover_layout = Some(CoverLayout::TitlePage);
         let mut asked = Vec::new();

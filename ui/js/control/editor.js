@@ -1742,7 +1742,8 @@ function blockRow(b, i, paraIndex) {
       },
       onpaste: (e) => {
         e.preventDefault();
-        document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        // (Empty lines in pasted text are not kept; one typed here is.)
+        document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\r?\n([ \t]*\r?\n)+/g, "\n"));
       },
       onkeydown: (e) => blockKeys(e, b, i, text),
     });
@@ -1915,7 +1916,7 @@ function announcementsPanel(c) {
       "p.muted",
       {},
       !deck
-        ? "No announcements deck is set for this service. Add its Google Slides link in ⚙ Settings → Service settings → Screens."
+        ? "No announcements deck is set for this service. Add its Google Slides link in ⚙ Settings → Service settings → Slides and screens."
         : c.content.mode === "loop"
           ? "The deck loops on its own, a slide every 9 seconds, until you move on."
           : (c.content.slides ?? 1) > 1

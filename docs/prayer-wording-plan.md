@@ -3,7 +3,7 @@
 Status: **replaced by markers** (see *Changed: markers instead of the Wording screen* at the end). The *How names are read* settings were kept. It follows *names in the Prayers of the People*
 (`docs/prayer-names-plan.md`, built).
 
-Today the words around the names are fixed in the Planner's texts, e.g.
+Today the words around the names are fixed in EpiscoBulletin's texts, e.g.
 Form III's `{{sick:, especially N.|}}`. A parish can change them only by
 making a copy of the whole form in the Library and editing the
 placeholders by hand. This plan gives it a screen to change them, and a few
@@ -33,7 +33,7 @@ Each petition with a place for names is one row:
 | **With names** | an editable line, with **N.** where the names go: *, especially N.* |
 | **Names read here** | the groups, as tick boxes (the sick, the departed, …), in the order they are read |
 | **Preview** | the petition with this week's prayer list, and as it reads with no names (the Prayer Book) |
-| **As the Planner has it** | puts this place back |
+| **As EpiscoBulletin has it** | puts this place back |
 
 Checks before saving: the wording has **N.** (or **N..** for "names and a
 full stop", shown as a tick box "ends the sentence"), at least one group is
@@ -47,15 +47,15 @@ names. A service edited by hand asks first, as today.
 
 **A wording file, not a copy of the form** (decided).
 `prayer-wording.json` in the library folder, copied between computers like
-`prayer-list.json`. For each form, each changed place: the place as the
-Planner had it (its groups, with-names and without-names text) and the
+`prayer-list.json`. For each form, each changed place: the place as
+EpiscoBulletin had it (its groups, with-names and without-names text) and the
 parish's version (groups, with-names text).
 
-* The rest of the form stays the Planner's, so corrections to the Prayer
+* The rest of the form stays EpiscoBulletin's, so corrections to the Prayer
   Book text in later versions still reach the parish.
-* A place is matched by the Planner's own place text and its position in
+* A place is matched by EpiscoBulletin's own place text and its position in
   the form. If a later version changes that place, the parish's version is
-  not used and the Wording screen marks it *"The Planner's text for this
+  not used and the Wording screen marks it *"EpiscoBulletin's text for this
   petition has changed: check your wording"*, showing both.
 * The parish's own copies of a form (Library → Make a copy) are edited in
   the copy itself, so the screen works the same for them.
@@ -93,8 +93,8 @@ a parish chooses.
 1. **Core** (`crates/episco-core/src/names.rs`): `Wording` (the parish's
    places for a form) and `apply_wording(doc, &Wording) -> (doc, changed
    places)`; the name-reading settings in `join_names` and `read_as`.
-   Tests: wording applied, a place that no longer matches left as the
-   Planner has it and reported, every setting with no names still the
+   Tests: wording applied, a place that no longer matches left as
+   EpiscoBulletin has it and reported, every setting with no names still the
    Prayer Book's words.
 2. **App** (`src-tauri/src/prayer_list.rs`): load and save
    `prayer-wording.json` (added to `sync.rs`); weave with the wording;

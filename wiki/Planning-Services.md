@@ -48,20 +48,27 @@ Both share these settings, which are remembered for next time:
 | **Eucharistic Prayer** | *Dialogue and Sanctus only*, or a whole prayer: A–D (Rite II), I or II (Rite I), or the parish's own. A whole prayer includes the Sanctus and the Proper Preface. |
 
 All of these except **Starting from** can be changed later for one service
-in **⚙ Settings → Service settings**. Its tabs:
+in **⚙ Settings → Service settings**. In EpiscoBulletin that is the
+**Service** tab at the right of the bulletin, beside **To do**; in
+EpiscoPresenter, a window. Its parts:
 
-* **Service**: title, date, season, colour, and whether a bishop presides
+* **Day**: title, date, season, colour, and whether a bishop presides
   and a deacon serves.
 * **Texts**: rite, readings track, Bible, the Prayers of the People, the
   Eucharistic Prayer, the Proper Preface, and adding Holy Baptism, the
   Renewal of Baptismal Vows or Confirmation.
 * **Music**: the prelude and postlude.
-* **Bulletin**: the header image and cover, and the back page.
-* **Screens**: the announcements deck, the background set and the stream
+* **Cover and back page**: the header image and cover, and the back page.
+* **Slides and screens**: the announcements deck, the background set and the stream
   key colour.
 
-**Save** keeps the changes on every tab. The back page and **Add** (Holy
-Baptism and the others) change the service at once; Undo puts them back.
+In the **Service** tab, click a part to open or close it (closed, it says what
+is chosen). Each change is kept at once and shows in the bulletin; **Undo**
+puts it back.
+
+In EpiscoPresenter's window, **Save** keeps the changes on every tab. The back
+page and **Add** (Holy Baptism and the others) change the service at once; Undo
+puts them back.
 
 ### What a new service contains
 
@@ -173,7 +180,7 @@ item in the service list.
 
 ## When someone else has a service open
 
-Each planner marks the service it has open in the shared folder. On the
+EpiscoBulletin marks the service each computer has open in the shared folder. On the
 **Services** screen a service someone else has open says **Open on
 Rector's computer** (the name set with the parish library folder). If you
 open it, it's **view only** and the top bar says **Open on Rector's
@@ -198,8 +205,8 @@ services.
 **Saved ✓** means saved on this computer. With the parish library in Google
 Drive (signed in from the app), the note beside it says whether it has
 reached Drive: **Uploading to Drive…**, then **Uploaded to Drive ✓**. Wait for
-*Uploaded* before shutting the computer down; if you close the planner
-sooner, it asks whether to wait for the upload first. (With Google Drive for
+*Uploaded* before shutting the computer down; if you close
+EpiscoBulletin sooner, it asks whether to wait for the upload first. (With Google Drive for
 desktop, its own icon shows when the upload is done. With the library on
 GitHub, **⇡ Not sent yet** beside the service on the Services screen shows
 until it has gone: see [Parish library on GitHub](Parish-Library-on-GitHub#day-to-day).)

@@ -28,7 +28,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::document::{split_indent, with_indent, Block, FrontMatter, Line, LiturgyDocument};
+use crate::document::{is_blank_line, split_indent, with_indent, Block, FrontMatter, Line, LiturgyDocument};
 use crate::look::Output;
 use crate::role::Role;
 
@@ -79,6 +79,11 @@ pub struct Parsed {
     pub warnings: Vec<Warning>,
 }
 
+/// An empty line kept within a block (the space between two paragraphs of one
+/// prayer): a truly empty line would end the block. Written as a comment, so
+/// versions of the apps that don't know it pass over it.
+const BLANK_LINE: &str = "<!-- blank line -->";
+
 /// Reads and parses an `.ewm` file from disk.
 pub fn load_file(path: impl AsRef<Path>) -> Result<Parsed, LoadError> {
     let path = path.as_ref();
@@ -124,6 +129,14 @@ pub fn parse(src: &str) -> Result<Parsed, ParseError> {
         if comment_start.is_some() {
             if line.contains("-->") {
                 comment_start = None;
+            }
+            continue;
+        }
+        // An empty line within a block: part of it, not its end.
+        if line == BLANK_LINE {
+            match &mut parser.open {
+                Some(open) => open.lines.push(Vec::new()),
+                None => parser.open = Some(Open { role: None, on: None, lines: vec![Vec::new()], line_no }),
             }
             continue;
         }
@@ -360,7 +373,18 @@ pub fn to_string(doc: &LiturgyDocument) -> String {
                     Some(on) if role.is_rubric() => format!("{}: {}", role.label(), crate::shows::places_text(on)),
                     _ => role.label().to_string(),
                 };
+                // (A block with no words yet has no paragraphs to space.)
+                let has_words = lines.iter().any(|l| !is_blank_line(l));
                 for (i, line) in lines.iter().enumerate() {
+                    if has_words && is_blank_line(line) {
+                        // Under the tag, if it is the first.
+                        if let (0, Some(role)) = (i, role) {
+                            out.push_str(&format!("[{}]\n", tag(role)));
+                        }
+                        out.push_str(BLANK_LINE);
+                        out.push('\n');
+                        continue;
+                    }
                     let (indent, bare) = split_indent(line);
                     let text = write_inline(&bare);
                     if i == 0 {
@@ -437,6 +461,31 @@ mod tests {
     use crate::category::ElementCategory;
     use crate::document::Span;
     use crate::season::{LiturgicalColor, Season};
+
+    #[test]
+    fn an_empty_line_within_a_block_is_kept() {
+        let words = |t: &str| vec![Span::plain(t)];
+        for role in [Some(Role::Celebrant), None] {
+            for lines in
+                [vec![vec![], words("One.")], vec![words("One."), vec![], words("Two.")], vec![words("One."), vec![]]]
+            {
+                let mut doc = LiturgyDocument::default();
+                doc.meta.title = "T".into();
+                doc.blocks = vec![
+                    Block::Paragraph { on: None, role: role.clone(), lines },
+                    Block::SlideBreak,
+                    Block::speech(Role::People, ["Amen."]),
+                ];
+                let text = to_string(&doc);
+                let back = parse(&text).unwrap();
+                assert_eq!(back.document, doc, "{text}");
+                assert!(back.warnings.is_empty(), "{:?}", back.warnings);
+            }
+        }
+        // Any other comment is still passed over.
+        let doc = parse("---\ntitle: T\n---\n[Priest] One.\n<!-- note -->\nTwo.\n").unwrap().document;
+        assert_eq!(doc.blocks, vec![Block::speech(Role::Priest, ["One.", "Two."])]);
+    }
 
     const SURSUM: &str = r#"---
 title: Great Thanksgiving - Rite II

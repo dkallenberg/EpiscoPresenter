@@ -11,8 +11,8 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use episco_core::booklet;
-use episco_core::docx::Fitted;
 use episco_core::bulletin::{BulletinFit, DocKind};
+use episco_core::docx::Fitted;
 use tauri::{AppHandle, Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use crate::engine::Engine;
@@ -116,7 +116,7 @@ pub async fn print_word(app: AppHandle, engine: State<'_, Engine>, mut fitted: F
             *art = p;
         }
     }
-    let bytes = episco_core::docx::to_docx_fitted(&doc, &fitted)?;
+    let bytes = episco_core::docx::to_docx_fitted(&doc, &fitted, &crate::bulletin::font_files(&app))?;
     let dir = crate::storage::data_dir(&app, "bulletins")?;
     let _ = std::fs::create_dir_all(&dir);
     let name = format!("{}.docx", crate::bulletin::file_stem(&service, DocKind::Bulletin));
