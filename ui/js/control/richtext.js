@@ -67,11 +67,12 @@ function isItalic(node) {
   return node.nodeName === "I" || node.nodeName === "EM" || node.style?.fontStyle === "italic";
 }
 
-/** Reads `editable` back into lines of spans. Blank lines are dropped (a blank
- *  line would end the block in .ewm) and each line is trimmed. */
+/** Reads `editable` back into lines of spans, each trimmed. An empty line (the
+ *  space between two paragraphs) is kept, except at the end. */
 export function domToLines(editable) {
   const lines = [[]];
   const indents = [0];
+  const blanks = new Set(); // the empty lines to keep
   const newLine = () => {
     if (lines[lines.length - 1].length) {
       lines.push([]);
@@ -92,6 +93,12 @@ export function domToLines(editable) {
     if (node.nodeName === "BR") return newLine();
     const block = BLOCK_TAGS.has(node.nodeName);
     if (block) newLine();
+    if (block && !node.textContent.trim()) {
+      blanks.add(lines.length - 1);
+      lines.push([]);
+      indents.push(0);
+      return;
+    }
     if (block && node.dataset?.indent) indents[lines.length - 1] = Number(node.dataset.indent) || 0;
     const b = bold || isBold(node);
     const i = italic || isItalic(node);
@@ -100,9 +107,11 @@ export function domToLines(editable) {
   };
   editable.childNodes.forEach((c) => walk(c, false, false));
 
-  return lines
+  const kept = lines
     .map((line, i) => [indents[i] ?? 0, trimLine(line)])
-    .filter(([, line]) => line.length)
+    .filter(([, line], i) => line.length || blanks.has(i));
+  while (kept.length && !kept[kept.length - 1][1].length) kept.pop();
+  return kept
     .map(([level, line]) => {
       const out = line.map(({ text, bold, italic }) => compact({ text, bold, italic }));
       if (level > 0) out.unshift({ text: "\t".repeat(level) });

@@ -286,7 +286,8 @@ do ✓" when it is ready.
   pages as landscape sheets.) Edit the Word file freely for last touches.
 
 **Edit the text in place**, like a word processor, in both the Bulletin
-and the Script: click into any line and type. **Enter** starts a new line,
+and the Script: click into any line and type. **Enter** starts a new line
+(an empty line puts space between paragraphs, on the page but not the slides),
 **Backspace** at the start of a line joins it to the one before,
 **Ctrl/⌘ B** and **Ctrl/⌘ I** (or the **B** and **I** buttons) make bold
 and italic, and **Esc** undoes the changes to the line you are in. Click an

@@ -125,7 +125,8 @@ Click into any line of the Bulletin or Script and type, as in a word
 processor:
 
 * **Enter** starts a new line; **Backspace** at the start of a line joins
-  it to the line before.
+  it to the line before. An empty line puts space between two paragraphs;
+  it is for the page only, and the slides leave it out.
 * **Ctrl/⌘ B** and **Ctrl/⌘ I** (or the **B** and **I** buttons) for bold
   and italic.
 * **Esc** undoes the changes to the line you're in.

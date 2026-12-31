@@ -299,6 +299,33 @@ impl Span {
     }
 }
 
+/// Whether a line is empty: the space between two paragraphs of one block. (A
+/// place for names with no words of its own is not.)
+pub fn is_blank_line(line: &[Span]) -> bool {
+    line.iter().all(|s| s.place.is_none() && s.text.trim().is_empty())
+}
+
+/// `doc` without its empty lines, which are for the page and not the screens;
+/// `None` if it has none. A block with no words at all is kept as it is.
+pub fn without_blank_lines(doc: &LiturgyDocument) -> Option<LiturgyDocument> {
+    let spaced = |b: &Block| match b {
+        Block::Paragraph { lines, .. } => {
+            lines.iter().any(|l| is_blank_line(l)) && !lines.iter().all(|l| is_blank_line(l))
+        }
+        _ => false,
+    };
+    if !doc.blocks.iter().any(spaced) {
+        return None;
+    }
+    let mut doc = doc.clone();
+    for b in doc.blocks.iter_mut().filter(|b| spaced(b)) {
+        if let Block::Paragraph { lines, .. } = b {
+            lines.retain(|l| !is_blank_line(l));
+        }
+    }
+    Some(doc)
+}
+
 pub fn line_plain_text(line: &[Span]) -> String {
     line.iter().map(|s| s.text.as_str()).collect()
 }

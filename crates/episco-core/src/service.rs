@@ -613,6 +613,9 @@ impl Cue {
             && document.meta.extra(SLIDE_VERSE_NUMBERS) != Some("true"))
         .then(|| crate::bible::hide_verse_numbers(document));
         let document: &LiturgyDocument = numberless.as_ref().unwrap_or(document);
+        // The space between paragraphs is for the page only.
+        let close = crate::document::without_blank_lines(document);
+        let document: &LiturgyDocument = close.as_ref().unwrap_or(document);
         let fitted = crate::fit::fit(document, sanctuary, stream, &keep);
         *slides = fitted.steps;
         *stream_slides = fitted.stream;
