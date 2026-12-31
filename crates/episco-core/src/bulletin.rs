@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::calendar::{liturgical_day, Date};
 use crate::category::ElementCategory;
-use crate::document::{split_indent, with_indent, Block, LiturgyDocument, Span};
+use crate::document::{is_blank_line, split_indent, with_indent, Block, LiturgyDocument, Span};
 use crate::fonts::Fonts;
 use crate::role::Role;
 use crate::service::{Cue, CueContent, Service};
@@ -1388,10 +1388,14 @@ fn ends(word: &str, marks: &[char]) -> bool {
     word.trim_end_matches(['"', '\'', '”', '’', ')']).ends_with(marks)
 }
 
-/// The words of a speech's last paragraph: from its last line not run on.
+/// The words of a speech's last paragraph: from its last line not run on
+/// (nor empty, with nothing after it).
 fn last_paragraph(p: &Piece) -> String {
     let Piece::Speech { lines, joins, .. } = p else { return String::new() };
-    let start = (0..lines.len()).rev().find(|i| !joins.contains(i)).unwrap_or(0);
+    let start = (0..lines.len())
+        .rev()
+        .find(|&i| !joins.contains(&i) && lines[i..].iter().flatten().any(|r| !r.text.trim().is_empty()))
+        .unwrap_or(0);
     join_lines(&lines[start..])
 }
 
@@ -1747,7 +1751,16 @@ pub fn edit_line(
                     joined.extend(cur);
                     lines[j - 1] = tidy(joined);
                 }
-                LineEdit::JoinPrevious => {}
+                // At the start of a slide's part: an empty line left at the
+                // end of the part before it goes.
+                LineEdit::JoinPrevious => {
+                    let before = doc.blocks[..block].iter_mut().rev().find(|b| !matches!(b, Block::SlideBreak));
+                    if let Some(Block::Paragraph { lines, .. }) = before {
+                        if lines.len() > 1 && lines.last().is_some_and(|l| is_blank_line(l)) {
+                            lines.pop();
+                        }
+                    }
+                }
                 LineEdit::Remove => {
                     lines.remove(j);
                     remove_block = lines.is_empty();
@@ -2543,6 +2556,49 @@ mod tests {
         assert_eq!(gone.blocks.len(), 2);
         assert!(edit_line(&doc, 9, Some(0), LineEdit::Remove).is_err());
         assert!(edit_line(&doc, 1, Some(5), LineEdit::Remove).is_err());
+    }
+
+    #[test]
+    fn paragraphs_made_in_the_preview_are_there_when_reopened() {
+        let doc: LiturgyDocument =
+            "---\ntitle: The Bidding Prayer\n---\n[Celebrant] Dear People of God.\n\n---\n\n[Celebrant] Let us hear. But first, let us pray.\n\n---\n\n[Celebrant] Finally, let us remember.\n"
+                .parse()
+                .unwrap();
+        let html = |d: &LiturgyDocument| {
+            let c = Cue::liturgy("", d.clone(), None, CueOverrides::default());
+            item_html(&c, DocKind::Script, None, Fonts::default())
+        };
+        let span = |s: &str| vec![Span::plain(s)];
+        let split = |d: &LiturgyDocument, b, l, a: Vec<Span>, z: &str| {
+            edit_line(d, b, Some(l), LineEdit::Split { spans: a, rest: span(z) }).unwrap()
+        };
+        // Enter before the second slide's words; twice in the middle of them.
+        let made = split(&doc, 2, 0, vec![], "Let us hear. But first, let us pray.");
+        let made = split(&made, 2, 1, span("Let us hear."), "But first, let us pray.");
+        let made = split(&made, 2, 2, vec![], "But first, let us pray.");
+        assert!(
+            html(&made).contains("People of God.</span><br><span class=\"ed\" data-src=\"2:0\"></span><br><span"),
+            "{}",
+            html(&made)
+        );
+        let reopened: LiturgyDocument = crate::ewm::to_string(&made).parse().unwrap();
+        assert_eq!(reopened, made);
+        assert_eq!(html(&reopened), html(&made));
+        // The space is for the page: the slides have only the words.
+        let mut s = Service::default();
+        s.insert_cue(0, Cue::liturgy("", reopened, None, CueOverrides::default()));
+        let CueContent::Liturgy { slides, .. } = &s.cues[0].content else { panic!() };
+        let texts: Vec<String> = slides.iter().map(|x| x.blocks[0].plain_text()).collect();
+        assert_eq!(
+            texts,
+            ["Dear People of God.", "Let us hear.\nBut first, let us pray.", "Finally, let us remember."]
+        );
+
+        // Enter at the end of a slide's words, and Backspace to take it back.
+        let after = edit_line(&doc, 0, Some(0), LineEdit::Split { spans: span("Dear People of God."), rest: vec![] });
+        let back = edit_line(&after.unwrap(), 2, Some(0), LineEdit::JoinPrevious).unwrap();
+        assert_eq!(back, doc);
+        assert_eq!(edit_line(&doc, 2, Some(0), LineEdit::JoinPrevious).unwrap(), doc);
     }
 
     #[test]

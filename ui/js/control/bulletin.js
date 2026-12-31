@@ -430,10 +430,12 @@ function wireEditing(v) {
       await restructure(v, n, edit, { src: `${o.block}:${o.line + 1}`, offset: 0 });
       return;
     }
-    if (e.key === "Backspace" && o.line > 0 && getSelection().isCollapsed && caretOffset(n) === 0) {
+    if (e.key === "Backspace" && o.line != null && getSelection().isCollapsed && caretOffset(n) === 0) {
       e.preventDefault();
       autosave.cancel();
       await commit(n);
+      // The first line of a slide's part: takes away an empty line before it.
+      if (o.line === 0) return restructure(v, n, { action: "join_previous" }, { src: `${o.block}:0`, offset: 0 });
       const prev = page.querySelector(`[data-cue="${CSS.escape(o.cue)}"] [data-src="${o.block}:${o.line - 1}"]`);
       await restructure(v, n, { action: "join_previous" }, { src: `${o.block}:${o.line - 1}`, offset: prev?.textContent.length ?? 0 });
     }

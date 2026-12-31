@@ -1742,7 +1742,8 @@ function blockRow(b, i, paraIndex) {
       },
       onpaste: (e) => {
         e.preventDefault();
-        document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
+        // (Empty lines in pasted text are not kept; one typed here is.)
+        document.execCommand("insertText", false, e.clipboardData.getData("text/plain").replace(/\r?\n([ \t]*\r?\n)+/g, "\n"));
       },
       onkeydown: (e) => blockKeys(e, b, i, text),
     });
