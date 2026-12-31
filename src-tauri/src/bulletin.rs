@@ -607,6 +607,18 @@ pub struct CueBulletin {
     protected: bool,
 }
 
+/// The Prayer Book's place for a saint's name, not filled in ("with [N. and]
+/// all your saints"). The first bracket may be missing, as in the built-in
+/// Eucharistic Prayer B. Rubrics don't count.
+fn has_saint_brackets(b: &episco_core::Block) -> bool {
+    use episco_core::Block;
+    matches!(b, Block::Paragraph { role, .. } if !role.as_ref().is_some_and(|r| r.is_rubric())) && {
+        let text = b.plain_text();
+        let words: Vec<&str> = text.split_whitespace().collect();
+        words.windows(2).any(|w| matches!(w[0], "N." | "[N.") && w[1].starts_with("and]"))
+    }
+}
+
 /// What an item still needs: a reading's text, a hymn chosen, the preacher.
 pub fn todo(c: &episco_core::Cue) -> Option<String> {
     use episco_core::{Block, ElementCategory};
@@ -637,6 +649,9 @@ pub fn todo(c: &episco_core::Cue) -> Option<String> {
         // An anthem added with no title yet (its title is the piece's own).
         ElementCategory::Anthem => {
             (doc.meta.title.trim().is_empty() && doc.meta.extra("composer").is_none()).then(|| "Name the anthem".into())
+        }
+        ElementCategory::EucharisticPrayer => {
+            doc.blocks.iter().any(has_saint_brackets).then(|| "Name the saint at “[N. and]”, or take it out".into())
         }
         _ => None,
     }
@@ -739,5 +754,28 @@ mod tests {
                 .unwrap();
         let chosen = episco_core::Cue::liturgy("h", chosen, None, Default::default());
         assert_eq!(todo(&chosen), None);
+    }
+
+    #[test]
+    fn the_saint_not_named_in_the_eucharistic_prayer_is_left_to_do() {
+        let left = Some("Name the saint at “[N. and]”, or take it out");
+        let built_in = |id: &str| {
+            let doc = crate::library::builtin_doc(id).unwrap();
+            todo(&episco_core::Cue::liturgy("ep", doc, None, Default::default()))
+        };
+        assert_eq!(built_in("eucharistic-prayer-b").as_deref(), left);
+        assert_eq!(built_in("eucharistic-prayer-a"), None);
+        assert_eq!(built_in("sursum-corda"), None);
+
+        let prayer = |words: &str| {
+            let doc: episco_core::LiturgyDocument =
+                format!("---\ntitle: Prayer\ntype: eucharistic_prayer\n---\n{words}\n").parse().unwrap();
+            todo(&episco_core::Cue::liturgy("ep", doc, None, Default::default()))
+        };
+        assert_eq!(prayer("[Celebrant] where, with [*N.* and] all your saints").as_deref(), left);
+        assert_eq!(prayer("[Celebrant] where, with [N.\nand] all your saints").as_deref(), left);
+        assert_eq!(prayer("[Celebrant] where, with James and all your saints"), None);
+        assert_eq!(prayer("[Celebrant] where, with all your saints"), None);
+        assert_eq!(prayer("[Rubric] *Name a saint at [N. and]*"), None);
     }
 }

@@ -224,7 +224,7 @@ async function renderTodo(v) {
     const t = styles.get(c.id)?.todo;
     if (!t) continue;
     items.push([
-      `${c.title}: ${t.toLowerCase()}`,
+      `${c.title}: ${t[0].toLowerCase()}${t.slice(1)}`,
       () => {
         app.select(c.id);
         openTodo(c, styles.get(c.id));
