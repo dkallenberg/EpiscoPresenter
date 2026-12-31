@@ -18,7 +18,7 @@ import { openTodo, todoDeck, todoParish, todoTime } from "/js/control/todo.js";
 import { openPrayerList, prayerSettingsPane, prayerTodo } from "/js/control/prayerlist.js";
 import { paginate } from "/js/control/pages.js";
 import { fitCoverCaption, fitCoverPicture } from "/js/cover.js";
-import { COVER_LAYOUTS, addCoverButton } from "/js/control/cover.js";
+import { COVER_LAYOUTS, addCoverButton, addCoverWords } from "/js/control/cover.js";
 
 const STYLES = [
   ["reference", "Reference line", "Title, opening words and page or hymn number"],
@@ -42,11 +42,32 @@ export function showBulletin() {
 
 // The header's lines, typed into for this service (bulletin.rs CoverLine).
 const COVER_LINES = [
+  ["above", ".cover-above"],
   ["title", "h1"],
   ["day", ".day"],
   ["when", ".when"],
   ["caption", ".cover-caption"],
 ];
+/** Those that can be left out, and have as many lines as are typed. */
+const freeLine = (line) => line === "above" || line === "caption";
+
+/** Makes a line of the header one to type into. */
+function editCover(n, line) {
+  n.classList.add("ed-cover");
+  n.dataset.cover = line;
+  n.title = freeLine(line) ? "Click to change it. Clear it to take it off." : "Click to change it for this service. Clear it to go back to the usual words.";
+  n.contentEditable = "true";
+  n.spellcheck = true;
+  n.dataset.orig = n.innerHTML;
+}
+
+/** A new line in the header, with the caret in it; gone again if nothing
+ *  is typed (the page is drawn again on leaving it). */
+function beginCover(n, line) {
+  editCover(n, line);
+  n.dataset.typed = "1";
+  n.focus();
+}
 
 const views = {};
 let styles = new Map(); // cue id → {style, default}
@@ -193,16 +214,13 @@ async function refresh(v) {
     if (post) entries[entries.length - 1].after(post);
   }
   if (!app.readonly) {
-    if (v.kind === "bulletin") addCoverButton(v.page);
+    if (v.kind === "bulletin") {
+      addCoverButton(v.page);
+      addCoverWords(v.page, beginCover);
+    }
     for (const [line, at] of COVER_LINES) {
       const n = v.page.querySelector(`header.cover ${at}`);
-      if (!n) continue;
-      n.classList.add("ed-cover");
-      n.dataset.cover = line;
-      n.title = line === "caption" ? "Click to change the caption" : "Click to change it for this service. Clear it to go back to the usual words.";
-      n.contentEditable = "true";
-      n.spellcheck = true;
-      n.dataset.orig = n.innerHTML;
+      if (n) editCover(n, line);
     }
     for (const n of v.page.querySelectorAll(".ed, .entry[data-cue] .ed-title")) {
       // The Prelude (no item of its own) is set in Service settings.
@@ -282,7 +300,7 @@ export function domSpans(node, fmt = { bold: false, italic: false }, out = []) {
   return out;
 }
 
-/** A header line's words, with its line breaks (a caption's). */
+/** A header line's words, with its line breaks (a caption's, or those above the picture). */
 export function coverText(node) {
   return [...node.childNodes].map((n) => (n.nodeType === Node.TEXT_NODE ? n.nodeValue : n.tagName === "BR" ? "\n" : coverText(n))).join("");
 }
@@ -393,7 +411,7 @@ function wireEditing(v) {
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (o.cover === "caption") return document.execCommand("insertLineBreak");
+      if (freeLine(o.cover)) return document.execCommand("insertLineBreak");
       if (o.cover || o.title || o.line == null) return n.blur();
       autosave.cancel();
       // Split the line at the caret: the rest becomes a new line after it.

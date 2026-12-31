@@ -415,8 +415,8 @@ pub fn set_service_cover_caption(engine: State<'_, Engine>, caption: Option<Stri
     })
 }
 
-/// Writes a line typed into the bulletin's header (its title, day, date or
-/// caption) to this service.
+/// Writes a line typed into the bulletin's header (its title, day, date,
+/// caption or the words above the picture) to this service.
 #[tauri::command]
 pub fn bulletin_set_cover_line(
     app: AppHandle,

@@ -235,6 +235,11 @@ fn run_xml(r: &Run, extra: &str) -> String {
     format!("<w:r>{rpr}<w:t xml:space=\"preserve\">{}</w:t></w:r>", escape(&r.text))
 }
 
+/// Words of the cover, in their lines as typed.
+fn words_xml(text: &str, props: &str) -> String {
+    text.lines().map(|l| text_run(l.trim(), props)).collect::<Vec<_>>().join("<w:r><w:br/></w:r>")
+}
+
 fn text_run(text: &str, props: &str) -> String {
     run_xml(&Run { text: text.to_string(), bold: false, italic: false, color: None, src: None }, props)
 }
@@ -535,9 +540,13 @@ impl Writer<'_> {
             }
             _ => {}
         }
+        self.above(c, 240);
         if let Some(logo) = &doc.cover.logo {
             if let Some(x) = self.image(logo, self.page.text / 2, 2880) {
                 self.para("Cover", "", &x);
+                if let Some(t) = &c.caption {
+                    self.para("Cover", "", &words_xml(t, "<w:i/>"));
+                }
             }
         }
         self.para("Title", "", &text_run(&doc.cover.title, ""));
@@ -549,6 +558,27 @@ impl Writer<'_> {
         }
         // The service starts on the first page, under the title (as the
         // parish's own bulletin has it).
+    }
+
+    /// The words above the picture, with `after` twips under them.
+    fn above(&mut self, c: &Cover, after: u32) {
+        if let Some(t) = &c.above {
+            self.para("Cover", &format!("<w:spacing w:before=\"0\" w:after=\"{after}\"/>"), &words_xml(t, ""));
+        }
+    }
+
+    /// The height of the words above the picture, across the page, with
+    /// `after` twips under them (0 without any).
+    fn above_height(&self, c: &Cover, after: u32) -> u32 {
+        let size = self.page.size + 4;
+        c.above.as_deref().map_or(0, |t| {
+            // Garamond averages about 0.45 of its size a letter.
+            let lines: u32 = t
+                .lines()
+                .map(|l| (l.chars().count() as u32 * size * 45 / 10).div_ceil(self.page.text.max(1)).max(1))
+                .sum();
+            lines * size * 23 / 2 + after
+        })
     }
 
     /// The title, day and date's paragraphs, centred (`beside`: the title
@@ -579,8 +609,12 @@ impl Writer<'_> {
     fn cover_beside(&mut self, c: &Cover, logo: &Path) {
         const GAP: u32 = 288;
         let Some(size) = std::fs::read(logo).ok().as_deref().and_then(image_size).filter(|s| s.0 > 0 && s.1 > 0) else {
+            self.above(c, 240);
             return self.titles(c, false);
         };
+        // A caption has room for a few words a line under a narrow picture
+        // (bulletin.css: 1.8 in).
+        let least = if c.caption.is_some() { 2592 } else { 0 };
         // The title's lines in the column left beside the picture (Garamond
         // averages about 0.45 of its size a letter).
         let letters = c.title.chars().count() as u32 * self.page.size * 9; // twips
@@ -590,7 +624,7 @@ impl Writer<'_> {
             height = self.titles_height(c, lines);
             width = (u64::from(height) * u64::from(size.0) / u64::from(size.1)) as u32;
             width = width.min(self.page.text / 2);
-            let column = self.page.text.saturating_sub(width + GAP).max(1);
+            let column = self.page.text.saturating_sub(width.max(least) + GAP).max(1);
             let need = letters.div_ceil(column).max(1);
             if need == lines {
                 break;
@@ -598,18 +632,32 @@ impl Writer<'_> {
             lines = need;
         }
         let Some((pic, w, _)) = self.picture(logo, width, height, true) else {
+            self.above(c, 240);
             return self.titles(c, false);
         };
-        let first = w + GAP;
+        let first = w.max(least) + GAP;
         let second = self.page.text.saturating_sub(first);
         // Room above, as above the title of the other covers.
         self.para("Cover", "<w:spacing w:before=\"720\" w:after=\"0\"/>", "");
+        self.above(c, 240);
+        // With a caption, both are centred in the column, less the gap.
+        let (jc, right) = if c.caption.is_some() {
+            ("center", format!("<w:ind w:right=\"{GAP}\"/>"))
+        } else {
+            ("left", String::new())
+        };
+        let caption = c.caption.as_deref().map_or(String::new(), |t| {
+            format!(
+                "<w:p><w:pPr><w:pStyle w:val=\"Cover\"/><w:spacing w:before=\"120\" w:after=\"0\"/>{right}</w:pPr>{}</w:p>",
+                words_xml(t, "<w:i/>")
+            )
+        });
         self.body.push_str(&format!(
             "<w:tbl><w:tblPr><w:tblW w:w=\"{t}\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/>\
 <w:tblCellMar><w:left w:w=\"0\" w:type=\"dxa\"/><w:right w:w=\"0\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>\
 <w:tblGrid><w:gridCol w:w=\"{first}\"/><w:gridCol w:w=\"{second}\"/></w:tblGrid><w:tr>\
 <w:tc><w:tcPr><w:tcW w:w=\"{first}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>\
-<w:p><w:pPr><w:pStyle w:val=\"Cover\"/><w:jc w:val=\"left\"/><w:spacing w:after=\"0\"/></w:pPr>{pic}</w:p></w:tc>\
+<w:p><w:pPr><w:pStyle w:val=\"Cover\"/><w:spacing w:after=\"0\"/>{right}<w:jc w:val=\"{jc}\"/></w:pPr>{pic}</w:p>{caption}</w:tc>\
 <w:tc><w:tcPr><w:tcW w:w=\"{second}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>",
             t = self.page.text
         ));
@@ -628,7 +676,11 @@ impl Writer<'_> {
         let p = self.page;
         // Room left at the foot for the paragraph that ends the page (one
         // that did not fit would leave a blank page).
-        let height = p.height.saturating_sub(2 * p.margin + 480);
+        let whole = p.height.saturating_sub(2 * p.margin + 480);
+        // Words above the picture: across the page over the table with the
+        // picture at the left, else in the page's middle with the rest.
+        let above = self.above_height(c, 240);
+        let height = if c.layout == CoverLayout::TitlePageTop { whole } else { whole.saturating_sub(above) };
         let cell =
             |w: u32| format!("<w:tc><w:tcPr><w:tcW w:w=\"{w}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>");
         let table = |cols: &[u32]| {
@@ -664,18 +716,21 @@ impl Writer<'_> {
         let caption_para = |w: &mut Self, size: u32| {
             if let Some(t) = c.caption.as_deref() {
                 let rpr = format!("<w:i/><w:sz w:val=\"{size}\"/><w:szCs w:val=\"{size}\"/>");
-                let x = t.lines().map(|l| text_run(l.trim(), &rpr)).collect::<Vec<_>>().join("<w:r><w:br/></w:r>");
-                w.para("Cover", "<w:spacing w:before=\"360\" w:after=\"0\"/>", &x);
+                w.para("Cover", "<w:spacing w:before=\"360\" w:after=\"0\"/>", &words_xml(t, &rpr));
             }
         };
         if c.layout == CoverLayout::TitlePageTop {
-            let room = (height as f32 * c.size.share()) as u32;
+            // The size chosen, or what the words leave of the page.
+            let words = above + caption_fit(p.text).map_or(0, |c| c.1) + self.titles_height(c, 2) + p.size * 23 / 2;
+            let room = ((height as f32 * c.size.share()) as u32).min(height.saturating_sub(words));
             let Some((pic, _, _)) = self.picture(logo, p.text, room, true) else {
+                self.above(c, 240);
                 self.titles(c, false);
                 return self.page_break();
             };
             self.body.push_str(&table(&[p.text]));
             self.body.push_str(&cell(p.text));
+            self.above(c, 240);
             self.para("Picture", "<w:spacing w:before=\"0\" w:after=\"0\"/>", &pic);
             if let Some((size, _)) = caption_fit(p.text) {
                 caption_para(self, size);
@@ -698,11 +753,13 @@ impl Writer<'_> {
             }
             let below = caption.map_or(0, |c| c.1);
             let Some((pic, w, _)) = self.picture(logo, p.text / 2, height.saturating_sub(below), true) else {
+                self.above(c, 240);
                 self.titles(c, false);
                 return self.page_break();
             };
             let first = w + GAP;
             let second = p.text.saturating_sub(first);
+            self.above(c, 240);
             self.body.push_str(&table(&[first, second]));
             // The gap at the picture's right, so the caption centres under it.
             // (Word wants the margins before vAlign.)

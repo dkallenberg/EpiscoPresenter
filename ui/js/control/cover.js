@@ -20,7 +20,44 @@ export const COVER_LAYOUTS = [
 export function addCoverButton(page) {
   page
     .querySelector("header.cover")
-    ?.append(el("button.small.cover-edit", { onclick: () => openCover(), title: "This service's picture, where it goes, its size and its caption" }, "Edit header image and cover…"));
+    ?.append(el("button.small.cover-edit", { onclick: () => openCover(), title: "This service's picture, where it goes, its size, and the words above and under it" }, "Edit header image and cover…"));
+}
+
+/** Puts "Add …" on the preview's header where there are no words above its
+ *  picture, or no caption under it. Clicked, it is an empty line there to
+ *  type into: `begin(node, line)` makes it one. Not printed. */
+export function addCoverWords(page, begin) {
+  const header = page.querySelector("header.cover");
+  if (!header) return;
+  const chip = (line, label, make) => {
+    const b = el(`button.small.cover-add.${line}`, { title: "For this service's bulletin only", onclick: () => (make(), b.remove()) }, label);
+    header.append(b);
+    return b;
+  };
+  const img = header.querySelector("img");
+  if (!header.querySelector(".cover-above")) {
+    chip("above", img ? "+ Add text above the picture" : "+ Add text above the title", () => {
+      const p = el("p.cover-above");
+      header.prepend(p);
+      begin(p, "above");
+    });
+  }
+  if (!img || header.querySelector(".cover-caption")) return;
+  const add = chip("caption", "+ Add a caption", () => {
+    const p = el("p.cover-caption");
+    const side = header.querySelector(".cover-side");
+    side ? side.append(p) : img.after(p);
+    begin(p, "caption");
+  });
+  // Under the picture, or over its foot when it reaches the header's.
+  const place = () => {
+    const h = header.getBoundingClientRect();
+    const r = img.getBoundingClientRect();
+    add.style.left = `${Math.max(r.left - h.left + r.width / 2, add.offsetWidth / 2)}px`;
+    add.style.top = `${Math.min(r.bottom - h.top + 1, h.height - add.offsetHeight - 2)}px`;
+  };
+  place();
+  img.addEventListener("load", () => requestAnimationFrame(place), { once: true });
 }
 
 /** The header image and cover dialog, for the open service. */
@@ -43,7 +80,7 @@ export async function coverFields() {
   const s = app.service;
   if (!s) return null;
   const usual = parish.cover_layout ?? "above";
-  const was = { layout: s.cover_layout ?? usual, size: s.cover_size ?? "medium", caption: s.cover_caption ?? "", image: s.cover_image ?? null };
+  const was = { layout: s.cover_layout ?? usual, size: s.cover_size ?? "medium", caption: s.cover_caption ?? "", above: s.cover_above ?? "", image: s.cover_image ?? null };
   let image = was.image;
 
   const thumb = el("img.cover-thumb", { alt: "" });
@@ -64,6 +101,7 @@ export async function coverFields() {
   const layout = el("select", { onchange: () => show() }, COVER_LAYOUTS.map(([v, l]) => el("option", { value: v, selected: v === was.layout }, v === usual ? `${l} (the parish's usual)` : l)));
   const size = el("select", {}, [["small", "Small"], ["medium", "Medium"], ["large", "Large"]].map(([v, l]) => el("option", { value: v, selected: v === was.size }, l)));
   const caption = el("textarea", { rows: 2, value: was.caption, placeholder: "e.g. May angels lead you into paradise." });
+  const above = el("textarea", { rows: 2, value: was.above, placeholder: "e.g. The Cathedral of St. James" });
   const field = (label, control) => el("label.field", {}, el("span", {}, label), control);
   const sizeField = field("Picture size", size);
   const captionField = field("Caption under the picture (leave empty for none)", caption);
@@ -74,9 +112,9 @@ export async function coverFields() {
     if (file) thumb.src = assetUrl(null, file);
     name.textContent = image ? image.split(/[\\/]/).pop() : file ? "The parish logo" : "No picture: the parish has no logo yet";
     reset.hidden = !image;
-    // Only the title pages have a caption, and only one of them sizes.
+    // Only one of the title pages sizes; no picture has no caption.
     sizeField.hidden = layout.value !== "title_page_top";
-    captionField.hidden = !layout.value.startsWith("title_page");
+    captionField.hidden = !file;
   };
   show();
 
@@ -85,6 +123,7 @@ export async function coverFields() {
       el("div.field", {}, el("span", {}, "Header image (PNG or JPEG)"), el("div.parish-logo-row", {}, thumb, name, choose, reset)),
       field("Where it goes", layout),
       sizeField,
+      field("Text above the picture (leave empty for none)", above),
       captionField,
     ],
     save: async () => {
@@ -94,6 +133,7 @@ export async function coverFields() {
       if (layout.value !== was.layout && !(await ok(call("set_service_cover", { layout: layout.value === usual ? null : layout.value })))) return false;
       if (size.value !== was.size && !(await ok(call("set_service_cover_size", { size: size.value === "medium" ? null : size.value })))) return false;
       if (caption.value !== was.caption && !(await ok(call("set_service_cover_caption", { caption: caption.value.trim() || null })))) return false;
+      if (above.value !== was.above && !(await ok(call("bulletin_set_cover_line", { line: "above", text: above.value })))) return false;
       return true;
     },
   };

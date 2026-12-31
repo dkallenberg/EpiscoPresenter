@@ -242,12 +242,18 @@ beyond what the parish's use of the translation allows.
 ### The header image and cover
 
 **To change the words**, click the title, the day or the date and time at the
-top of the bulletin and type, as anywhere else on the page. (A title page's
-caption too; **Return** starts a new line in it.) It changes this service
+top of the bulletin and type, as anywhere else on the page. It changes this service
 only, in its bulletin, script and website bulletin. Clear a line to go back
 to its usual words. If you then change the service's date or time, a day or
 date you typed goes back to the usual one, so the header never shows the old
 date.
+
+**To add words around the picture**, click **+ Add text above the picture**
+(it goes across the top of the header) or **+ Add a caption** (in italics
+under the picture) and type; **Return** starts a new line. Neither button is
+printed, and clearing the words takes them off. They are in the bulletin and
+the website bulletin, not the script, and can also be typed in the window
+below. A picture on a title page is made smaller if the words need the room.
 
 Point at the header at the top of the bulletin (the picture, title, day and
 date) and click **Edit header image and cover…**. The window that opens is
@@ -271,7 +277,8 @@ same choices are in **⚙ Settings → Service settings → Bulletin**.
     above the title, day and date, all in the middle of the page.
     **Picture size** (Small, Medium or Large; Medium at first) sets how
     large the picture is.
-* **Caption**, on either title page, puts a line or two in italics under the
+* **Text above the picture** puts a line or more across the top.
+* **Caption** puts a line or two in italics under the
   picture (e.g. *May angels lead you into paradise.*); leave it empty for
   none. A caption that would take more than two lines is set smaller (down
   to the text's size) to keep it to two.
