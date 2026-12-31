@@ -85,7 +85,7 @@ const fn suggested(font: Font) -> Font {
 }
 
 /// The fonts to choose from, each kind from the narrowest.
-pub static FONTS: [Font; 24] = [
+pub static FONTS: [Font; 25] = [
     suggested(serif("eb-garamond", "EB Garamond", 1.0, "")),
     serif("cormorant-garamond", "Cormorant Garamond", 1.01, "Light and small; good for headers"),
     suggested(serif("crimson-pro", "Crimson Pro", 1.04, "")),
@@ -110,6 +110,7 @@ pub static FONTS: [Font; 24] = [
     sans("fira-sans", "Fira Sans", 1.2, ""),
     sans("libre-franklin", "Libre Franklin", 1.2, "Like Franklin Gothic"),
     sans("open-sans", "Open Sans", 1.24, ""),
+    sans("opendyslexic", "OpenDyslexic", 1.42, "Made for dyslexia"),
 ];
 
 /// The font called `key`; none for Garamond as it always was, or one this
@@ -180,7 +181,8 @@ mod tests {
                 assert!(std::fs::read(ui.join(&file)).unwrap().starts_with(&[0, 1, 0, 0]), "{file}: TrueType");
                 assert!(css.contains(&format!("font-family: \"{}\";", f.family)) && css.contains(&file), "{file}");
             }
-            assert!(ui.join(format!("fonts/{}/OFL.txt", f.key)).is_file(), "{}", f.key);
+            let licence = |name| ui.join(format!("fonts/{}/{name}.txt", f.key)).is_file();
+            assert!(licence("OFL") || licence("LICENSE"), "{}", f.key);
         }
         assert_eq!(FONTS.iter().filter(|f| f.kind == Kind::Serif).count(), 12);
     }

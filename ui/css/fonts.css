@@ -98,3 +98,7 @@
 @font-face { font-family: "Vollkorn"; font-weight: 400; font-style: italic; font-display: block; src: url("/fonts/vollkorn/Vollkorn-Italic.ttf") format("truetype"); }
 @font-face { font-family: "Vollkorn"; font-weight: 700; font-style: normal; font-display: block; src: url("/fonts/vollkorn/Vollkorn-Bold.ttf") format("truetype"); }
 @font-face { font-family: "Vollkorn"; font-weight: 700; font-style: italic; font-display: block; src: url("/fonts/vollkorn/Vollkorn-BoldItalic.ttf") format("truetype"); }
+@font-face { font-family: "OpenDyslexic"; font-weight: 400; font-style: normal; font-display: block; src: url("/fonts/opendyslexic/OpenDyslexic-Regular.ttf") format("truetype"); }
+@font-face { font-family: "OpenDyslexic"; font-weight: 400; font-style: italic; font-display: block; src: url("/fonts/opendyslexic/OpenDyslexic-Italic.ttf") format("truetype"); }
+@font-face { font-family: "OpenDyslexic"; font-weight: 700; font-style: normal; font-display: block; src: url("/fonts/opendyslexic/OpenDyslexic-Bold.ttf") format("truetype"); }
+@font-face { font-family: "OpenDyslexic"; font-weight: 700; font-style: italic; font-display: block; src: url("/fonts/opendyslexic/OpenDyslexic-BoldItalic.ttf") format("truetype"); }

@@ -2,12 +2,13 @@
 
 The fonts the bulletin and script can be set in (`crates/episco-core/src/fonts.rs`
 lists them; `ui/css/fonts.css` loads them). Each has its Regular, Italic, Bold
-and Bold Italic, unmodified, and is under the SIL Open Font License 1.1: see
-the `OFL.txt` beside it. They are whole TrueType files, not web fonts, since
+and Bold Italic, unmodified, and is under the SIL Open Font License 1.1 (see
+the `OFL.txt` beside it), but for OpenDyslexic (see its `LICENSE.txt`). They are whole TrueType files, not web fonts, since
 the Word files carry them too.
 
 Carlito is from <https://github.com/googlefonts/carlito> (see its own
-README); it is also the slides' font. The others are from the npm packages
+README); it is also the slides' font. OpenDyslexic 2.001 is from the npm
+package `open-dyslexic` 1.0.3. The others are from the npm packages
 `@expo-google-fonts/…`, the fonts of Google Fonts:
 
 | Folder | Font | Package version |

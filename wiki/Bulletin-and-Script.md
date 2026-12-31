@@ -240,8 +240,10 @@ beyond what the parish's use of the translation allows.
 
 ### Fonts
 
-The bulletin and script are in Garamond unless you choose another of the 24
-fonts that come with the app, 12 serif and 12 sans serif:
+The bulletin and script are in Garamond unless you choose another of the 25
+fonts that come with the app, 12 serif and 13 sans serif (among them
+OpenDyslexic, made for readers with dyslexia, and Atkinson Hyperlegible Next,
+for low vision):
 
 * **For this service**: **Font**, above the page in the Bulletin tab, opens
   the list at the right, in place of **To do** until you close it. Click a font and the bulletin changes to it; the list
