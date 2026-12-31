@@ -180,7 +180,7 @@ item in the service list.
 
 ## When someone else has a service open
 
-Each planner marks the service it has open in the shared folder. On the
+EpiscoBulletin marks the service each computer has open in the shared folder. On the
 **Services** screen a service someone else has open says **Open on
 Rector's computer** (the name set with the parish library folder). If you
 open it, it's **view only** and the top bar says **Open on Rector's
@@ -205,8 +205,8 @@ services.
 **Saved ✓** means saved on this computer. With the parish library in Google
 Drive (signed in from the app), the note beside it says whether it has
 reached Drive: **Uploading to Drive…**, then **Uploaded to Drive ✓**. Wait for
-*Uploaded* before shutting the computer down; if you close the planner
-sooner, it asks whether to wait for the upload first. (With Google Drive for
+*Uploaded* before shutting the computer down; if you close
+EpiscoBulletin sooner, it asks whether to wait for the upload first. (With Google Drive for
 desktop, its own icon shows when the upload is done. With the library on
 GitHub, **⇡ Not sent yet** beside the service on the Services screen shows
 until it has gone: see [Parish library on GitHub](Parish-Library-on-GitHub#day-to-day).)

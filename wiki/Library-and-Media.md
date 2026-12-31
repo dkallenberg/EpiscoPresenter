@@ -9,7 +9,8 @@ couple of seconds after anything is saved, it fetches what the other
 computers have added, changed or removed (each computer writes a change log
 in the shared folder; with a GitHub repository the app compares the
 repository's files with its own instead) and sends its own changes. A hymn imported on the
-presentation computer reaches the planners, and the other way round, within
+presentation computer reaches the computers with
+EpiscoBulletin, and the other way round, within
 a minute or so.
 
 Under the list the Library says how this computer's copy stands: **✓ In

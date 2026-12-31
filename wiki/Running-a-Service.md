@@ -11,7 +11,7 @@ EpiscoPresenter's window has three parts:
 
 ## Before you start
 
-1. Open the service from **☰ Services** (services sent from the planner are
+1. Open the service from **☰ Services** (services sent from EpiscoBulletin are
    marked **✓ On this computer**).
 2. Open the screens with the **monitor icon** at the right end of the top
    bar, beside the **⚙** gear.
